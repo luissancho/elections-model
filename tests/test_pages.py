@@ -2929,9 +2929,10 @@ def test_horizon_tables_carry_the_95_range_of_the_seats_and_prefer_the_horizon_r
 
 
 def test_horizon_tables_sum_the_vote_of_each_block_and_score_the_model():
-    """El voto de cada bloque es la suma de sus partidos (`parties` del backtest), y la tabla lleva las medidas de
-    las encuestadoras para el modelo: error medio (partidos principales, sin signo) y sesgo bloques (margen del
-    primer bloque menos el del segundo, modelo menos resultado)."""
+    """El voto de cada bloque es la suma de sus partidos con cifra (`parties` del backtest), como sus escaños: un
+    nombre sin fila (fundido en otra candidatura, o que no se presentó) no cuenta. La tabla lleva las medidas de las
+    encuestadoras para el modelo: error medio (partidos principales, sin signo) y sesgo bloques (margen del primer
+    bloque menos el del segundo, modelo menos resultado)."""
     shares = [('PP', True, 33.0, 32.0), ('VOX', True, 12.0, 13.0), ('PSOE', True, 31.0, 29.0), ('Cs', False, 1.0, 1.5)]
     model = {'horizons': [6],
              'shares': [{'horizon': 6, 'party': p, 'main': m, 'official': o, 'model': v} for p, m, o, v in shares],
@@ -2943,14 +2944,37 @@ def test_horizon_tables_sum_the_vote_of_each_block_and_score_the_model():
     [table] = pages.horizon_tables(model, ['Derecha', 'Izquierda'])
     derecha, izquierda = table['blocks']
     assert (derecha['official'], derecha['model'], derecha['error']) == (45.0, 45.0, 0.0)
-    assert (izquierda['official'], izquierda['model'], izquierda['error']) == (None, None, None)  # UP sin voto: no se suma a medias
-    assert table['error_avg'] == round((1 + 1 + 2) / 3, 2) and table['error_blocks'] is None
-    model['blocks'][1]['parties'] = 'PSOE'
-    [table] = pages.horizon_tables(model, ['Derecha', 'Izquierda'])
+    assert (izquierda['official'], izquierda['model'], izquierda['error']) == (31.0, 29.0, -2.0)  # UP no tiene fila: suma el PSOE
+    assert table['error_avg'] == round((1 + 1 + 2) / 3, 2)
     assert table['error_blocks'] == round((45.0 - 29.0) - (45.0 - 31.0), 2)  # +2: el modelo dio 2 puntos más de margen a la derecha
+    model['blocks'][1]['parties'] = 'PSOE'
+    assert pages.horizon_tables(model, ['Derecha', 'Izquierda'])[0]['error_blocks'] == 2.0  # igual sin el nombre de más
     [table] = pages.horizon_tables(model, ['Izquierda', 'Derecha'])
     assert table['error_blocks'] == -2.0  # el signo sigue el orden del margen de la elección
     assert pages.horizon_tables(model)[0]['error_blocks'] is None  # sin margen, sin sesgo
+
+
+def test_horizon_tables_block_vote_counts_the_parties_with_a_figure_on_each_side():
+    """El voto de un bloque suma, en cada lado, los partidos que tienen cifra: el resultado, los del escrutinio; el
+    modelo, los que simuló (uno sin sondeos a ese horizonte no tiene `model` y no suma, como en los escaños del
+    bloque). El lado en el que ningún partido tiene cifra queda vacío, y sin los dos lados no hay error ni sesgo."""
+    shares = [('PP', 33.0, 32.0), ('VOX', 12.0, None), ('PSOE', 31.0, 29.0), ('FA', 7.0, 6.5), ('SALF', 2.0, None)]
+    blocks = [('Derecha', 'PP+VOX+Cs'), ('Izquierda', 'PSOE+SUMAR+FA+FV'), ('Nueva', 'SALF'), ('Ausente', 'IU+MP'),
+              ('Vacío', None)]
+    model = {'horizons': [60],
+             'shares': [{'horizon': 60, 'party': p, 'main': True, 'official': o, 'model': v} for p, o, v in shares],
+             'seats': [],
+             'blocks': [{'horizon': 60, 'block': block, 'parties': parties, 'official_seats': 0, 'model_seats': 0,
+                         'p_majority': 0.0, 'majority': False, 'seats_valid': True} for block, parties in blocks]}
+    [table] = pages.horizon_tables(model, ['Derecha', 'Izquierda'])
+    rows = {row['block']: (row['official'], row['model'], row['error']) for row in table['blocks']}
+    assert rows['Derecha'] == (45.0, 32.0, -13.0)  # VOX tiene resultado y el modelo no lo vio: no suma en su lado
+    assert rows['Izquierda'] == (38.0, 35.5, -2.5)  # SUMAR y FV van dentro de FA: sin fila
+    assert rows['Nueva'] == (2.0, None, None)  # el modelo no tenía a ninguno de sus partidos
+    assert rows['Ausente'] == (None, None, None) and rows['Vacío'] == (None, None, None)
+    assert table['error_blocks'] == round(-13.0 - -2.5, 2)
+    [table] = pages.horizon_tables(model, ['Nueva', 'Izquierda'])
+    assert table['error_blocks'] is None  # un bloque sin error deja el sesgo vacío
 
 
 def test_eleccion_detail_scores_the_model_like_the_pollsters(events_site):

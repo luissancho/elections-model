@@ -848,7 +848,12 @@ def _difference(model, official) -> Optional[float]:
 
 def _block_share(parties: Optional[str], shares: dict, key: str) -> Optional[float]:
     """
-    Vote of a block: the sum of the ``key`` share (``official`` or ``model``) of its parties.
+    Vote of a block: the sum of the ``key`` share (``official`` or ``model``) of its parties that have one.
+
+    The backtest adds up the seats of a block the same way (the parties the simulation lacks are ignored), so the
+    vote and the seats of a row count the same parties. A name of the block has no row when it went inside another
+    candidacy (``SUMAR`` in ``FA``) or did not stand, and no ``model`` when the model had no polls of it at that
+    horizon.
 
     Parameters
     ----------
@@ -862,13 +867,13 @@ def _block_share(parties: Optional[str], shares: dict, key: str) -> Optional[flo
     Returns
     -------
     float or None
-        The sum, rounded to 2 decimals; ``None`` without parties or when one of them has no value (a partial
-        sum would not be the block).
+        The sum, rounded to 2 decimals; ``None`` without parties or when none of them has a value.
     """
     names = [name for name in (parties or '').split('+') if name]
     values = [(shares.get(name) or {}).get(key) for name in names]
+    values = [value for value in values if value is not None]
 
-    if not names or any(value is None for value in values):
+    if not values:
         return None
 
     return round(sum(values), 2)
@@ -895,7 +900,7 @@ def horizon_tables(model: dict, margin: Optional[Sequence[str]] = None) -> list:
         ``model``, ``error = model - official`` (2 decimals), ``official_seats``, ``model_seats`` (the seats
         row of the party, ``None`` without one) and ``seats_lo``, ``seats_hi``, the bounds of the 95 % interval of
         the seats (``None`` when the row lacks them); ``blocks`` the ``block``, its vote ``official`` and
-        ``model`` (the sum of its parties, ``_block_share``) and their ``error``, ``official_seats``,
+        ``model`` (the sum of its parties with a value, ``_block_share``) and their ``error``, ``official_seats``,
         ``model_seats``, ``seats_lo``, ``seats_hi`` (``None`` in a part published before the backtest wrote the
         intervals of the blocks), ``p_majority`` and ``majority``. The seats, their bounds and the probability
         come from the horizon run (``model_h``, ``lo95_h``, ``hi95_h``, ``model_seats_h``, ``p_majority_h``) when
