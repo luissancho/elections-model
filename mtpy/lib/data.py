@@ -1441,7 +1441,7 @@ def update_featured(
     min_polls : int, optional
         Useful polls needed.
     drop_mtypes : list of str, optional
-        Methodology types that do not count (aggregators, online panels and automated calls).
+        Methodology types that do not count (aggregators and online panels).
     drop_ctypes : list of str, optional
         Context types that do not count (polls within the ban and exit polls).
 

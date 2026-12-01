@@ -33,6 +33,9 @@ SEATS_COLS = ('seats_mean', 'seats_median', 'seats_lo', 'seats_hi', 'seats_min',
 
 POLL_COLUMNS = ['date', 'pollster_id', 'pollster', 'sponsor', 'start_date', 'end_date', 'sample_size', 'mtype',
                 'rating', 'weight', 'weight_over', 'weight_sample', 'weight_rating', 'url']
+# The polls of a forecast run carry one more factor of the weight, that of their methodology type (`weight_mtype`,
+# see `Forecaster.mtype_weights`); the polls of a past election (`publish.events`) have no such factor
+RUN_POLL_COLUMNS = POLL_COLUMNS + ['weight_mtype']
 
 
 HE_COLUMNS = ['pollster_id', 'name', 'pollster', 'n', 'w', 'level', 'dev', 'dev_err', 'prior', 'prior_err',
@@ -41,7 +44,7 @@ HE_COLUMNS = ['pollster_id', 'name', 'pollster', 'n', 'w', 'level', 'dev', 'dev_
 
 DISP_COLUMNS = ['pollster_id', 'pollster', 'n', 'ss_obs', 'ss_exp', 'ratio_raw', 'ratio', 'herd_ratio', 'factor']
 WEIGHTS_COLUMNS = ['name', 'date', 'pollster_id', 'pollster', 'sponsor', 'sample_size', 'pct', 'pct_adj', 'weight',
-                   'weight_kernel', 'weight_over', 'weight_sample', 'weight_rating']
+                   'weight_kernel', 'weight_over', 'weight_sample', 'weight_rating', 'weight_mtype']
 
 
 # Switches of the model given to the `Simulator` and recorded in `meta.correctors`; `swing` is the rule that
@@ -473,7 +476,7 @@ def poll_seats(fc) -> dict:
     return loader() if callable(loader) else {}
 
 
-def export_poll_rows(polls, names, seats=None):
+def export_poll_rows(polls, names, seats=None, columns=POLL_COLUMNS):
     """Rows of a polls table as published: the ``POLL_COLUMNS``, the share of each party and the seat projections.
 
     Parameters
@@ -485,17 +488,22 @@ def export_poll_rows(polls, names, seats=None):
         Party names to export.
     seats : dict, optional
         Seat projections by ``(date, pollster_id, sponsor_id)`` (``poll_seats``); none by default.
+    columns : list of str, optional
+        The poll columns to export, before the parties: ``POLL_COLUMNS`` by default, ``RUN_POLL_COLUMNS`` for the
+        polls of a forecast run.
 
     Returns
     -------
     tuple of (list of dict, pandas.DataFrame)
         The records of the ``polls`` member of the ``polls`` and ``event-cycle`` schemas and the table of their
-        CSV twin. The weight and its three factors (``weight_over``, ``weight_sample``, ``weight_rating``) are
-        rounded to ``PROB_DECIMALS``; ``url`` is the source of the poll. A poll with projections carries ``seats`` (``{party: [min, max]}``, only the parties that have
-        one); the table adds ``seats_min_{party}`` and ``seats_max_{party}`` columns (nullable integers).
+        CSV twin. The weight and its factors (``weight_over``, ``weight_sample``, ``weight_rating`` and, in a run,
+        ``weight_mtype``) are rounded to ``PROB_DECIMALS``; ``url`` is the source of the poll. A poll with
+        projections carries ``seats`` (``{party: [min, max]}``, only the parties that have one); the table adds
+        ``seats_min_{party}`` and ``seats_max_{party}`` columns (nullable integers).
     """
     polls = polls.copy()
-    for column in POLL_COLUMNS:
+    columns = list(columns)
+    for column in columns:
         if column not in polls.columns:
             polls[column] = None
     seats = seats or {}
@@ -507,9 +515,10 @@ def export_poll_rows(polls, names, seats=None):
     # Both tables are assembled at once with ``concat``: assigning the rounded shares column by column would leave
     # one block per party and, past a hundred of them, every seat column inserted afterwards would warn about
     # fragmentation (pandas ``PerformanceWarning``).
-    polls = pd.concat([polls[POLL_COLUMNS], polls[names].round(PCT_DECIMALS)], axis=1)
-    for column in ('weight', 'weight_over', 'weight_sample', 'weight_rating'):
-        polls[column] = polls[column].astype(float).round(PROB_DECIMALS)
+    polls = pd.concat([polls[columns], polls[names].round(PCT_DECIMALS)], axis=1)
+    for column in ('weight', 'weight_over', 'weight_sample', 'weight_rating', 'weight_mtype'):
+        if column in columns:
+            polls[column] = polls[column].astype(float).round(PROB_DECIMALS)
     records = polls.to_dict(orient='records')
     for key, record in zip(keys, records):
         found = {name: seats[key][name] for name in names if name in seats.get(key, {})}
@@ -539,10 +548,10 @@ def export_polls(fc, names, seats=None):
     tuple of (dict, pandas.DataFrame)
         Data for the ``polls`` schema and the polls table as its CSV twin (see ``export_poll_rows``).
     """
-    records, polls = export_poll_rows(fc.fc_series_raw.reset_index(), names, seats)
+    records, polls = export_poll_rows(fc.fc_series_raw.reset_index(), names, seats, columns=RUN_POLL_COLUMNS)
     results = fc.nfc_series.reset_index()[['date', *names]]
     results = round_cols(results, pct=names)
-    data = {'parties': list(names), 'columns': list(POLL_COLUMNS), 'polls': records,
+    data = {'parties': list(names), 'columns': list(RUN_POLL_COLUMNS), 'polls': records,
             'results': results.to_dict(orient='records')}
     return data, polls
 
@@ -647,8 +656,11 @@ def export_weights(fc, names, date):
         polls.insert(0, 'name', name)
         polls['date'] = isodates(polls['date'])
         polls['sample_size'] = pd.array(polls['sample_size'], dtype='Int64')
+        if 'weight_mtype' not in polls.columns:
+            polls['weight_mtype'] = 1.0  # a forecaster from before the factor: every poll at its full weight
         polls = round_cols(polls, pct=('pct', 'pct_adj'),
-                           prob=('weight', 'weight_kernel', 'weight_over', 'weight_sample', 'weight_rating'))
+                           prob=('weight', 'weight_kernel', 'weight_over', 'weight_sample', 'weight_rating',
+                                 'weight_mtype'))
         rows.extend(polls[WEIGHTS_COLUMNS].to_dict(orient='records'))
         line[name] = {'dates': isodates(out['line'].index), 'mean': pct(out['line']['mean']),
                       'lo': pct(out['line']['cmin']), 'hi': pct(out['line']['cmax'])}

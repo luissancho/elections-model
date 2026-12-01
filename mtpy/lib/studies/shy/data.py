@@ -14,6 +14,7 @@ from typing import Optional
 import pandas as pd
 
 from ...bundle import BundleReader, path_event, path_manifest, path_part
+from ...mtypes import STUDY_DROP_MTYPES
 from ....core.io import FileSystem
 from ..lean.data import NATIONAL, _label, _short
 
@@ -149,10 +150,13 @@ def final_polls(polls: pd.DataFrame, until: str, window_days: int) -> pd.DataFra
     """
     The final polls: those with weight whose fieldwork ended in the last days before a date.
 
+    The polls of the methodology types the study leaves out (``STUDY_DROP_MTYPES``: aggregators, open online panels
+    and automated calls) are dropped even with weight: the automated calls enter the average since 2026-11-30.
+
     Parameters
     ----------
     polls : pandas.DataFrame
-        Polls with ``date``, ``end_date`` (may be null) and ``weight``.
+        Polls with ``date``, ``end_date`` (may be null) and ``weight``; ``mtype`` is optional.
     until : str
         The date the window ends at, ``YYYY-MM-DD`` (the election or the ``as_of`` of a run).
     window_days : int
@@ -162,12 +166,15 @@ def final_polls(polls: pd.DataFrame, until: str, window_days: int) -> pd.DataFra
     -------
     pandas.DataFrame
         The rows with ``weight > 0`` whose ``end_date``, or ``date`` without it, is between 0 and ``window_days``
-        days before ``until``, in their order.
+        days before ``until``, in their order, without those of a ``STUDY_DROP_MTYPES`` type.
     """
     end = pd.to_datetime(polls['end_date'].where(polls['end_date'].notna(), polls['date']))
     days = (pd.Timestamp(until) - end).dt.days
+    keep = (polls['weight'] > 0) & days.between(0, window_days)
+    if 'mtype' in polls.columns:
+        keep &= ~polls['mtype'].isin(STUDY_DROP_MTYPES)
 
-    return polls[(polls['weight'] > 0) & days.between(0, window_days)]
+    return polls[keep]
 
 
 def _polls_frame(records: list, parties: list) -> pd.DataFrame:

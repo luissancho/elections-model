@@ -311,3 +311,112 @@ def test_local_regression_of_degree_zero_is_a_kernel_weighted_mean(rng):
         keep = est.local_mask(kws, row)
         expected = np.average(y[keep], weights=kws[row][keep])
         assert np.isclose(float(result['mean'].iloc[row]), expected)
+
+
+# --- Método 20: la cercanía de cada observación sobre su tramo (`spans`) ---
+
+def test_kernel_weights_with_spans_of_one_are_those_without_spans(rng):
+    """Método 20: sin `spans`, o con todos a 1, los pesos del kernel son los de siempre, bit a bit."""
+    x = np.sort(rng.uniform(0, 100, size=40))
+    p = np.arange(0., 101., 5.)
+    for kwargs in ({'bw_type': 'fixed', 'bw': 6.0}, {'bw_type': 'adaptive', 'bw': 'isj', 'n_iter': 3}):
+        plain = Kernel(x, **kwargs)
+        assert plain.spans is None
+        spread = Kernel(x, spans=np.ones(40, dtype=int), **kwargs)
+        assert np.array_equal(spread.get_weights(p), plain.get_weights(p))
+
+
+def test_kernel_weights_average_the_bell_over_the_span_of_each_observation():
+    """La cercanía de una observación es la media de la campana sobre los pasos de su tramo, que acaba en su
+    posición."""
+    x, spans, p = np.array([10., 20., 30.]), np.array([1, 3, 5]), np.array([5., 20., 30., 40.])
+
+    def bell(distance):
+        """Campana gaussiana de ancho 4, la del kernel de la prueba."""
+        return np.exp(-np.square(distance) / (2 * 4.0 ** 2))
+
+    kws = Kernel(x, bw_type='fixed', bw=4.0, spans=spans).get_weights(p)
+    expected = np.array([[np.mean(bell(day - (pos - np.arange(span)))) for pos, span in zip(x, spans)] for day in p])
+    assert kws.shape == (4, 3) and np.allclose(kws, expected)
+    assert kws[1, 0] == pytest.approx(bell(10.)) and kws[1, 1] < 1.0   # leída en su último paso, pesa menos que 1
+    assert kws[2, 1] < bell(10.)    # un día posterior: más lejos que su última posición sola
+    assert kws[0, 1] > bell(15.)    # un día anterior: el tramo se acerca a él
+
+
+def test_kernel_spans_leave_the_bandwidths_alone(rng):
+    """Los anchos (piloto y adaptativo) no leen los tramos."""
+    x = np.sort(rng.uniform(0, 200, size=60))
+    p = np.arange(0., 201., 10.)
+    plain, spread = Kernel(x, n_iter=3), Kernel(x, n_iter=3, spans=rng.integers(1, 40, size=60))
+    assert np.array_equal(spread.bw, plain.bw)
+    assert np.array_equal(spread.get_bw_adaptive(p=p), plain.get_bw_adaptive(p=p))
+
+
+def test_kernel_weights_with_spans_use_the_adaptive_bandwidth_of_each_point(rng):
+    """Con ancho adaptativo, la media de la campana de cada día usa el ancho de ese día."""
+    x = np.sort(rng.uniform(0, 200, size=60))
+    spans = rng.integers(1, 40, size=60)
+    kernel = Kernel(x, n_iter=3, spans=spans)
+    p = np.array([50., 120., 200.])
+    bws = kernel.get_bw_adaptive(kernel.data[:, 0], kernel.weights, kernel.bw[0], p=p)
+    expected = np.array([[np.mean(np.exp(-np.square(day - (pos - np.arange(span))) / (2 * bw ** 2)))
+                          for pos, span in zip(x, spans)] for day, bw in zip(p, bws)])
+    assert np.allclose(kernel.get_weights(p), expected)
+
+
+@pytest.mark.parametrize('spans', [np.ones(5), [1, 2, 0], [1, 2, -3], [1, 2, 2.5], [1, 2, np.nan]])
+def test_kernel_rejects_spans_that_are_not_an_integer_of_at_least_one_per_observation(spans):
+    """Los tramos son un entero de al menos 1 por observación: otra longitud, un cero, un negativo, un decimal o
+    un nulo se rechazan al construir el kernel."""
+    with pytest.raises(ValueError, match='spans'):
+        Kernel(np.array([1., 2., 3.]), bw_type='fixed', bw=2.0, spans=spans)
+
+
+def test_kernel_rejects_spans_with_more_than_one_variable(rng):
+    """Los tramos sólo valen con una variable (la serie temporal); con dos, darlos es un error."""
+    with pytest.raises(ValueError, match='spans'):
+        Kernel(rng.normal(size=(20, 2)), bw_type='fixed', bw=1.0, spans=np.ones(20, dtype=int))
+
+
+def test_local_estimator_fits_with_the_spans_of_its_observations():
+    """Método 20: el estimador local pasa los tramos a su kernel; con grado 0 la predicción es la media ponderada
+    por esa cercanía (misma construcción que `test_local_regression_of_degree_zero_is_a_kernel_weighted_mean`)."""
+    x = np.arange(60.)
+    spans = np.where(x >= 55, 20, 1)
+    kwargs = dict(bw_type='fixed', bw=5.0, poly_deg=0)
+    est = LocalKernelEstimator(x[:, None], x[:, None].copy(), spans=spans, **kwargs)
+    plain = LocalKernelEstimator(x[:, None], x[:, None].copy(), **kwargs)
+    assert np.array_equal(est.get_kernel().spans, spans) and plain.get_kernel().spans is None
+    kws = Kernel(x, bw_type='fixed', bw=5.0, spans=spans).get_weights(np.array([59.]))
+    keep = est.local_mask(kws, 0)
+    at_end = float(est.fit(np.array([[59.]])).iloc[0])
+    assert at_end == pytest.approx(np.average(x[keep], weights=kws[0][keep]))
+    assert at_end < float(plain.fit(np.array([[59.]])).iloc[0])     # las cinco últimas observaciones pesan menos
+
+
+def test_local_estimator_with_spans_of_one_fits_as_without_them(rng):
+    """Con todos los tramos a 1 el estimador local predice lo mismo que sin ellos, banda incluida."""
+    x = np.sort(rng.uniform(0, 100, size=50))
+    y = 30 + 0.05 * x + rng.normal(0, 1, size=50)
+    p = np.arange(0., 101., 10.)
+    plain = LocalKernelEstimator(x, y, cov_type='hc1').predict(p, alpha=0.05)
+    ones = LocalKernelEstimator(x, y, cov_type='hc1', spans=np.ones(50, dtype=int)).predict(p, alpha=0.05)
+    pd.testing.assert_frame_equal(ones, plain)
+
+
+def test_local_estimator_counts_the_spans_in_days_on_a_time_series():
+    """En una serie de fechas los tramos se cuentan en días hacia atrás desde la fecha de cada observación."""
+    dates = pd.to_datetime(['2026-01-01', '2026-01-04', '2026-01-05', '2026-01-11', '2026-01-20'])
+    spans = np.array([1, 3, 1, 7, 10])
+    est = LocalKernelEstimator(pd.Series([30., 31., 30.5, 31.5, 32.], index=dates), bw=6.0, bw_type='fixed',
+                               cov_type='hc1', spans=spans)
+    kws = est.build_pred(pd.DatetimeIndex(['2026-01-20'])).get_kernel().get_weights(est.pred)[0]
+    lags = (pd.Timestamp('2026-01-20') - dates).days.to_numpy()
+    assert np.allclose(kws, [np.mean(np.exp(-np.square(lag + np.arange(span)) / (2 * 6.0 ** 2)))
+                             for lag, span in zip(lags, spans)])
+
+
+def test_local_estimator_rejects_spans_of_another_length():
+    """Un tramo por observación: con otra longitud el estimador local se niega a construirse."""
+    with pytest.raises(ValueError, match='spans'):
+        LocalKernelEstimator(np.arange(10.), np.arange(10.), bw=2.0, bw_type='fixed', spans=np.ones(9, dtype=int))

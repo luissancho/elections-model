@@ -16,7 +16,9 @@ import {renderScatter, scatterOption} from '../charts/scatter.js';
 import {renderWeights} from '../charts/weights.js';
 import {wireNotes} from '../notes.js';
 import {IMAGE, wireDownload} from '../share.js';
-import {defaultParty, exampleTexts, exampleView, loadExample, partyOptions, tableRowsHtml} from '../weights-example.js';
+import {
+  defaultParty, exampleTexts, exampleView, hasMethodFactor, loadExample, partyOptions, tableRowsHtml,
+} from '../weights-example.js';
 import {wireBullseye} from './bullseye-wire.js';
 import {mountWhenReady, readInitial, showError, tryDraw, wireControls} from './common.js';
 
@@ -98,6 +100,11 @@ export function wireWeightsExample(el, initial) {
     const body = document.querySelector('#weights-table tbody');
     if (body) {
       body.innerHTML = tableRowsHtml(view.rows);
+    }
+    // the column of the methodology factor, only while some poll of the table has its weight discounted
+    const methodHead = document.getElementById('weights-method-col');
+    if (methodHead) {
+      methodHead.hidden = !hasMethodFactor(view.rows);
     }
     const csv = document.getElementById('weights-csv');
     if (csv) {

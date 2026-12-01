@@ -54,6 +54,9 @@ def test_final_polls_window_and_weight():
                           'end_date': ['2023-07-10', None, '2023-07-23', '2023-07-20', '2023-07-09'], 'weight': [1, 1, 1, 0, 1]})
     out = data.final_polls(polls, '2023-07-23', 14)
     assert out['date'].tolist() == ['2023-07-10', '2023-07-09', '2023-07-23', '2023-07-01']   # end 13, date 14, end 0, end 14 days before; weight 0 out
+    # the automated calls enter the average with a discount since 2026-11-30, but the study stays without them
+    typed = polls.assign(mtype=[None, 'ivr', 'cati', None, 'online'])
+    assert data.final_polls(typed, '2023-07-23', 14)['date'].tolist() == ['2023-07-10', '2023-07-23']
 
 
 def test_read_elections_reads_the_published_elections_of_the_catalogue(fresh_app, tmp_path):

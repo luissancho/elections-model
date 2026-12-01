@@ -51,7 +51,8 @@ from .forecast import (
     export_polls, fitted_simulator, overlap_overrides, poll_seats, run_mode,
     export_projection, export_scenario, export_seat_odds, export_series, export_summary, export_vote, HE_COLUMNS,
     headline_mode,
-    MODE_EXPORTERS, n_polls, PCT_COLS, POLL_COLUMNS, PROB_COLS, publish_forecast, publish_mode, SEATS_COLS,
+    MODE_EXPORTERS, n_polls, PCT_COLS, POLL_COLUMNS, PROB_COLS, publish_forecast, publish_mode, RUN_POLL_COLUMNS,
+    SEATS_COLS,
     SUMMARY_COLS
 )
 from .parties import export_parties, PARTIES_COLUMNS, publish_parties

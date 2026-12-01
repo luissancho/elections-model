@@ -1063,6 +1063,26 @@ def test_simulator_passes_rating_exponent_to_the_forecaster(monkeypatch, kwargs,
     assert seen['rating_exponent'] == expected
 
 
+@pytest.mark.parametrize('kwargs, expected', [({'mtype_weights': {'online': 0.2}}, {'online': 0.2}), ({}, None)])
+def test_simulator_passes_mtype_weights_to_the_forecaster(monkeypatch, kwargs, expected):
+    """El descuento por tipo de método llega al Forecaster tal cual; sin él, `None` (el Forecaster pone los del modelo)."""
+    from mtpy.lib import simulator as simulator_module
+    seen = {}
+
+    class FakeForecaster:
+        def __init__(self, **kw):
+            seen.update(kw)
+            raise _StopAfterForecaster
+
+    monkeypatch.setattr(simulator_module, 'Forecaster', FakeForecaster)
+    monkeypatch.setattr(simulator_module, 'get_event_params',
+                        lambda *a, **k: {'parties': {'event': ['PP', 'PSOE']}, 'smap': {}})
+    monkeypatch.setattr(simulator_module, 'get_scope_parent', lambda scope: None)
+    with pytest.raises(_StopAfterForecaster):
+        Simulator('es', '2026-11-29', threshold=3., **kwargs)
+    assert seen['mtype_weights'] == expected
+
+
 @pytest.mark.parametrize('bad', [-1, float('nan'), float('inf')])
 def test_simulator_rejects_a_bad_rating_exponent(bad):
     with pytest.raises(ValueError, match='rating_exponent: expected a finite number >= 0'):

@@ -228,13 +228,13 @@ def test_export_polls_keeps_the_published_figures_and_the_previous_result():
     sim = synthetic_simulator()
     data, frame = publish.export_polls(sim.model, NAMES)
     data = valid('polls', data, mode=None)
-    assert data['columns'] == publish.POLL_COLUMNS and len(data['polls']) == 6
+    assert data['columns'] == publish.RUN_POLL_COLUMNS and len(data['polls']) == 6
     first = data['polls'][0]
     assert first['date'] == '2026-09-05' and first['pollster'] == 'CIS' and first['sponsor'] is None and first['PP'] == 41.0
     assert data['polls'][2]['VOX'] is None
     assert data['results'] == [{'date': '2023-07-23', 'PP': 33.1, 'PSOE': 31.7, 'VOX': 12.4}]
     seat_columns = [c + n for n in NAMES for c in ('seats_min_', 'seats_max_')]
-    assert sorted(frame.columns) == sorted(publish.POLL_COLUMNS + NAMES + seat_columns)
+    assert sorted(frame.columns) == sorted(publish.RUN_POLL_COLUMNS + NAMES + seat_columns)
     assert all('seats' not in poll for poll in data['polls']) and frame['seats_min_PP'].isna().all()
 
 
@@ -285,6 +285,32 @@ def test_export_poll_rows_publishes_the_weight_factors_and_the_source():
     bare = pd.DataFrame({'date': pd.to_datetime(['2026-10-01']), 'pollster_id': [1], 'sponsor_id': [None], 'weight': [0.5], 'PP': [30.0]})
     records, _ = publish.forecast.export_poll_rows(bare, ['PP'])
     assert pd.isna(records[0]['weight_over']) and pd.isna(records[0]['weight_rating']) and records[0]['url'] is None
+
+
+def test_export_polls_publishes_the_methodology_factor_of_the_polls_of_a_run():
+    """Enmienda 2026-11-30: los sondeos de un run llevan además `weight_mtype`, el factor del tipo de metodología
+    (0,13 en las llamadas automáticas, 1 en el resto), a 3 decimales y después de los otros factores; los sondeos de
+    una elección pasada (`publish.events`) no tienen ese factor y conservan sus 14 columnas."""
+    assert publish.RUN_POLL_COLUMNS == publish.POLL_COLUMNS + ['weight_mtype']
+    polls = pd.DataFrame({'date': pd.to_datetime(['2026-10-01', '2026-10-02']), 'pollster_id': [1, 2], 'sponsor_id': [None, 3],
+                          'weight': [0.13, 0.25], 'weight_over': [1.0, 0.5], 'weight_sample': [1.0, 0.5],
+                          'weight_rating': [1.0, 1.0], 'weight_mtype': [0.13004, 1.0], 'PP': [30.0, 31.0]})
+    records, frame = publish.forecast.export_poll_rows(polls, ['PP'], columns=publish.RUN_POLL_COLUMNS)
+    assert [record['weight_mtype'] for record in records] == [0.13, 1.0]
+    assert list(frame.columns)[:15] == publish.RUN_POLL_COLUMNS and list(frame.columns)[15] == 'PP'
+    records, frame = publish.forecast.export_poll_rows(polls, ['PP'])
+    assert 'weight_mtype' not in records[0] and list(frame.columns)[:14] == publish.POLL_COLUMNS
+    # Una serie sin el factor (un promedio anterior a la enmienda) lo publica nulo, como los demás factores
+    records, _ = publish.forecast.export_poll_rows(polls.drop(columns='weight_mtype'), ['PP'], columns=publish.RUN_POLL_COLUMNS)
+    assert records[0]['weight_mtype'] is None or pd.isna(records[0]['weight_mtype'])
+
+    sim = synthetic_simulator()
+    series = sim.model.fc_series_raw
+    series['weight_mtype'] = [1.0, 1.0, 1.0, 0.13, 1.0, 1.0]
+    data, frame = publish.export_polls(sim.model, NAMES)
+    data = valid('polls', data, mode=None)
+    assert [poll['weight_mtype'] for poll in data['polls']] == [1.0, 1.0, 1.0, 0.13, 1.0, 1.0]
+    assert frame['weight_mtype'].tolist() == [1.0, 1.0, 1.0, 0.13, 1.0, 1.0]
 
 
 def test_forecaster_load_poll_seats_pairs_min_and_max_by_poll(monkeypatch):
@@ -365,6 +391,10 @@ def test_export_weights_reads_the_as_of_day_and_writes_the_long_csv():
     data = valid('weights', data, mode=None)
     assert data['date'] == '2026-10-05' and data['parties'] == NAMES
     assert list(frame.columns) == publish.WEIGHTS_COLUMNS and len(frame) == 6 + 6 + 5
+    assert publish.WEIGHTS_COLUMNS[-2:] == ['weight_rating', 'weight_mtype']
+    # Enmienda 2026-11-30: cada fila lleva el factor del tipo de metodología de su sondeo, a 3 decimales
+    assert {r['weight_mtype'] for r in data['rows'] if r['pollster'] == '40dB'} == {0.13}
+    assert {r['weight_mtype'] for r in data['rows'] if r['pollster'] != '40dB'} == {1.0}
     row = data['rows'][0]
     assert row['name'] == 'PP' and row['date'] == '2026-09-05' and row['sponsor'] is None and row['pct'] == 41.0
     assert row['pct_adj'] == 40.7 and row['weight'] == round(0.4 * 1.2, 3) and row['weight_kernel'] == 0.4

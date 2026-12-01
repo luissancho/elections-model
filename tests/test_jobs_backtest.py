@@ -243,6 +243,23 @@ def test_backtest_rejects_a_bad_config_before_running(fresh_app, patched, tmp_pa
     assert runner.calls == [] and not (tmp_path / 'run.json').exists()
 
 
+def test_backtest_config_accepts_field_days_on_and_off():
+    """Método 20: la configuración del promedio puede encender o apagar la cercanía por días de campo."""
+    for value in (True, False):
+        config = tuned_config(reg_params={'field_days': value})
+        assert module.Backtest._config(config)['reg_params'] == {'field_days': value}
+
+
+@pytest.mark.parametrize('bad', ['true', 1, 0, None, 1.0])
+def test_backtest_rejects_a_field_days_that_is_not_a_boolean(fresh_app, patched, tmp_path, bad):
+    """Un `field_days` escrito a mano como texto o número se rechaza antes de correr: nunca se lee como encendido."""
+    runner = FakeRunner()
+    with pytest.raises(ValueError, match='backtest: config reg_params field_days must be a boolean'):
+        Backtest().run(scopes=['es'], out=str(tmp_path), config=tuned_config(reg_params={'field_days': bad}),
+                       runner=runner, stats=stats)
+    assert runner.calls == [] and not (tmp_path / 'run.json').exists()
+
+
 def test_backtest_rejects_a_config_file_that_is_not_json(fresh_app, patched, tmp_path):
     path = tmp_path / 'best.json'
     path.write_text('{not json', encoding='utf-8')

@@ -732,8 +732,12 @@ regla.
 
 Con `force` las encuestadoras y los medios nuevos se dan de alta en la base y la carga sigue. La encuestadora nace sin
 `mtype`: hay que revisarla (un aviso por alta, `new pollster «X» without mtype: check it`) y, si es un agregador
-(`aggr`), un panel online abierto (`online`) o hace sus sondeos por llamadas automáticas, sin entrevistador (`ivr`),
-marcarlo a mano, porque `DROP_MTYPES` no la excluirá del promedio mientras no tenga el tipo. Con
+(`aggr`) o un panel online abierto (`online`), marcarlo a mano, porque `DROP_MTYPES` no la excluirá del promedio
+mientras no tenga el tipo. Si hace sus sondeos por llamadas automáticas, sin entrevistador, se marca `ivr`: desde el
+2026-11-30 ese tipo no se excluye y desde el 2026-12-01 tampoco lleva descuento (`MTYPE_WEIGHTS` está vacío y el
+factor `weight_mtype` de cada sondeo vale 1), así que entra en el promedio y su casa tiene rating como las demás; el
+tipo sirve para su etiqueta en el perfil y para que los estudios del rebaño y del voto oculto, que se registraron sin
+llamadas automáticas, la dejen fuera (`STUDY_DROP_MTYPES`). Con
 `dry_run`, `force` no da de alta nada: la línea dice lo que se habría dado de alta. Antes del primer `force` real,
 comprobar que las secuencias de identidad de `elections.pollsters` y `elections.sponsors` van por delante de
 `max(id)`: si los catálogos se cargaron alguna vez con ids explícitos, la primera alta falla por clave duplicada (sin
@@ -1018,7 +1022,7 @@ python job.py backtest '{"action":"pull","scopes":"all"}'
 | `tail_dof` | `null` | Grados de libertad fijos de la t del sorteo y del abanico (método 15): `null` (los de la regresión) o un entero de al menos 2 |
 | `flat_ratings` | `false` | Pesa todos los sondeos con rating 1 (fase C, método 16); excluyente con recompute_ratings |
 | `rating_exponent` | `1.0` | Exponente del peso por rating de cada sondeo (fase C2a, método 16); 0 equivale a flat_ratings |
-| `config` | `null` | Configuración del promedio (método 14): un diccionario o la ruta de un JSON (el `best.json` del job `tune`), validada antes de empezar. Sus parámetros van al `Simulator`, y sus `house_effects`, `dispersion`, `herding` y `max_fc` mandan (un indicador que la contradiga falla con `ValueError`); con `weights`, los pesos se recalculan en cada corte. `run.json` la guarda y `meta.csv` registra `config` (la etiqueta) y `n_overrides`. La ruta se lee del disco de quien corre el job (ver "Afinar el promedio") |
+| `config` | `null` | Configuración del promedio (método 14): un diccionario o la ruta de un JSON (el `best.json` del job `tune`), validada antes de empezar. Sus parámetros van al `Simulator`, y sus `house_effects`, `dispersion`, `herding` y `max_fc` mandan (un indicador que la contradiga falla con `ValueError`); con `weights`, los pesos se recalculan en cada corte. `run.json` la guarda y `meta.csv` registra `config` (la etiqueta) y `n_overrides`. Su `reg_params` admite `field_days` (`true` o `false`): la cercanía de cada sondeo medida sobre los días de su trabajo de campo (método 20), activa por defecto en el modelo desde el 2026-12-01; con `false` se compara con la cercanía anterior. La ruta se lee del disco de quien corre el job (ver "Afinar el promedio") |
 | `action` | `run` | `run` evalúa y escribe las tablas; `push` las copia de `out` (la copia del repositorio) al sistema de ficheros de la app; `pull`, al revés; otro valor falla con `ValueError` antes de empezar |
 | `out` | sistema de ficheros de la app (`backtest/results`) | Carpeta local de resultados (`es` en la raíz, los demás en `out/{ámbito}`); con `push` y `pull` es la copia del repositorio y por defecto `backtest/results` |
 | `stop_on_error` | `false` | Parar al primer ámbito (o acción) que falla en vez de seguir con todos e informar al final |

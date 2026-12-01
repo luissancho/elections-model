@@ -86,10 +86,6 @@
             voluntaria, como ElectoPanel, en los que la muestra la forman quienes deciden participar, con cuotas y
             ponderación pero sin que la encuestadora elija a quién pregunta. No es una cuestión de internet: una encuesta
             hecha en línea sobre una muestra que selecciona la encuestadora, como las de 40dB, entra como las demás.</li>
-          <li><strong>Dejamos fuera los sondeos por llamadas automáticas.</strong> La etiqueta designa las encuestas en
-            las que pregunta una grabación, sin entrevistador, como las de SW Demoscopia: responde quien decide no colgar,
-            así que la muestra la forman, igual que en un panel abierto, quienes deciden participar. No es una cuestión de
-            teléfono: una encuesta telefónica hecha por entrevistadores entra como las demás.</li>
           <li><strong>Fijamos un corte antes de la elección.</strong> Sólo entran los sondeos cuyo trabajo de campo terminó
             al menos seis días antes de votar. La regla mira al campo, no a la publicación: la ley prohíbe publicar sondeos
             en los cinco días anteriores (artículo 69.7 de la LOREG), así que los que se hacen en ese tramo se publican
@@ -315,7 +311,9 @@
         <p>
           La información más directa es lo que ocurre en el ciclo actual: cuánto se apartan los sondeos de esa
           encuestadora del promedio en las fechas en que se hicieron. Necesitamos al menos cinco sondeos para calcular
-          esta medida.
+          esta medida. Cuentan todas las entregas de la encuestadora, también las que el promedio descarta porque su
+          trabajo de campo se solapa con una posterior: así un tracking, del que sólo pesa la última entrega, tiene
+          también su efecto de casa.
         </p>
         <p>
           También examinamos elecciones anteriores. Comparamos los sondeos de los últimos 90 días con el resultado
@@ -570,6 +568,22 @@
           participación directa en el resultado final.
         </p>
         <p>
+          Un sondeo no se hace en un día. Su trabajo de campo suele durar unos cinco días, y algunos seguimientos
+          acumulan entrevistas durante semanas. Por eso no medimos la proximidad sólo en la fecha del sondeo:
+          <strong>la cercanía de un sondeo es la altura media de la campana sobre los días de su trabajo de
+          campo</strong>. Una entrevista de ayer cuenta más que una de hace tres semanas.
+        </p>
+        <div class="math-wrap">
+          <math display="block" aria-label="factor temporal sub i igual a uno entre L sub i, por la suma, desde j igual a cero hasta L sub i menos uno, de e elevado a menos x sub i menos j, al cuadrado, entre dos h al cuadrado"><mrow><msub><mtext>Factor temporal</mtext><mi>i</mi></msub><mo>=</mo><mfrac><mn>1</mn><msub><mi>L</mi><mi>i</mi></msub></mfrac><munderover><mo>∑</mo><mrow><mi>j</mi><mo>=</mo><mn>0</mn></mrow><mrow><msub><mi>L</mi><mi>i</mi></msub><mo>−</mo><mn>1</mn></mrow></munderover><msup><mi>e</mi><mrow><mo>−</mo><msup><mrow><mo>(</mo><msub><mi>x</mi><mi>i</mi></msub><mo>−</mo><mi>j</mi><mo>)</mo></mrow><mn>2</mn></msup><mo>/</mo><mo>(</mo><mn>2</mn><msup><mi>h</mi><mn>2</mn></msup><mo>)</mo></mrow></msup></mrow></math>
+        </div>
+        <p>
+          <var>L</var><sub><var>i</var></sub> son los días de campo del sondeo y
+          <var>x</var><sub><var>i</var></sub> − <var>j</var>, la posición de cada uno, contando hacia atrás desde el
+          último. Repartimos las entrevistas por igual entre esos días, porque las encuestadoras no publican cuántas
+          hicieron cada día. En un sondeo de un día la fórmula es la anterior, y en uno de cinco casi no cambia. Así, un
+          sondeo que acumula entrevistas durante un mes no pesa como si todas fueran del último día.
+        </p>
+        <p>
           Cuando estimamos una fecha pasada, podemos utilizar encuestas anteriores y posteriores a ella. Para estimar el
           presente, sólo contamos con las que ya se han realizado y publicado.
         </p>
@@ -796,10 +810,12 @@
                   <th scope="col" title="La cifra que publicó la encuestadora para el partido">Publicada</th>
                   <th scope="col" title="La misma cifra sin la inclinación habitual de su encuestadora respecto a las demás: la que usa la recta">Corregida</th>
                   <th scope="col" title="Peso total en la recta: el producto de los factores (barra de 0 a 3)">Peso</th>
-                  <th scope="col" title="El factor temporal: vale 1 el día leído y baja al alejarse">Cercanía</th>
+                  <th scope="col" title="El factor temporal: la altura media de la campana sobre los días de campo del sondeo">Cercanía</th>
                   <th scope="col" title="El factor de frecuencia: 0 si se solapa con una entrega posterior, 1/N en una racha de N">Solape</th>
                   <th scope="col" title="La raíz de la muestra entre la mediana, con el factor de dispersión de la encuestadora dentro">Muestra</th>
                   <th scope="col" title="El factor del rating de la encuestadora">Rating</th>
+                  {#- only while some poll of the table has its weight discounted (`pages/metodo.js`) -#}
+                  <th scope="col" id="weights-method-col" hidden title="El descuento del tipo de sondeo; 1 si no lleva">Método</th>
                 </tr>
               </thead>
               <tbody></tbody>
@@ -810,13 +826,15 @@
         <p>
           El gráfico permite ver qué sondeos participan y cuánto pesan. Cada punto es un sondeo, más grande y más intenso
           cuanto más pesa; al pasar el puntero se ve quién lo hizo, cuándo y con qué peso. La recta es la de ese día, con
-          su banda del 95%, y la campana, de 0 a 1, es el factor temporal. Los puntos muestran la cifra elegida en el
-          conmutador: con la publicada, la recta puede no pasar por el centro de la nube, porque se ajustó a las
-          corregidas.
+          su banda del 95%, y la campana, de 0 a 1, es el factor temporal de cada día: la Cercanía de un sondeo es su
+          altura media sobre los días de su trabajo de campo, así que no coincide con la altura de la campana en su
+          fecha. Los puntos muestran la cifra elegida en el conmutador: con la publicada, la recta puede no pasar por el
+          centro de la nube, porque se ajustó a las corregidas.
         </p>
         <p>
           La tabla recoge las fechas, las muestras, las dos versiones de cada porcentaje y los factores de peso: Cercanía
-          es el factor temporal, que vale 1 el día leído; Solape, el de frecuencia; Muestra, la raíz de la muestra entre la
+          es el factor temporal, la altura media de la campana sobre los días de campo del sondeo; Solape, el de
+          frecuencia; Muestra, la raíz de la muestra entre la
           mediana con el factor de dispersión de la encuestadora dentro; y Rating, el del rating.<span data-w="top">
           {%- if example.top %} El sondeo que más pesa es el de {{ example.top.pollster }} del
           {{ example.top.date|date_short }}, con {{ example.top.weight|num(2) }}.{% endif %}</span> También se pueden descargar
@@ -940,7 +958,7 @@
           <div class="math-wrap"><math display="block" aria-label="M sub i igual a la raíz de n sub i entre ñ"><mrow><msub><mi>M</mi><mi>i</mi></msub><mo>=</mo><msqrt><mrow><msub><mi>n</mi><mi>i</mi></msub><mo>/</mo><mover accent="true"><mi>n</mi><mo>~</mo></mover></mrow></msqrt></mrow></math></div>
           <p>
             Para imputar muestras ausentes se utiliza, por este orden, la mediana de la encuestadora en la elección, la de
-            su historial y la del ámbito electoral, sin agregadores, paneles ni llamadas automáticas. El tope se define
+            su historial y la del ámbito electoral, sin agregadores ni paneles. El tope se define
             sobre los tamaños
             disponibles en el ámbito:
           </p>
@@ -1063,7 +1081,10 @@
           <p>
             donde <var>A</var><sub><var>i</var></sub> es la antigüedad del sondeo en años, contada desde el último sondeo
             del ciclo, y <var>m</var><sub><var>j</var></sub> la tendencia del partido. La expresión exponencial traduce
-            una pérdida multiplicativa del 10% anual. El componente se estima a partir de cinco sondeos. En cada una de las
+            una pérdida multiplicativa del 10% anual. El componente se estima a partir de cinco sondeos. En esta medida
+            <var>w</var><sub><var>i</var></sub> es el peso base sin el factor de sobrerrepresentación: las entregas
+            solapadas de una encuestadora cuentan para medir su desviación, aunque no pesen en el promedio. En cada una
+            de las
             tres iteraciones, <var>v</var><sub><var>ij</var></sub> son los porcentajes publicados y
             <var>m</var><sub><var>j</var></sub> la tendencia ajustada con los porcentajes corregidos de la iteración
             anterior (los publicados, la primera vez).
@@ -1182,6 +1203,15 @@
             que da el mismo resultado. Para los sondeos que superan el corte de peso, el problema es:
           </p>
           <div class="math-wrap"><math display="block" aria-label="a sombrero y b sombrero son el argumento que minimiza en a y b la suma de omega sub i por y sub i menos a menos b delta sub i, al cuadrado; y m sombrero de t sub cero es igual a a sombrero"><mrow><mo>(</mo><mover accent="true"><mi>a</mi><mo>^</mo></mover><mo>,</mo><mover accent="true"><mi>b</mi><mo>^</mo></mover><mo>)</mo><mo>=</mo><munder><mrow><mi>arg</mi><mspace width="0.2em"/><mi>min</mi></mrow><mrow><mi>a</mi><mo>,</mo><mi>b</mi></mrow></munder><munder><mo>∑</mo><mi>i</mi></munder><msub><mi>ω</mi><mi>i</mi></msub><msup><mrow><mo>(</mo><msub><mi>y</mi><mi>i</mi></msub><mo>−</mo><mi>a</mi><mo>−</mo><mi>b</mi><msub><mi>Δ</mi><mi>i</mi></msub><mo>)</mo></mrow><mn>2</mn></msup><mo>,</mo><mspace width="1.5em"/><mover accent="true"><mi>m</mi><mo>^</mo></mover><mo>(</mo><msub><mi>t</mi><mn>0</mn></msub><mo>)</mo><mo>=</mo><mover accent="true"><mi>a</mi><mo>^</mo></mover></mrow></math></div>
+          <p>
+            <em>Días de campo.</em> Las expresiones anteriores valen tal cual para un sondeo de un solo día de campo.
+            En general, el factor temporal de un sondeo es la media de ese kernel sobre los días de su trabajo de
+            campo: <math aria-label="q sub i igual a uno entre L sub i, por la suma en j de la exponencial de menos delta sub i menos j, al cuadrado, entre dos h al cuadrado"><mrow><msub><mi>q</mi><mi>i</mi></msub><mo>=</mo><mfrac><mn>1</mn><msub><mi>L</mi><mi>i</mi></msub></mfrac><munder><mo>∑</mo><mi>j</mi></munder><mi>exp</mi><mrow><mo>(</mo><mo>−</mo><mfrac><msup><mrow><mo>(</mo><msub><mi>Δ</mi><mi>i</mi></msub><mo>−</mo><mi>j</mi><mo>)</mo></mrow><mn>2</mn></msup><mrow><mn>2</mn><msup><mi>h</mi><mn>2</mn></msup></mrow></mfrac><mo>)</mo></mrow></mrow></math>,
+            con <var>j</var> de 0 a <var>L</var><sub><var>i</var></sub> − 1 y <var>L</var><sub><var>i</var></sub> el
+            número de días entre el inicio y el fin del campo, ambos incluidos. Supone las entrevistas repartidas por
+            igual entre esos días. El ancho de banda se calcula con cada sondeo situado en su último día de campo,
+            y Δ<sub><var>i</var></sub>, la posición con la que entra en la recta, es la de ese día.
+          </p>
           <p>
             Con <var>X</var><sub><var>i</var></sub> = (1, Δ<sub><var>i</var></sub>) como fila de la matriz de diseño y
             Ω = diag(ω<sub><var>i</var></sub>), su solución, cuando hay rango suficiente, es:

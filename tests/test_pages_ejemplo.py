@@ -136,9 +136,19 @@ def test_promedio_page_shows_the_example_block(api):
     assert '<tbody></tbody>' in table and '<td' not in table
     headers = re.findall(r'<th scope="col"[^>]*>([^<]+)</th>', table)
     assert headers == ['Fecha', 'Casa', 'Entrevistas', 'Publicada', 'Corregida', 'Peso', 'Cercanía', 'Solape', 'Muestra',
-                       'Rating']
+                       'Rating', 'Método']
+    # the column of the methodology factor is served hidden: `pages/metodo.js` shows it only while some poll of the
+    # table has its weight discounted (the automated calls since 2026-11-30)
+    assert '<th scope="col" id="weights-method-col" hidden' in table
     page = re.sub(r'<span data-w="[a-z_]+">([^<]*)</span>', r'\1', raw := page)   # el texto, sin las marcas
     text = re.sub(r'\s+', ' ', page)
+    # método 20: la cercanía es la media de la campana sobre los días de campo, no su altura en la fecha del sondeo
+    assert 'vale 1 el día leído' not in raw
+    assert 'title="El factor temporal: la altura media de la campana sobre los días de campo del sondeo"' in raw
+    assert ('Cercanía es el factor temporal, la altura media de la campana sobre los días de campo del sondeo; '
+            'Solape, el de frecuencia') in text
+    assert ('la campana, de 0 a 1, es el factor temporal de cada día: la Cercanía de un sondeo es su altura media '
+            'sobre los días de su trabajo de campo, así que no coincide con la altura de la campana en su fecha.') in text
     assert ('En la actualización del 8 oct 2026, el promedio del PP leído en el 8 oct 2026 era del 33,1%, con '
             'una banda del 32,4% al 33,8%.') in text
     assert '<p id="weights-dates" hidden>' in raw                              # mismo día en la fixture: oculto
@@ -194,7 +204,11 @@ def test_promedio_regression_card_explains_step_by_step(api):
     heads = ['Una recta para cada día', 'La campana que da más peso a lo cercano', 'Cómo elegimos la recta que mejor encaja',
              'Por qué una recta ayuda más que una media', 'Cuánto debe abarcar la campana', 'Por qué puede cambiar el pasado']
     assert [card.index('<h3') for _ in heads] and [card.index(head) for head in heads] == sorted(card.index(head) for head in heads)
-    assert card.count('<math display="block"') == 6   # ŷ, K(u), u, el factor temporal, ω y el error del ajuste
+    # ŷ, K(u), u, el factor temporal, su media sobre los días de campo, ω y el error del ajuste
+    assert card.count('<math display="block"') == 7
+    assert ('la cercanía de un sondeo es la altura media de la campana sobre los días de su trabajo de campo' in text
+            and 'Una entrevista de ayer cuenta más que una de hace tres semanas.' in text)
+    assert 'un sondeo que acumula entrevistas durante un mes no pesa como si todas fueran del último día' in text
     assert 'colocamos el día que queremos estimar en el cero del eje horizontal' in text and 'b = 0,02 representa una subida local' in text
     assert 'La constante 1/√(2π) se cancela al dividir.' in text
     # the worked example of three polls and the honest reading of the line
@@ -202,6 +216,22 @@ def test_promedio_regression_card_explains_step_by_step(api):
     assert 'No supone que el último sondeo tenga razón ni que la subida vaya a continuar' in text
     assert card.index('id="anchura"') < card.index('id="consecuencias"') and '81 días' in text and '54%' in text
     assert 'El ejemplo de más abajo' not in card   # the regression card no longer links to the example
+
+
+def test_promedio_page_explains_the_closeness_over_the_field_days_in_its_note(api):
+    """Método 20: la nota técnica de la regresión da la fórmula de la cercanía sobre los días de campo y dice con qué
+    se calculan el ancho de banda y la posición del sondeo. Describe el modelo como es, sin fechar el cambio ni
+    contar cómo era antes (Luis, 2026-12-01)."""
+    page = html(call(api, '/metodo/promedio')[2])
+    note = re.sub(r'\s+', ' ', re.sub(r'<[^>]+>', '', page[page.index('Regresión local lineal, pesos equivalentes'):]))
+    assert ('Las expresiones anteriores valen tal cual para un sondeo de un solo día de campo. En general, el factor '
+            'temporal de un sondeo es la media de ese kernel sobre los días de su trabajo de campo') in note
+    assert 'Supone las entrevistas repartidas por igual entre esos días.' in note
+    assert 'El ancho de banda se calcula con cada sondeo situado en su último día de campo' in note
+    assert note.index('el problema es:') < note.index('Días de campo.') < note.index('como fila de la matriz de diseño')
+    for gone in ('1 de diciembre', 'Hasta entonces', 'se sigue calculando', 'no cambia'):
+        assert gone not in note[note.index('Días de campo.'):note.index('como fila de la matriz de diseño')], gone
+    assert_public_wording(page, '/metodo/promedio')
 
 
 def test_promedio_regression_card_without_the_example_has_no_link_to_it(api, tmp_path):
@@ -501,7 +531,8 @@ def test_promedio_text_second_half(house_site):
     regresion = page[page.index('id="regresion"'):page.index('id="banda"')]
     banda = page[page.index('id="banda"'):page.index('id="voto-estimado"')]
     assert regresion.index('id="anchura"') < regresion.index('id="consecuencias"')
-    assert regresion.count('<math display="block"') == 6 and banda.count('<math display="block"') == 1
+    # 7 en la regresión desde el método 20 (la media del factor temporal sobre los días de campo)
+    assert regresion.count('<math display="block"') == 7 and banda.count('<math display="block"') == 1
     text = re.sub(r'\s+', ' ', re.sub(r'<[^>]+>', '', page[page.index('id="regresion"'):]))
     for phrase in ('regresión local polinómica ponderada por kernel', 'Por qué una recta ayuda más que una media',
                    'Diez encuestas no siempre son diez confirmaciones distintas', 'error estándar robusto por grupos',

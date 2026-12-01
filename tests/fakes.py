@@ -69,11 +69,11 @@ def synthetic_forecaster(date_last='2026-10-01', date_fit_last='2026-10-05'):
             'pollster_id': frame['pollster_id'], 'pollster': frame['pollster'], 'sponsor': frame['sponsor'],
             'sample_size': frame['sample_size'], 'pct': frame[name], 'pct_adj': frame[name] - 0.3,
             'weight_kernel': np.linspace(0.4, 1., len(frame)), 'weight_over': 1., 'weight_sample': frame['weight'],
-            'weight_rating': 1.,
+            'weight_rating': 1., 'weight_mtype': np.where(frame['pollster'] == '40dB', 0.13004, 1.),
         }, index=frame.index)
         out['weight'] = out['weight_kernel'] * out['weight_over'] * out['weight_sample'] * out['weight_rating']
         out = out[['pollster_id', 'pollster', 'sponsor', 'sample_size', 'pct', 'pct_adj', 'weight', 'weight_kernel',
-                   'weight_over', 'weight_sample', 'weight_rating']]
+                   'weight_over', 'weight_sample', 'weight_rating', 'weight_mtype']]
         days = pd.date_range(frame.index.min(), max(frame.index.max(), when), freq='D')
         mean = float(forecast[name].dropna().iloc[0])
         line = pd.DataFrame({'mean': mean, 'cmin': mean - 2., 'cmax': mean + 2., 'err': 1.}, index=days)

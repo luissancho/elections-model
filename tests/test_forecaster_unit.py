@@ -5,7 +5,7 @@ import pandas as pd
 import pytest
 
 from mtpy.core.utils.stat import LocalKernelEstimator
-from mtpy.lib.forecaster import Forecaster, NoPollsError, check_rating_exponent
+from mtpy.lib.forecaster import Forecaster, NoPollsError, check_mtype_weights, check_rating_exponent
 from mtpy.lib.utils import build_blocks
 
 matplotlib.use('Agg')
@@ -52,6 +52,26 @@ def test_house_deviations_short_houses_and_missing_fit():
     noisy['PP'] += rng.normal(0, 1, noisy.shape[0])
     dev = Forecaster.house_deviations(noisy, _fitted(noisy.index), ['PP'], noisy['weight'], min_polls=5)
     assert dev.loc[(2, 'PP'), 'dev_err'] < dev.loc[(1, 'PP'), 'dev_err'] > 0
+
+
+def test_house_deviations_measure_with_one_weight_and_centre_with_another():
+    """Un tracking: seis entregas de la casa 2, de las que el solape sólo deja peso a la última. Medida con los pesos
+    sin el solape, la desviación cuenta las seis; `w`, el peso con el que la casa centra los efectos, es el real."""
+    polls = _polls([(2., 6), (-1., 6)])
+    real = polls['weight'].copy()
+    deliveries = np.flatnonzero(polls['pollster_id'] == 2)
+    real.iloc[deliveries[:-1]] = 0.
+    dev = Forecaster.house_deviations(polls, _fitted(polls.index), ['PP'], polls['weight'], min_polls=5,
+                                      center_weights=real)
+    assert dev.loc[(2, 'PP'), 'n'] == 6 and dev.loc[(2, 'PP'), 'dev'] == pytest.approx(-1.)
+    assert np.isfinite(dev.loc[(2, 'PP'), 'dev_err'])
+    assert dev.loc[(2, 'PP'), 'w'] == pytest.approx(1.) and dev.loc[(1, 'PP'), 'w'] == pytest.approx(6.)
+    # Sin `center_weights`, `w` es la suma de los pesos de la medida, como siempre
+    same = Forecaster.house_deviations(polls, _fitted(polls.index), ['PP'], polls['weight'], min_polls=5)
+    assert same.loc[(2, 'PP'), 'w'] == pytest.approx(6.)
+    # Con los pesos reales en la medida (el modelo de antes), la casa se queda en una entrega y sin información
+    before = Forecaster.house_deviations(polls, _fitted(polls.index), ['PP'], real, min_polls=5)
+    assert before.loc[(2, 'PP'), 'n'] == 1 and np.isinf(before.loc[(2, 'PP'), 'dev_err'])
 
 
 def test_apply_house_effects_only_touches_poll_rows():
@@ -195,6 +215,57 @@ def test_house_effects_are_centred_with_the_weights_of_the_average():
     corr_fit = fc.fit('PP')
     assert abs(float((corr_fit - raw_fit).mean())) < 0.2            # el nivel medio del ciclo no cambia
     assert pp.loc[3, 'effect'] - pp.loc[4, 'effect'] == pytest.approx(-5.5, abs=0.5)   # y la casa se corrige entera
+
+
+def _tracking_forecaster(count_overlapped):
+    """`_synthetic_forecaster` con la casa 4 convertida en un tracking 3 puntos por encima en el PP: el solape deja sin
+    peso todas sus entregas menos la última."""
+    fc, _, _ = _synthetic_forecaster()
+    series = fc.series_raw.copy()
+    own = np.flatnonzero(series.index.get_level_values('pollster_id') == 4)
+    series.iloc[own[:-1], series.columns.get_indexer(['weight_over', 'weight'])] = 0.
+    series.iloc[own, series.columns.get_loc('PP')] += 2.5
+    fc.he_params = Forecaster.set_he_params(fc, {'prior': None, 'count_overlapped': count_overlapped})
+    fc.series_raw = None
+    fc._set_series(series)
+    return fc, len(own)
+
+
+def test_house_effects_count_the_overlapped_deliveries_by_default():
+    """Regla general (decisión de Luis del 2026-11-30): sin pedir nada, la desviación de una casa se mide con todas
+    sus entregas; quien da otros `he_params` sin nombrar la opción la conserva y quien la apaga la tiene apagada."""
+    bare = Forecaster.__new__(Forecaster)
+    assert Forecaster.set_he_params(bare, None)['count_overlapped'] is True
+    assert Forecaster.set_he_params(bare, {'min_polls': 3})['count_overlapped'] is True
+    assert Forecaster.set_he_params(bare, {'count_overlapped': False})['count_overlapped'] is False
+
+
+def test_a_tracking_has_no_house_effect_while_only_its_weighted_polls_count():
+    """El modelo anterior a la regla general (`count_overlapped` apagado): la casa sólo tiene una entrega con peso,
+    no llega a `min_polls` y su efecto se queda en el prior."""
+    fc, _ = _tracking_forecaster(False)
+    pp = fc.fit_house_effects().xs('PP', level='name')
+    assert pp.loc[4, 'n'] == 1 and np.isinf(pp.loc[4, 'dev_err'])
+    assert abs(pp.loc[4, 'effect']) < 0.5
+
+
+def test_count_overlapped_measures_the_house_effect_of_a_tracking_with_all_its_deliveries():
+    """Con `count_overlapped`, la desviación de la casa se mide con todas sus entregas (el peso sin el factor de solape)
+    y se corrige; centra los efectos con su peso real y el promedio sigue contando sólo la última entrega."""
+    off, _ = _tracking_forecaster(False)
+    real_w = off.fit_house_effects().xs('PP', level='name').loc[4, 'w']
+
+    fc, n_deliveries = _tracking_forecaster(True)
+    pp = fc.fit_house_effects().xs('PP', level='name')
+    assert pp.loc[4, 'n'] == n_deliveries and np.isfinite(pp.loc[4, 'dev_err'])
+    assert pp.loc[4, 'effect'] - pp.loc[3, 'effect'] == pytest.approx(3., abs=0.5)
+    assert pp.loc[4, 'w'] == pytest.approx(real_w)
+    weights = fc.series.loc[fc.series.index.get_level_values('pollster_id') == 4, 'weight']
+    assert (weights > 0).sum() == 1
+    # Sus entregas quedan corregidas: ya no se desvían del promedio
+    corrected = fc.fc_series.loc[fc.fc_series['pollster_id'] == 4, 'PP']
+    raw = fc.fc_series_raw.loc[fc.fc_series_raw['pollster_id'] == 4, 'PP']
+    assert np.allclose(raw.to_numpy() - corrected.to_numpy(), pp.loc[4, 'effect'])
 
 
 def test_fit_forecast_applies_house_effects_lazily_and_can_be_disabled():
@@ -442,8 +513,9 @@ def test_weights_at_matches_the_fitted_average_and_its_band_on_the_same_grid():
     polls = out['polls']
     assert len(polls) == cell['nobs'] and polls.index.is_monotonic_increasing
     assert list(polls.columns) == ['pollster_id', 'pollster', 'sponsor', 'sample_size', 'pct', 'pct_adj', 'weight',
-                                   'weight_kernel', 'weight_over', 'weight_sample', 'weight_rating']
+                                   'weight_kernel', 'weight_over', 'weight_sample', 'weight_rating', 'weight_mtype']
     assert np.allclose(polls['weight'], polls['weight_kernel'] * polls['weight_over'] * polls['weight_sample'] * polls['weight_rating'])
+    assert (polls['weight_mtype'] == 1.0).all()                 # una serie sin factor de tipo: todos pesan enteros
     assert np.allclose(polls['pct'], fc.fc_series_raw.loc[polls.index, 'PP'])     # lo publicado
     assert np.allclose(polls['pct_adj'], fc.fc_series.loc[polls.index, 'PP'])     # lo que ajusta la recta
     assert not np.allclose(polls['pct'], polls['pct_adj']) and polls['sponsor'].isnull().all()
@@ -485,7 +557,7 @@ def test_print_weights_keeps_its_columns_and_plot_weights_draws_the_daily_kernel
     out = fc.weights_at('PP', date='2026-06-01')
     table = fc.print_weights('PP', date='2026-06-01', show=False)
     assert list(table.columns) == ['date', 'pollster', 'weight', 'tfs', 'tte', 'sample_size', 'weight_kernel',
-                                   'weight_over', 'weight_sample', 'weight_rating']
+                                   'weight_over', 'weight_sample', 'weight_rating', 'weight_mtype']
     assert len(table) == len(out['polls']) and table['tfs'].min() == 0 and table['tte'].min() == 0
     assert table['date'].iloc[0] == out['polls'].index[0].strftime('%d-%b')
     assert np.allclose(table['weight'], out['polls']['weight'])
@@ -495,6 +567,24 @@ def test_print_weights_keeps_its_columns_and_plot_weights_draws_the_daily_kernel
     assert len(ax.collections) == 1 and len(ax.collections[0].get_offsets()) == len(out['polls'])
     assert len(twin.lines) == 1 and len(twin.lines[0].get_xdata()) == len(out['kernel'])
     matplotlib.pyplot.close('all')
+
+
+def test_weights_at_carries_the_methodology_factor_of_each_poll():
+    """Una casa con el peso descontado por su tipo de metodología (llamadas automáticas, ×0,13) lleva el factor en
+    `weight_mtype`, y el peso de cada fila sigue siendo el producto de sus factores."""
+    fc, _, _ = _synthetic_forecaster()
+    series = fc.series_raw.copy()
+    discounted = series.index.get_level_values('pollster_id') == 3
+    series['weight_mtype'] = np.where(discounted, 0.13, 1.0)
+    series['weight'] = Forecaster.total_weight(series)
+    fc.series_raw = None
+    fc._set_series(series)
+    fc.fit_forecast(names=['PP'], max_fc=0)
+    polls = fc.weights_at('PP')['polls']
+    assert set(polls.loc[polls['pollster_id'] == 3, 'weight_mtype']) == {0.13}
+    assert set(polls.loc[polls['pollster_id'] != 3, 'weight_mtype']) == {1.0}
+    assert np.allclose(polls['weight'], polls['weight_kernel'] * polls['weight_over'] * polls['weight_sample']
+                       * polls['weight_rating'] * polls['weight_mtype'])
 
 
 def test_weights_at_window_covers_every_poll_of_the_regression():
@@ -515,8 +605,10 @@ def test_weights_at_window_covers_every_poll_of_the_regression():
 # --- Backtest: ratings recalculados en memoria ---
 
 def _weights_builder(monkeypatch):
-    """`build(weight_ratings, weight_overrides=None, rating_exponent=1.0)`: `build_series` sin base sobre tres sondeos de dos casas (A, B) y
-    dos resultados, con los pesos guardados `weight_over` 1, 1, 2, `weight_sample` 0,5, 0,5, 1,5 y `weight_rating` 9."""
+    """`build(weight_ratings, weight_overrides=None, rating_exponent=1.0, mtype_weights=None, poll_mtypes=None)`:
+    `build_series` sin base sobre tres sondeos de dos casas (A, B, A) y dos resultados, con los pesos guardados
+    `weight_over` 1, 1, 2, `weight_sample` 0,5, 0,5, 1,5 y `weight_rating` 9; `poll_mtypes` da el tipo de método de cada
+    sondeo (ninguno por defecto)."""
     from mtpy.lib import forecaster as fc_module
     event_date = pd.Timestamp('2023-07-23')
     polls = pd.DataFrame({
@@ -540,15 +632,16 @@ def _weights_builder(monkeypatch):
     monkeypatch.setattr(fc_module, 'get_parties', lambda: parties)
     monkeypatch.setattr(fc_module, 'get_pollsters', lambda: pollsters)
 
-    def build(weight_ratings, weight_overrides=None, rating_exponent=1.0):
+    def build(weight_ratings, weight_overrides=None, rating_exponent=1.0, mtype_weights=None, poll_mtypes=None):
         fc = Forecaster.__new__(Forecaster)
         fc.scope, fc.event_date, fc.verbose, fc.weight_ratings = 'es', '2023-07-23', 0, weight_ratings
         fc.weight_overrides = weight_overrides
         fc.rating_exponent = check_rating_exponent(rating_exponent)
+        fc.mtype_weights = check_mtype_weights(mtype_weights)
         fc.date_start, fc.date_end = pd.Timestamp('2019-11-10'), event_date
         fc.bmap = None
         fc.load_events = lambda: events
-        fc.load_polls = lambda: polls
+        fc.load_polls = lambda: polls if poll_mtypes is None else polls.assign(mtype=poll_mtypes)
         return fc.build_series()
 
     return build, pollsters
@@ -637,6 +730,73 @@ def test_unknown_weight_ratings_string_is_rejected(monkeypatch):
         build('other')
 
 
+# --- Descuento por tipo de método (`mtype_weights`): las llamadas automáticas entran con el peso reducido ---
+
+def test_mtype_weights_discount_the_polls_of_a_methodology_type(monkeypatch):
+    """Los sondeos de un tipo de método con descuento entran con su peso multiplicado por el factor del tipo, que queda
+    en la columna `weight_mtype`; los demás sondeos llevan 1 y los resultados oficiales no cambian."""
+    build, _ = _weights_builder(monkeypatch)
+    base = build(None, mtype_weights={}).series_raw
+    out = build(None, poll_mtypes=[None, 'ivr', None], mtype_weights={'ivr': 0.13}).series_raw
+    polls = out.loc[out.pollster.notnull()]
+    assert polls.loc[polls.pollster == 'B', 'weight_mtype'].tolist() == [0.13]
+    assert polls.loc[polls.pollster == 'A', 'weight_mtype'].tolist() == [1.0, 1.0]
+    assert polls['weight'].tolist() == pytest.approx(
+        (polls['weight_over'] * polls['weight_sample'] * polls['weight_rating'] * polls['weight_mtype']).tolist())
+    stored = base.loc[base.pollster.notnull()]
+    assert polls.loc[polls.pollster == 'B', 'weight'].iloc[0] == pytest.approx(
+        0.13 * stored.loc[stored.pollster == 'B', 'weight'].iloc[0])
+    assert polls.loc[polls.pollster == 'A', 'weight'].tolist() == stored.loc[stored.pollster == 'A', 'weight'].tolist()
+    pd.testing.assert_frame_equal(out.loc[out.pollster.isnull()].drop(columns='mtype'),
+                                  base.loc[base.pollster.isnull()].drop(columns='mtype'))
+
+
+def test_mtype_weights_default_to_those_of_the_model_and_a_type_without_factor_weighs_one(monkeypatch):
+    """Sin `mtype_weights`, los de `MTYPE_WEIGHTS`: ninguno desde el 2026-12-01, así que las llamadas automáticas pesan
+    1, como un tipo sin factor (`state`, el CIS); si el modelo vuelve a tener uno, el promedio lo sigue."""
+    from mtpy.lib.mtypes import MTYPE_WEIGHTS
+    build, _ = _weights_builder(monkeypatch)
+    out = build(None, poll_mtypes=['state', 'ivr', 'state']).series_raw
+    polls = out.loc[out.pollster.notnull()]
+    assert MTYPE_WEIGHTS == {}
+    assert polls.loc[polls.pollster == 'B', 'weight_mtype'].tolist() == [1.0]
+    assert polls.loc[polls.pollster == 'A', 'weight_mtype'].tolist() == [1.0, 1.0]
+    monkeypatch.setitem(MTYPE_WEIGHTS, 'ivr', 0.5)
+    out = build(None, poll_mtypes=['state', 'ivr', 'state']).series_raw
+    polls = out.loc[out.pollster.notnull()]
+    assert polls.loc[polls.pollster == 'B', 'weight_mtype'].tolist() == [0.5]
+    assert polls.loc[polls.pollster == 'A', 'weight_mtype'].tolist() == [1.0, 1.0]
+
+
+def test_check_mtype_weights_copies_the_default_and_keeps_what_it_is_given():
+    from mtpy.lib.mtypes import MTYPE_WEIGHTS
+    default = check_mtype_weights(None)
+    assert default == MTYPE_WEIGHTS and default is not MTYPE_WEIGHTS
+    assert check_mtype_weights({}) == {}                          # ningún descuento
+    assert check_mtype_weights({'online': 0.5, 'ivr': 1}) == {'online': 0.5, 'ivr': 1.0}
+
+
+@pytest.mark.parametrize('value', [{'ivr': -0.1}, {'ivr': float('nan')}, {'ivr': float('inf')}, {'ivr': True},
+                                   {'ivr': 'x'}, {'ivr': None}, ['ivr'], 0.13, 'ivr'])
+def test_check_mtype_weights_rejects_what_is_not_a_dict_of_finite_factors(value):
+    with pytest.raises(ValueError, match='mtype_weights: expected a dict of finite numbers >= 0'):
+        check_mtype_weights(value)
+
+
+def test_apply_dispersion_keeps_the_methodology_factor_in_the_weight():
+    """El peso recalculado tras la dispersión conserva el factor del tipo de método; una serie sin la columna (las de
+    antes del factor) se recalcula como siempre."""
+    idx = pd.MultiIndex.from_tuples([(pd.Timestamp('2026-01-08'), 1, 0), (pd.Timestamp('2026-01-09'), 2, 0)],
+                                    names=['date', 'pollster_id', 'sponsor_id'])
+    series = pd.DataFrame({'pollster': ['A', 'B'], 'weight_over': [1., 1.], 'weight_sample': [1.2, 0.8],
+                           'weight_rating': [1., 2.], 'weight_mtype': [0.13, 1.], 'weight': [0.156, 1.6]}, index=idx)
+    disp = pd.DataFrame({'factor': [0.5, 1.0]}, index=pd.Index([1, 2], name='pollster_id'))
+    out = Forecaster.apply_dispersion(series, disp)
+    assert out['weight'].tolist() == pytest.approx([1.2 * 0.5 * 0.13, 0.8 * 2.])
+    plain = Forecaster.apply_dispersion(series.drop(columns='weight_mtype'), disp)
+    assert plain['weight'].tolist() == pytest.approx([0.6, 1.6])
+
+
 # --- Sondeos futuros (parte A): pesos recalculados en memoria (`weight_overrides`) ---
 
 def test_apply_weight_overrides_replaces_only_the_given_cells_of_polls():
@@ -673,8 +833,9 @@ def test_bw_cap_defaults_to_none_and_reaches_the_kernel_of_the_average():
     params = Forecaster.set_reg_params(fc, {'bw_cap': 1.5})
     assert params['bw_cap'] == 1.5
     x = pd.Series(np.linspace(30., 32., 40), index=pd.date_range('2026-01-01', periods=40, freq='3D'))
-    kernel = LocalKernelEstimator(x, weights=np.ones(40), groups=np.arange(40) % 4, **params).get_kernel()
-    assert kernel.bw_cap == 1.5
+    fc.reg_params = params
+    polls = pd.DataFrame({'weight': 1.0, 'pollster_id': np.arange(40) % 4}, index=x.index)
+    assert fc._estimator(x, polls).get_kernel().bw_cap == 1.5
 
 
 def test_herd_prior_defaults_to_n_prior_and_shrinks_the_herding_ratio_alone():
@@ -833,3 +994,122 @@ def test_cycle_births_uses_the_poll_labels_of_each_simulated_name():
                                       names=['date', 'pollster_id', 'sponsor_id'])
     fc.series = pd.DataFrame({'pollster': [None], 'PSOE': [31.7], 'FA': [12.3], 'UP': [2.0]}, index=index)
     assert fc.cycle_births({'Izquierda': ['PSOE', 'FA', 'UP']}) == {}
+
+
+# --- Método 20: la cercanía de cada sondeo sobre sus días de campo (`field_days`) ---
+
+def _field_forecaster(field_days, long_days=30):
+    """`_synthetic_forecaster` con fechas de campo: un día en todos los sondeos menos los de la casa 4, `long_days`."""
+    fc, _, _ = _synthetic_forecaster()
+    series = fc.series_raw.copy()
+    dates = series.index.get_level_values('date')
+    length = np.where(series.index.get_level_values('pollster_id') == 4, long_days, 1)
+    series['end_date'] = dates
+    series['start_date'] = dates - pd.to_timedelta(length - 1, unit='D')
+    fc.reg_params = Forecaster.set_reg_params(fc, {'field_days': field_days})
+    fc.series_raw = None
+    fc._set_series(series)
+    return fc
+
+
+def test_field_days_is_on_by_default_and_must_be_a_boolean():
+    """Método 20: activo por defecto desde su validación con el backtest (decisión de Luis del 2026-11-30); quien da
+    otros `reg_params` sin nombrarlo lo conserva y quien lo apaga lo tiene apagado."""
+    bare = Forecaster.__new__(Forecaster)
+    assert Forecaster.set_reg_params(bare, None)['field_days'] is True
+    assert Forecaster.set_reg_params(bare, {'bw_cap': 1.5})['field_days'] is True
+    assert Forecaster.set_reg_params(bare, {'field_days': False})['field_days'] is False
+    for bad in (1, 0, 'true', None, 1.0):
+        with pytest.raises(ValueError, match='field_days'):
+            Forecaster.set_reg_params(bare, {'field_days': bad})
+
+
+def test_field_days_counts_the_days_of_the_fieldwork_and_one_without_valid_dates():
+    """Los días de campo van del inicio al fin, ambos incluidos; un sondeo sin inicio, con el inicio después del
+    fin o de una serie sin la columna cuenta como un día, nunca como un error ni como cero."""
+    polls = pd.DataFrame({
+        'start_date': pd.to_datetime(['2026-11-01', '2026-11-01', None, '2026-11-09', '2026-09-01']),
+        'end_date': pd.to_datetime(['2026-11-01', '2026-11-05', '2026-11-05', '2026-11-05', '2026-11-23'])})
+    days = Forecaster.field_days(polls)
+    assert days.tolist() == [1, 5, 1, 1, 84] and days.dtype.kind == 'i'
+    assert Forecaster.field_days(polls.astype(str)).tolist() == [1, 5, 1, 1, 84]          # fechas como texto
+    assert Forecaster.field_days(polls.drop(columns='start_date')).tolist() == [1] * 5    # una serie sin la columna
+
+
+def test_the_average_ignores_the_fieldwork_while_field_days_is_off():
+    """Con el interruptor apagado el promedio es el de antes, tenga la serie fechas de campo o no."""
+    fc, _, _ = _synthetic_forecaster()
+    pd.testing.assert_series_equal(_field_forecaster(False).fit('PP'), fc.fit('PP'))
+
+
+def test_field_days_with_fieldworks_of_one_day_is_the_average_without_it():
+    """Si todos los sondeos son de un día de campo, encender la regla no cambia el promedio."""
+    pd.testing.assert_series_equal(_field_forecaster(True, long_days=1).fit('PP'),
+                                   _field_forecaster(False, long_days=1).fit('PP'))
+
+
+def test_field_days_lowers_the_closeness_of_the_polls_with_a_long_fieldwork_and_of_no_other():
+    """La regla baja la cercanía de los sondeos de campo largo y deja igual la de los demás y el ancho del día;
+    el promedio de ese día cambia."""
+    on, off = _field_forecaster(True), _field_forecaster(False)
+    last = on.fc_series.index[on.fc_series['pollster_id'] == 4].max()
+    w_on, w_off = on.weights_at('PP', date=last), off.weights_at('PP', date=last)
+    assert w_on['stats']['bandwidth'] == pytest.approx(w_off['stats']['bandwidth'])      # el ancho no lee el campo
+    p_on, p_off = w_on['polls'], w_off['polls']
+    long_on, long_off = p_on[p_on['pollster_id'] == 4], p_off[p_off['pollster_id'] == 4]
+    assert long_off.loc[last, 'weight_kernel'] == pytest.approx(1.0) and long_on.loc[last, 'weight_kernel'] < 1.0
+    assert (long_on['weight_kernel'] < long_off['weight_kernel'].reindex(long_on.index)).all()
+    short = p_on[p_on['pollster_id'] != 4]
+    assert np.allclose(short['weight_kernel'], p_off['weight_kernel'].reindex(short.index))
+    assert on.fit('PP').loc[last] != pytest.approx(off.fit('PP').loc[last])
+
+
+def test_weights_at_closeness_is_the_mean_of_the_bell_of_the_day_over_the_field_days():
+    """El invariante de la parte `weights`: `weight_kernel` es la media de la campana publicada (`kernel`, con el
+    ancho de `stats`) sobre los días de campo del sondeo; la campana y el ancho son los del día, como siempre."""
+    fc = _field_forecaster(True)
+    last = fc.fc_series.index.max()
+    out = fc.weights_at('PP', date=last)
+    polls, bell, bw = out['polls'], out['kernel'], out['stats']['bandwidth']
+    starts = fc.fc_series.loc[polls.index, 'start_date']
+    assert (starts.to_numpy() < polls.index.to_numpy()).any()
+    for (day, row), start in zip(polls.iterrows(), starts):
+        lags = (last - pd.date_range(start, day)).days.to_numpy()
+        assert row['weight_kernel'] == pytest.approx(np.mean(np.exp(-np.square(lags) / (2 * bw ** 2))))
+        if start >= bell.index[0]:
+            assert row['weight_kernel'] == pytest.approx(bell.loc[start:day].mean())
+    assert bell.loc[last] == pytest.approx(1.0)
+    assert np.allclose(polls['weight'], polls['weight_kernel'] * polls['weight_over'] * polls['weight_sample']
+                       * polls['weight_rating'])
+
+
+def test_field_days_follow_the_polls_of_each_fit():
+    """Un partido que una casa no publica: los días de campo son los de los sondeos que entran en ese ajuste."""
+    fc = _field_forecaster(True)
+    fc.series.loc[fc.series.index.get_level_values('pollster_id') == 3, 'PSOE'] = np.nan
+    df = fc.fc_series[fc.fc_series['PSOE'].notnull()]
+    px = fc.fc_index[(fc.fc_index >= df.index.min()) & (fc.fc_index <= df.index.max())]
+    params = {k: v for k, v in fc.reg_params.items() if k != 'field_days'}
+    direct = LocalKernelEstimator(df['PSOE'], weights=df.weight.values, groups=df['pollster_id'].to_numpy(),
+                                  spans=Forecaster.field_days(df), **params).fit(px)
+    assert np.allclose(fc.fit('PSOE').reindex(px), direct.reindex(px), equal_nan=True)
+
+
+def test_a_poll_with_a_very_long_fieldwork_leaves_the_fit_without_breaking_it():
+    """Un campo de 150 días lejos del día leído: su cercanía cae bajo el corte y el sondeo sale de la recta local,
+    que sin la regla lo conservaba; el ajuste y la ventana de `weights_at` siguen en pie y ninguna otra casa
+    pierde sondeos."""
+    fc, plain = _field_forecaster(True, long_days=150), _field_forecaster(False, long_days=150)
+    last = fc.fc_series.index.max()
+    out, before = fc.weights_at('PP', date=last), plain.weights_at('PP', date=last)
+    assert np.isfinite(out['stats']['mean']) and out['line'].index[0] <= out['polls'].index[0]
+    assert np.isfinite(fc.fit('PP').dropna()).all()
+    long_now, long_before = (table['polls']['pollster_id'].eq(4).sum() for table in (out, before))
+    assert 0 < long_now < long_before
+    assert len(before['polls']) - len(out['polls']) == long_before - long_now
+
+
+def test_the_house_effects_are_fitted_with_field_days_on():
+    """Los efectos de casa se ajustan con la regla encendida: pasan por el mismo estimador y salen finitos."""
+    effects = _field_forecaster(True).fit_house_effects().xs('PP', level='name')
+    assert np.isfinite(effects['effect']).all()

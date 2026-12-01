@@ -2137,7 +2137,39 @@ def test_casa_profile_quality_card_of_an_evaluated_informative_house(houses):
                                             ('Implantación', '1')]
     assert 'href="https://agregador.example/metodo"' in card and '2 de 10 puntos' in card
     assert 'la confianza es informativa' in card and 'Sin evaluar' not in card
-    assert '(agregadores, paneles en línea y llamadas automáticas quedan fuera)' in card  # los tres tipos excluidos
+    assert '(agregadores y paneles en línea quedan fuera)' in card  # los dos tipos excluidos
+    assert 'llamadas automáticas' not in card
+
+
+def test_casa_profile_quality_card_of_a_house_of_automated_calls(houses, monkeypatch):
+    """Una casa de llamadas automáticas no es informativa (2026-11-30): tiene rating y entra en el promedio. Desde el
+    2026-12-01 ningún tipo lleva descuento y su tarjeta de calidad no dice nada de su peso; si el modelo vuelve a
+    descontar un tipo (`MTYPE_WEIGHTS`), la tarjeta lo dice con su factor."""
+    from mtpy.lib.mtypes import MTYPE_WEIGHTS
+    from mtpy.lib.pages.casas import quality_card
+    from mtpy.lib.quality import load_criteria
+    card = quality_card(None, {'mtype': 'ivr', 'quality': 16.0}, load_criteria())
+    assert MTYPE_WEIGHTS == {} and card['informative'] is False and card['discount'] is None
+    pollsters = webapi.queries.get_pollsters()
+    typed = pollsters.assign(mtype=pollsters['mtype'].where(pollsters['name'] != 'GAD3', 'ivr'))
+    monkeypatch.setattr(webapi.queries, 'get_pollsters', lambda: typed)
+    page = html(call(houses, '/casas/gad3')[2])
+    card = ' '.join(page[page.index('id="quality"'):page.index('id="path"')].split())
+    assert 'Hace sus sondeos con llamadas automáticas' not in card and 'con el peso multiplicado por' not in card
+    assert 'no entran en el promedio' not in card
+    # the sentence of the discount is still there for a type with a factor
+    monkeypatch.setitem(MTYPE_WEIGHTS, 'ivr', 0.5)
+    card = quality_card(None, {'mtype': 'ivr', 'quality': 16.0}, load_criteria())
+    assert card['informative'] is False and card['discount'] == '0,50' == pages.fmt_num(MTYPE_WEIGHTS['ivr'], 2)
+    for mtype in (None, 'state', 'online', 'aggr'):
+        assert quality_card(None, {'mtype': mtype, 'quality': 16.0}, load_criteria())['discount'] is None
+    page = html(call(houses, '/casas/gad3')[2])
+    card = ' '.join(page[page.index('id="quality"'):page.index('id="path"')].split())
+    assert ('Hace sus sondeos con llamadas automáticas: entran en el promedio, pero con el peso multiplicado por 0,50.'
+            in card)
+    assert 'no entran en el promedio' not in card
+    page = html(call(houses, '/casas/cis')[2])
+    assert 'llamadas automáticas' not in page[page.index('id="quality"'):page.index('id="path"')]
 
 
 def test_profile_confidence_card_shows_implantation_with_its_two_parts(houses):
@@ -3947,21 +3979,27 @@ def assert_public_wording(page, label):
     assert not sólo, (label, sólo[:5])
 
 
-def test_the_pages_that_list_the_excluded_types_name_the_automated_calls(events_site, fresh_app):
-    """Las páginas que enumeran los tipos de encuestadora excluidos (`DROP_MTYPES`) nombran los tres: agregadores,
-    paneles abiertos y sondeos por llamadas automáticas (2026-11-12). /metodo/promedio define la etiqueta como hace
-    con los paneles: qué es y qué no."""
+def test_the_method_pages_do_not_name_the_automated_calls_and_the_studies_leave_them_out(events_site, fresh_app):
+    """Las páginas que enumeran los tipos de encuestadora excluidos (`DROP_MTYPES`) nombran los dos, agregadores y
+    paneles abiertos. Las llamadas automáticas, fuera del 2026-11-12 al 2026-11-30, entran en el promedio sin
+    descuento (decisión de Luis del 2026-12-01: con la cercanía medida sobre los días de campo, el ×0,13 del 30-11
+    castigaba dos veces) y, como no tienen regla propia, /metodo/promedio y /metodo/rating no las nombran (Luis,
+    2026-12-01: ni un punto aparte ni decir que no se penalizan); los dos estudios, que se registraron sin ellas,
+    siguen sin ellas y lo dicen."""
     publish_study(fresh_app.fs, study='rebano')
     publish_study(fresh_app.fs, study='voto-oculto')
     listed = {
         '/metodo/promedio': (
-            'Dejamos fuera los sondeos por llamadas automáticas.',
-            'No es una cuestión de teléfono: una encuesta telefónica hecha por entrevistadores entra como las demás.',
-            'sin agregadores, paneles ni llamadas automáticas'),
+            'Dejamos fuera los paneles online abiertos.',
+            'Cuentan todas las entregas de la encuestadora, también las que el promedio descarta porque su trabajo de '
+            'campo se solapa con una posterior',
+            'sin agregadores ni paneles. El tope'),
         '/metodo/rating': (
-            'Dejamos fuera los agregadores, los paneles en línea abiertos y las encuestadoras de llamadas automáticas.',
-            'Los agregadores, los paneles en línea abiertos y las encuestadoras de llamadas automáticas no reciben',
-            'Los agregadores, los paneles en línea abiertos y las encuestadoras de llamadas automáticas quedan fuera'),
+            'Dejamos fuera los agregadores y los paneles en línea abiertos.',
+            'sus errores se calculan igualmente y se muestran en su perfil, a título informativo. Dejamos fuera los '
+            'sondeos de la veda',
+            'Los agregadores y los paneles en línea abiertos no reciben',
+            'Los agregadores y los paneles en línea abiertos quedan fuera, porque no tienen rating.'),
         '/analisis/rebano': (
             'Quedan fuera el CIS, los agregadores, los paneles abiertos y los sondeos por llamadas automáticas.',
             'sin agregadores, paneles abiertos ni llamadas automáticas'),
@@ -3973,6 +4011,21 @@ def test_the_pages_that_list_the_excluded_types_name_the_automated_calls(events_
         assert status == 200, path
         for phrase in phrases:
             assert phrase in text, (path, phrase)
+    # no type is discounted
+    from mtpy.lib.mtypes import MTYPE_WEIGHTS
+    assert MTYPE_WEIGHTS == {}
+    # the two method pages say nothing of the automated calls: neither left out, nor discounted, nor «como las demás»
+    for path in ('/metodo/promedio', '/metodo/rating'):
+        page = html(call(events_site, path)[2])
+        text = re.sub(r'\s+', ' ', visible_text(page))
+        assert 'llamadas automáticas' not in text.lower(), path
+        assert 'SW Demoscopia: responde quien decide no colgar' not in text, path
+        for phrase in ('con el peso multiplicado por', 'descuento fijo', 'un factor más, fijo', 'con el peso reducido',
+                       'aparece una columna más, Método', 'sin un descuento propio'):
+            assert phrase not in text, (path, phrase)
+        assert 'llamadas automáticas: 0,13' not in page, path
+    promedio = html(call(events_site, '/metodo/promedio')[2])
+    assert 'id="weights-method-col" hidden title="El descuento del tipo de sondeo; 1 si no lleva"' in promedio
 
 
 def test_public_wording_uses_encuestadora_and_medio_and_short_names(events_site, fresh_app):
@@ -5412,7 +5465,7 @@ def test_table_blocks_put_the_left_block_first_and_bias_colors_follow_the_blocks
 def test_mtype_label_names_the_type_of_the_pollster_in_spanish():
     assert pages.mtype_label('state') == 'Pública' and pages.mtype_label('aggr') == 'Agregador'  # el sustantivo, como la prosa del sitio
     assert pages.mtype_label('online') == 'Panel Online'  # con las iniciales en mayúscula (Luis, 2026-10-17)
-    assert pages.mtype_label('ivr') == 'Llamadas Automáticas'  # sin entrevistador; fuera del promedio (2026-11-12)
+    assert pages.mtype_label('ivr') == 'Llamadas Automáticas'  # sin entrevistador; en el promedio con descuento (2026-11-30)
     for missing in (None, '', '-', float('nan')):
         assert pages.mtype_label(missing) == 'Privada'  # sin tipo en el catálogo: una encuestadora privada corriente
     assert pages.mtype_label('otro') == 'otro'  # un valor desconocido sale tal cual
@@ -8014,7 +8067,21 @@ def test_weight_card_shows_the_factors_and_the_kernel_of_the_day():
     zero = pages.weight_card(POLL | {'date': '2026-11-09', 'weight': 0.0, 'weight_over': 0.0}, weights)
     assert zero['status'] == 'zero' and zero['overlap'] and zero['today'] is None  # the rows of a poll of weight 0 are not looked up
     assert pages.weight_card(POLL | {'weight': 0.0, 'weight_over': 1.0}, weights)['overlap'] is False
-    assert pages.weight_card(POLL, None) == {'factors': card['factors'], 'has_part': False, 'today': None, 'status': None, 'overlap': False}
+    assert pages.weight_card(POLL, None) == {'factors': card['factors'], 'has_part': False, 'today': None, 'status': None,
+                                             'overlap': False, 'method': None}
+
+
+def test_weight_card_adds_the_methodology_factor_only_when_it_discounts():
+    """Un sondeo por llamadas automáticas lleva un cuarto factor propio, F(método), y su valor tal como se escribe en
+    el texto («0,13»); el resto (factor 1, o un run anterior a la enmienda del 2026-11-30, sin la columna) conserva
+    sus tres factores."""
+    ivr = pages.weight_card(POLL | {'mtype': 'ivr', 'weight_mtype': 0.13, 'weight': 0.109}, None)
+    assert [(f['label'], f['value']) for f in ivr['factors']] == [
+        ('F(solape)', '1,00'), ('F(muestra)', '0,84'), ('F(rating)', '1,00'), ('F(método)', '0,13')]
+    assert ivr['method'] == '0,13'
+    for plain in (POLL, POLL | {'weight_mtype': 1.0}, POLL | {'weight_mtype': None}, POLL | {'weight_mtype': float('nan')}):
+        card = pages.weight_card(plain, None)
+        assert [f['label'] for f in card['factors']] == ['F(solape)', 'F(muestra)', 'F(rating)'] and card['method'] is None
 
 
 def test_poll_kpis_title_fieldwork_and_sheet():
@@ -8140,6 +8207,30 @@ def write_detail_polls(fs, polls=DETAIL_POLLS, scope='es', run_id=RUN):
     writer.write_json(bundle.path_part(scope, run_id, 'weights'), 'weights', weights, scope, run_id=run_id)
     webapi.site().files.clear()
     return writer
+
+
+def test_sondeo_page_shows_the_methodology_factor_of_a_poll_by_automated_calls(api, fresh_app):
+    """Un sondeo por llamadas automáticas entra en el promedio con el peso descontado (enmienda 2026-11-30): su tarjeta
+    enseña el cuarto factor y lo explica; la de un sondeo sin descuento sigue hablando de tres factores."""
+    discounted = dict(DETAIL_POLLS[0], mtype='ivr', weight=0.164, weight_mtype=0.13)
+    write_detail_polls(fresh_app.fs, polls=[discounted] + DETAIL_POLLS[1:])
+    page = html(call(api, '/es/sondeos/2026-10-05/sigma-dos')[2])
+    weight = ' '.join(page[page.index('id="weight"'):page.index('id="house"')].split())
+    assert '>F(método)<' in weight and '>0,13<' in weight and 'el producto de sus cuatro factores propios' in weight
+    assert weight.index('>F(rating)<') < weight.index('>F(método)<')
+    assert ('Este sondeo está hecho con llamadas automáticas: entra en el promedio, pero su peso se multiplica por '
+            '0,13 (F(método)).') in weight
+    assert 'F(método) es el descuento de los sondeos hechos con llamadas automáticas' in weight
+    closeness = 'la altura media de la campana de ese día sobre los días del trabajo de campo del sondeo'   # método 20
+    assert closeness in weight and 'vale 1 el día que se lee el promedio' not in weight
+
+    write_detail_polls(fresh_app.fs)
+    page = html(call(api, '/es/sondeos/2026-10-05/sigma-dos')[2])
+    weight = ' '.join(page[page.index('id="weight"'):page.index('id="house"')].split())
+    assert 'F(método)' not in weight and 'el producto de sus tres factores propios' in weight
+    assert 'llamadas automáticas' not in weight
+    assert closeness in weight and 'vale 1 el día que se lee el promedio' not in weight
+    assert 'Vale 1 si todo su campo cae en el día que se lee el promedio' in weight
 
 
 def test_sondeo_page_renders_the_card_the_detail_and_the_sheet(api, fresh_app):

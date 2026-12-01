@@ -109,9 +109,13 @@
       {{ m.card_end() }}
       {#- the right column: the weight of the poll and its sheet (Luis, 2026-11-10) -#}
       <div class="stack poll-side">
-      {{ m.card_start('weight', 'Peso en el promedio', 'El rating de ' ~ house.name ~ ' y cuánto cuenta este sondeo en el promedio: el producto de sus tres factores propios.') }}
+      {{ m.card_start('weight', 'Peso en el promedio', 'El rating de ' ~ house.name ~ ' y cuánto cuenta este sondeo en el promedio: el producto de sus ' ~ ('cuatro' if weight.method else 'tres') ~ ' factores propios.') }}
         {{ m.kpis(kpis) }}
         {{ m.kpis(weight.factors) }}
+        {#- the discount of its methodology type (no type has one since 2026-12-01), only when the poll has one -#}
+        {% if weight.method %}
+        <p class="muted">Este sondeo está hecho con llamadas automáticas: entra en el promedio, pero su peso se multiplica por {{ weight.method }} (F(método)).</p>
+        {% endif %}
         {% if weight.has_part %}
         {% if weight.status == 'today' %}
         <p class="muted">En el promedio del {{ weights_date|date }}: kernel {{ weight.today.kernel }} · peso {{ weight.today.weight }} ({{ weight.today.party }}).</p>
@@ -126,14 +130,17 @@
         {% call m.how() %}
         <p>
           El rating, de 0 a 100, es la nota de {{ house.name }} según el acierto de sus sondeos pasados: rojo por debajo de
-          50, verde por encima. El peso de un sondeo es el producto de tres factores. F(solape) vale 0 cuando su trabajo de campo se solapa
+          50, verde por encima. El peso de {% if weight.method %}este sondeo es el producto de cuatro factores{% else %}un sondeo es el producto de tres factores{% endif %}. F(solape) vale 0 cuando su trabajo de campo se solapa
           con el de otro sondeo posterior de la misma casa, y se reparte entre los sondeos de una racha de la misma casa
           en pocos días; F(muestra) es la raíz de su muestra entre la mediana de las muestras de la elección; F(rating)
           sale del rating de la encuestadora.
+          {%- if weight.method %} F(método) es el descuento de los sondeos hechos con llamadas automáticas, en los que
+          pregunta una grabación y responde quien decide no colgar: vale {{ weight.method }} para todos ellos.{% endif %}
         </p>
         <p>
-          Cada día, el promedio multiplica ese peso por un cuarto factor, F(kernel), la cercanía: vale 1 el día que se
-          lee el promedio y baja a medida que el sondeo se aleja de ese día, hasta que deja de contar. Un guion en los
+          Cada día, el promedio multiplica ese peso por {% if weight.method %}otro factor más{% else %}un cuarto factor{% endif %}, F(kernel), la cercanía: la altura media de la
+          campana de ese día sobre los días del trabajo de campo del sondeo. Vale 1 si todo su campo cae en el día que
+          se lee el promedio y baja a medida que sus entrevistas se alejan de él, hasta que deja de contar. Un guion en los
           factores quiere decir que esta actualización del modelo no los guardó: sólo el peso total.
         </p>
         <p>El cálculo completo, con un ejemplo vivo, está en <a href="{{ method_href('promedio') }}">cómo hacemos el promedio</a>.</p>
