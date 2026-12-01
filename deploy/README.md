@@ -955,10 +955,10 @@ opciones (ahí
   `calibration`, el PIT de cada celda) y `run.json` (parámetros, elecciones y horizontes evaluados, commit —`GIT_COMMIT`
   en Docker— y estado de los sondeos en la base), sobrescribiendo la ejecución anterior del ámbito. La referencia
   de `es` en `backtest/results` es del 2026-12-01 (`3881693`: las seis generales desde 2015, la del 29-N de 2026
-  incluida, con el caso `ban`) y trae esas claves; las carpetas de los autonómicos no traen
-  `calibration.csv` (ni las claves) hasta un `backtest` con `"scopes":"all"` en ECS, `backtest push` y `publish
-  backtest`; hasta entonces la tarjeta «Fiabilidad de las bandas» de `/metodo/backtest` sólo enseña las generales y las
-  provincias de `es`. `series.csv` (la serie diaria del promedio del horizonte más corto de cada elección, desde
+  incluida, con el caso `ban`) y trae esas claves; las carpetas de los 17 autonómicos son de ese mismo día
+  (`81783ca`: 167 casos de 29 elecciones `featured` desde 2019, hechos en el portátil con `out`) y traen las mismas
+  tablas y claves, sin `ban.csv`; la comparación con la referencia anterior está en `backtest/README.md`.
+  `series.csv` (la serie diaria del promedio del horizonte más corto de cada elección, desde
   2026-10-19) no va en git (la copia del repositorio la excluye), pero vive con las demás tablas en el sistema de
   ficheros de la app, así que `publish event` ya no depende de la máquina que corrió el backtest.
 - Dónde escribe: sin `out`, en el sistema de ficheros de la app. Con `S3_BUCKET` fijo es S3, tanto en una tarea de

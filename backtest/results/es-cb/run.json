@@ -1,6 +1,6 @@
 {
- "run_at": "2026-11-12T17:02:49",
- "commit": "c1e6516",
+ "run_at": "2026-12-01T18:43:23",
+ "commit": "81783ca",
  "scope": "es-cb",
  "n_sim": 1000,
  "seed": 42,
@@ -20,6 +20,7 @@
  "rating_exponent": 1.0,
  "ban": false,
  "swing": "logistic",
+ "census": true,
  "recompute_ratings": false,
  "flat_ratings": false,
  "events": [
