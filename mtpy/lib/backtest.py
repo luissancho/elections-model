@@ -26,7 +26,7 @@ from .data import get_event_dates, get_event_results, get_poll_series
 from .mtypes import DROP_MTYPES
 from .simulator import Simulator
 
-DEFAULT_EVENTS = ['2015-12-20', '2016-06-26', '2019-04-28', '2019-11-10', '2023-07-23']
+DEFAULT_EVENTS = ['2015-12-20', '2016-06-26', '2019-04-28', '2019-11-10', '2023-07-23', '2026-11-29']
 DEFAULT_HORIZONS = [6, 14, 30, 60, 90, 180]
 LEVELS = [0.5, 0.8, 0.95]
 # Quantiles of the simulated distributions exported by every table, from 5 % to 95 % in steps of 5 (`q05`…`q95`)
