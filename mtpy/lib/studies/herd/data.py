@@ -13,7 +13,7 @@ from typing import Optional
 import pandas as pd
 
 from ...bundle import BundleReader, path_event, path_manifest, path_part
-from ...mtypes import DROP_MTYPES
+from ...mtypes import STUDY_DROP_MTYPES
 from ....core.io import FileSystem
 from ..ban.data import list_scopes
 from ..labels import election_label
@@ -124,7 +124,7 @@ def prepare_polls(records: list, parties: list, event_date: str, params: dict) -
     The polls of a cycle the study compares, and the series it measures.
 
     Keeps the polls whose fieldwork ended (``end_date``, or ``date`` without it) 0 to ``max_days`` days before the
-    election and whose ``mtype`` is not in ``DROP_MTYPES``; the series are the ``n_series`` parties with the highest
+    election and whose ``mtype`` is not in ``STUDY_DROP_MTYPES``; the series are the ``n_series`` parties with the highest
     mean share over those polls (the excluded houses and the polls without a sample count here); then keeps those
     with ``sample_size > 0``, ``weight > 0`` and a house not in ``exclude``.
 
@@ -158,7 +158,7 @@ def prepare_polls(records: list, parties: list, event_date: str, params: dict) -
     for name in parties:
         frame[name] = pd.to_numeric(frame[name], errors='coerce').astype(float)
 
-    frame = frame[frame['days'].between(0, params['max_days']) & ~frame['mtype'].isin(DROP_MTYPES)]
+    frame = frame[frame['days'].between(0, params['max_days']) & ~frame['mtype'].isin(STUDY_DROP_MTYPES)]
     names = main_series(frame, list(parties), params['n_series'])
     frame = frame[(frame['n'] > 0) & (frame['weight'] > 0) & ~frame['pollster'].isin(params['exclude'])]
     frame = frame[['poll', 'pollster', 'days', 'n'] + names].reset_index(drop=True)

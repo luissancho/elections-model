@@ -152,18 +152,37 @@ function barWidth(x, vmax) {
   return Math.round(1000 * Math.min(1, Math.max(0, x / vmax))) / 10;
 }
 
+/** Whether a weight factor is a discount: a number other than 1 (a part from before 2026-11-30 has no factor). */
+function isDiscount(value) {
+  return typeof value === 'number' && !Number.isNaN(value) && value !== 1;
+}
+
+/**
+ * Whether some poll of the table has its weight discounted by its methodology type (`weight_mtype` other than 1,
+ * no type since 2026-12-01): the table then shows one more column, «Método».
+ *
+ * @param {object[]} rows the `rows` of an `exampleView`
+ * @returns {boolean}
+ */
+export function hasMethodFactor(rows) {
+  return rows.some((row) => isDiscount(row.weight_mtype));
+}
+
 /**
  * The rows of the table of polls, with the markup the template used to write.
  *
  * @param {object[]} rows the `rows` of an `exampleView`
- * @returns {string} the `<tr>` elements, every text escaped
+ * @returns {string} the `<tr>` elements, every text escaped; with a last cell for the factor of the methodology
+ *   type (1 for a poll without one) when `hasMethodFactor(rows)`
  */
 export function tableRowsHtml(rows) {
+  const method = hasMethodFactor(rows);
   return rows.map((row) => {
     const house = `<b>${escapeHtml(row.pollster ?? DASH)}</b>${row.sponsor ? ` / ${escapeHtml(row.sponsor)}` : ''}`;
     const weight = `<td class="cell-bar"><i class="fill w" style="left: 0; width: ${barWidth(row.weight, WEIGHT_BAR_MAX)}%"></i>`
       + `<span>${fmtNum(row.weight, 2)}</span></td>`;
-    const factors = FACTORS.map((key) => `<td>${fmtNum(row[key], 2)}</td>`).join('');
+    const factors = FACTORS.map((key) => `<td>${fmtNum(row[key], 2)}</td>`).join('')
+      + (method ? `<td>${fmtNum(row.weight_mtype ?? 1, 2)}</td>` : '');
     return `<tr><td class="f l">${fmtDateShort(row.date)}</td><td>${house}</td><td>${fmtCount(row.sample_size)}</td>`
       + `<td>${fmtPct(row.pct)}</td><td>${fmtPct(row.pct_adj)}</td>${weight}${factors}</tr>`;
   }).join('');

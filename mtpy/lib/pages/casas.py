@@ -8,7 +8,7 @@ from datetime import date, datetime, timedelta
 from typing import Callable, Optional, Sequence
 
 from .. import webapi
-from ..mtypes import DROP_MTYPES
+from ..mtypes import DROP_MTYPES, MTYPE_WEIGHTS
 from ..quality import level_text, load_criteria, max_points, quality_breakdown
 from ..webapi import query_pollster, query_pollster_path, query_ratings, site
 from .common import OTHERS_COLOR, analysis_part, api_url, block_color, common_context
@@ -687,8 +687,8 @@ def profile_kpis(current: dict, mtype: Optional[str], quality_support: str, rate
     quality_support : str
         Text under the prior quality: the points of its evaluation, or that it is not evaluated.
     rated : bool, optional
-        False for the houses of a ``DROP_MTYPES`` type (aggregators, online panels and automated calls), which have
-        no rating: no rating tile.
+        False for the houses of a ``DROP_MTYPES`` type (aggregators and online panels), which have no rating: no
+        rating tile.
 
     Returns
     -------
@@ -763,8 +763,9 @@ def quality_card(record: Optional[dict], pollster: dict, criteria: dict) -> dict
         ``national`` and ``standards`` are set on the implantation row only, ``source`` and ``parts`` being those
         of the standards; empty when not evaluated), ``points``, ``max_points``, ``quality``,
         ``status``, ``draft`` (status ``borrador``), ``checked_at`` (ISO string), ``notes``, ``informative``
-        (the houses of a ``DROP_MTYPES`` type, whose polls do not enter the average), ``support`` (the text under the
-        KPI),
+        (the houses of a ``DROP_MTYPES`` type, whose polls do not enter the average), ``discount`` (the factor, as
+        text, the polls of a house of a ``MTYPE_WEIGHTS`` type enter the average with; no type has one since
+        2026-12-01; ``None`` for the rest), ``support`` (the text under the KPI),
         the ``floor`` and ``per_point`` of the scale and ``national`` (set when not evaluated only: whether the
         pollster has polled a general election, computed from the quality of today, which is above the floor only
         with that implantation point).
@@ -793,6 +794,7 @@ def quality_card(record: Optional[dict], pollster: dict, criteria: dict) -> dict
         'quality': record.get('quality') if record else None, 'status': status, 'draft': status == 'borrador',
         'checked_at': record.get('checked_at') if record else None, 'notes': (record.get('notes') or None) if record else None,
         'informative': pollster.get('mtype') in DROP_MTYPES,
+        'discount': fmt_num(MTYPE_WEIGHTS[pollster.get('mtype')], 2) if pollster.get('mtype') in MTYPE_WEIGHTS else None,
         'support': f'{points} de {total} puntos' if record else 'sin evaluar',
         'floor': scale['floor'], 'per_point': scale['per_point'],
         'national': None if record else bool((pollster.get('quality') or 0) > scale['floor']),

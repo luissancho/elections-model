@@ -1,9 +1,11 @@
-"""Agregadores y paneles online (`DROP_MTYPES`, 2026-10-21) y sondeos por llamadas automáticas (`ivr`, 2026-11-12):
-fuera del promedio, del rating y de los listados."""
+"""Agregadores y paneles online (`DROP_MTYPES`, 2026-10-21): fuera del promedio, del rating y de los listados. Los
+sondeos por llamadas automáticas (`ivr`) estuvieron fuera del 2026-11-12 al 2026-11-30; desde entonces entran en el
+promedio, sin descuento desde el método 20 (`MTYPE_WEIGHTS` vacío), y su casa tiene rating y sale en los listados como
+las demás."""
 import inspect
 import re
 
-from mtpy.lib.mtypes import DROP_MTYPES
+from mtpy.lib.mtypes import DROP_MTYPES, MTYPE_WEIGHTS, STUDY_DROP_MTYPES
 
 
 def test_every_default_drops_the_same_methodology_types():
@@ -13,9 +15,26 @@ def test_every_default_drops_the_same_methodology_types():
     from mtpy.lib.forecaster import Forecaster
     from mtpy.lib.simulator import Simulator
 
-    assert DROP_MTYPES == ('aggr', 'online', 'ivr')
+    assert DROP_MTYPES == ('aggr', 'online')
     for func in (Computer.__init__, Forecaster.__init__, Simulator.__init__, data.update_featured):
         assert list(inspect.signature(func).parameters['drop_mtypes'].default) == list(DROP_MTYPES), func
+
+
+def test_no_methodology_type_is_discounted_and_none_would_be_both_dropped_and_discounted():
+    """Ningún tipo lleva descuento (decisión de Luis del 2026-12-01): con la cercanía medida sobre los días de campo
+    (método 20) el ×0,13 de las llamadas automáticas, fijado el 2026-11-30 para el tracking de SW Demoscopia,
+    castigaba dos veces, y su método ya cuenta en la calidad previa de la casa. El diccionario se queda para un
+    factor que venga; un tipo excluido no lo llevaría, que no se aplicaría nunca."""
+    assert MTYPE_WEIGHTS == {}
+    assert not set(MTYPE_WEIGHTS) & set(DROP_MTYPES)
+
+
+def test_the_studies_keep_the_automated_calls_out():
+    """Los estudios del rebaño y del voto oculto se registraron sin agregadores, paneles abiertos ni llamadas
+    automáticas, y sus páginas lo dicen: que las llamadas automáticas entren en el promedio, con descuento o sin
+    él, no los cambia."""
+    assert STUDY_DROP_MTYPES == ('aggr', 'online', 'ivr')
+    assert set(DROP_MTYPES) < set(STUDY_DROP_MTYPES)
 
 
 def test_save_ratings_leaves_the_excluded_pollsters_without_a_rating_in_the_catalogue(monkeypatch):
@@ -78,7 +97,8 @@ def test_get_ratings_carries_the_type_of_each_pollster(monkeypatch):
 
 
 def test_the_ratings_of_the_web_leave_out_the_excluded_pollsters(fresh_app, monkeypatch):
-    """`query_ratings` (ranking de /casas y CSV de ratings): sin agregadores, paneles online ni llamadas automáticas."""
+    """`query_ratings` (ranking de /casas y CSV de ratings): sin agregadores ni paneles online; una casa de llamadas
+    automáticas, que entra en el promedio, sale con su rating como las demás."""
     import pandas as pd
     from mtpy.lib import webapi
     from tests.test_webapi_unit import use_database
@@ -87,9 +107,9 @@ def test_the_ratings_of_the_web_leave_out_the_excluded_pollsters(fresh_app, monk
     monkeypatch.setattr(webapi.queries, 'get_ratings', lambda scope: pd.DataFrame({
         'event_date': pd.to_datetime(['2026-11-29'] * 4), 'pollster_id': [2, 28, 8, 16],
         'pollster': ['GAD3', 'ElectoPanel', 'KeyData', 'Automatica'], 'mtype': [None, 'online', 'aggr', 'ivr'],
-        'event_scope': 'es', 'rating': [61.4, float('nan'), float('nan'), float('nan')],
+        'event_scope': 'es', 'rating': [61.4, float('nan'), float('nan'), 25.0],
         'num_polls': [12, 40, 9, 7]}))
-    assert webapi.query_ratings('es')['pollster'].tolist() == ['GAD3']
+    assert webapi.query_ratings('es')['pollster'].tolist() == ['GAD3', 'Automatica']
 
 
 def test_the_polls_of_the_web_leave_out_the_excluded_pollsters(fresh_app, monkeypatch):

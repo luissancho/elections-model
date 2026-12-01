@@ -22,7 +22,7 @@ from ..core.utils.dataviz import (
     set_title, table_styles
 )
 
-from .mtypes import DROP_MTYPES
+from .mtypes import DROP_MTYPES, MTYPE_WEIGHTS
 from .utils import normal_update, party_roots
 from .data import (
     get_event_dates, get_event_params, get_event_series, get_poll_series, get_parties, get_pollsters,
@@ -121,6 +121,45 @@ def check_rating_exponent(value: Any) -> float:
     return exponent
 
 
+def check_mtype_weights(value: Any) -> dict[str, float]:
+    """
+    Validate the weight factors of the methodology types of the polls (`Forecaster`, `Simulator`).
+
+    Parameters
+    ----------
+    value : Any
+        ``{mtype: factor}``: the factor that multiplies the weight of the polls of each type in the average.
+        `None` takes those of the model (`MTYPE_WEIGHTS`); an empty dict discounts no type.
+
+    Returns
+    -------
+    dict
+        A new dict with the factors as floats.
+
+    Raises
+    ------
+    ValueError
+        If it is not a dict whose values are finite numbers greater than or equal to 0 (booleans are rejected).
+    """
+    if value is None:
+        return dict(MTYPE_WEIGHTS)
+    message = 'mtype_weights: expected a dict of finite numbers >= 0'
+    if not isinstance(value, dict):
+        raise ValueError(message)
+    out = {}
+    for mtype, factor in value.items():
+        if isinstance(factor, (bool, np.bool_)):
+            raise ValueError(message)
+        try:
+            factor = float(factor)
+        except (TypeError, ValueError):
+            raise ValueError(message) from None
+        if not np.isfinite(factor) or factor < 0:
+            raise ValueError(message)
+        out[mtype] = factor
+    return out
+
+
 class NoPollsError(ValueError):
     """The event has no polls, so there is nothing to forecast (a `ValueError`, so existing callers keep working)."""
 
@@ -144,6 +183,7 @@ class Forecaster(Core):
         weight_ratings: Optional[Union[pd.Series, str]] = None,
         weight_overrides: Optional[pd.DataFrame] = None,
         rating_exponent: float = 1.0,
+        mtype_weights: Optional[dict[str, float]] = None,
         verbose: int = 0,
         path: Optional[str] = None,
         event_params: Optional[dict] = None
@@ -193,7 +233,8 @@ class Forecaster(Core):
                 'SUMAR': ['SUMAR', 'UP', 'MP']
             } -> Includes a coalition block that aggregates the results of several parties.
         reg_params : dict of str, optional
-            Parameters for the regression estimator.
+            Parameters for the regression estimator, plus `field_days` (the closeness of each poll measured over
+            the days of its fieldwork, on by default; read by the Forecaster, see `set_reg_params`).
             If `None`, the default parameters will be used.
         house_effects : bool, optional
             Estimate the house effect of each pollster on each series (backfitting against the average, with a
@@ -226,6 +267,11 @@ class Forecaster(Core):
             to `weight_rating` after the quality fallback and the `weight_overrides`, only on the polls (the
             official results keep theirs). 1 (default) leaves the weights as they are, > 1 widens the band
             between the worst and the best pollster, < 1 narrows it, 0 gives every poll the same rating weight.
+        mtype_weights : dict, optional
+            Factor that multiplies the weight of the polls of each methodology type (``{mtype: factor}``, see
+            `check_mtype_weights`): it goes to the `weight_mtype` column of the series, 1 for the polls of any
+            other type and for those without one. `None` (default) takes those of the model (`MTYPE_WEIGHTS`:
+            none since 2026-12-01); an empty dict discounts none. A type listed in `drop_mtypes` never gets here.
         verbose : int, optional
             Level of verbosity.
         path : str, optional
@@ -255,6 +301,7 @@ class Forecaster(Core):
         self.weight_ratings = weight_ratings
         self.weight_overrides = weight_overrides
         self.rating_exponent = check_rating_exponent(rating_exponent)
+        self.mtype_weights = check_mtype_weights(mtype_weights)
         self.verbose = verbose
         self.path = path or '.'  # Path to the model files, relative to the app file system root (files/)
 
@@ -320,19 +367,29 @@ class Forecaster(Core):
         reg_params: Optional[dict[str, Any]] = None
     ) -> dict[str, Any]:
         """
-        Normalize parameters for the LocalKernelEstimator.
+        Normalize the parameters of the regression of the average.
 
         Parameters
         ----------
         reg_params : dict, optional
-            Parameters for the LocalKernelEstimator.
+            Parameters for the LocalKernelEstimator, plus `field_days`, which the Forecaster reads itself and
+            never hands to the estimator (see `_estimator`).
 
         Returns
         -------
         dict
-            Parameters for the LocalKernelEstimator.
+            The parameters, each with its default when not given.
+
+        Raises
+        ------
+        ValueError
+            `field_days` is not a boolean.
         """
         reg_params = reg_params if reg_params is not None else dict()
+        field_days = reg_params.get('field_days', True)
+        if not isinstance(field_days, bool):
+            raise ValueError('reg_params: `field_days` must be a boolean (got {!r}).'.format(field_days))
+
         reg_params = {
             'kernel': reg_params.get('kernel', 'gaussian'),  # Kernel used to ponderate the observations
             'bw_type': reg_params.get('bw_type', 'adaptive'),  # Fixed or adaptive kernel bandwidth
@@ -344,6 +401,13 @@ class Forecaster(Core):
             # Cap of the adaptive bandwidth of each day, in pilot bandwidths: limits the widening at the edges of the
             # series, where the polls thin out (`None`: no cap)
             'bw_cap': reg_params.get('bw_cap', None),
+            # Closeness of each poll: the mean of the bell of the day over the days of its fieldwork instead of its
+            # height on the last one (method 20), so interviews count by the day they were made. The position of the
+            # poll in the local line and the bandwidths do not change. Read by the Forecaster, not by the estimator.
+            # On by default since 2026-12-01, once validated with the backtest (195 cases: none of the four metrics
+            # moves more than 0.6% in the general elections nor more than 0.1% in the regional ones); `False` gives
+            # the closeness of before
+            'field_days': field_days,
             'poly_deg': reg_params.get('poly_deg', 1),  # Degree of the polynomial used to fit the local data
             # Robust covariance of the local fit: 'cluster' by pollster (the residuals of a house are correlated;
             # M10), 'hc1' or 'hac' (Newey-West over the row order, the former default)
@@ -358,6 +422,57 @@ class Forecaster(Core):
             reg_params['cov_kwargs'] = {k: v for k, v in reg_params['cov_kwargs'].items() if k not in ('hac_lags', 'kernel')}
 
         return reg_params
+
+    @staticmethod
+    def field_days(polls: pd.DataFrame) -> np.ndarray:
+        """
+        Days of the fieldwork of each poll, both ends included.
+
+        Parameters
+        ----------
+        polls : pd.DataFrame
+            Polls, with `start_date` and `end_date` when the series carries them.
+
+        Returns
+        -------
+        np.ndarray
+            One integer per row: `end_date - start_date` in days plus one; 1 when a date is missing or is not a
+            date, when the start is after the end, or when the frame lacks one of the columns.
+        """
+        if 'start_date' not in polls.columns or 'end_date' not in polls.columns:
+            return np.ones(polls.shape[0], dtype=int)
+
+        start = pd.to_datetime(polls['start_date'], errors='coerce')
+        end = pd.to_datetime(polls['end_date'], errors='coerce')
+        days = (end - start).dt.days + 1
+
+        return days.where(days >= 1, 1).fillna(1).to_numpy(dtype=int)
+
+    def _estimator(self, values: pd.Series, polls: pd.DataFrame) -> LocalKernelEstimator:
+        """
+        Estimator of the average for the polls of one fit: the only place where it is built.
+
+        Parameters
+        ----------
+        values : pd.Series
+            One value per poll (a party, or the sum of a group), indexed by date.
+        polls : pd.DataFrame
+            The polls of the fit, rows of `fc_series` with the same index: `weight`, `pollster_id` and, when
+            the series carries them, `start_date` and `end_date`.
+
+        Returns
+        -------
+        LocalKernelEstimator
+            With the parameters of `reg_params`, the polls clustered by pollster when the covariance is
+            `'cluster'` (M10) and, with `reg_params['field_days']`, each poll spread over the days of its
+            fieldwork (`field_days`; method 20).
+        """
+        params = {key: value for key, value in self.reg_params.items() if key != 'field_days'}
+        # Cluster-robust standard error by pollster (M10): the polls of a house share its remaining deviation
+        groups = polls['pollster_id'].to_numpy() if params.get('cov_type') == 'cluster' else None
+        spans = self.field_days(polls) if self.reg_params.get('field_days') else None
+
+        return LocalKernelEstimator(values, weights=polls.weight.values, groups=groups, spans=spans, **params)
 
     def set_he_params(
         self,
@@ -379,6 +494,8 @@ class Forecaster(Core):
             - level_floor : floor of the level in the relative deviations, percentage points (2).
             - rel_cap : cap of the absolute relative deviation of a past election (0.5).
             - err_floor : floor of the standard error of a measured deviation, as a fraction of the prior sd (0.25).
+            - count_overlapped : measure the deviation of a pollster with all its polls, also the deliveries of a
+              tracking the overlap rule leaves without weight in the average (True), see `fit_house_effects`.
             - prior : `'auto'` (history from the database) or `None` (prior 0), see `fit_house_effects`.
         """
         he_params = he_params if he_params is not None else dict()
@@ -394,6 +511,7 @@ class Forecaster(Core):
             'level_floor': float(he_params.get('level_floor', 2.)),
             'rel_cap': float(he_params.get('rel_cap', 0.5)),
             'err_floor': float(he_params.get('err_floor', 0.25)),
+            'count_overlapped': bool(he_params.get('count_overlapped', True)),
             'prior': he_params.get('prior', 'auto')
         }
 
@@ -594,7 +712,7 @@ class Forecaster(Core):
             'tfs', 'tte', 'start_date', 'end_date', 'pollster', 'sponsor', 'url', 'computed',
             'sample_size', 'parties', 'days', 'mtype', 'proc_sample', 'rating',
             'error_avg', 'error_blocks', 'error_within', 'bias_avg', 'bias_blocks', 'bias_within', 'bias', 'bias_dev_adj', 'bias_dev_err',
-            'weight_over', 'weight_sample', 'weight_rating', 'weight'
+            'weight_over', 'weight_sample', 'weight_rating', 'weight_mtype', 'weight'
         ]
 
         # Initialize series by concatenating events and polls. The copy consolidates the blocks of the frame:
@@ -629,7 +747,10 @@ class Forecaster(Core):
         if self.rating_exponent != 1.0:
             is_poll = series.pollster.notnull()
             series.loc[is_poll, 'weight_rating'] = series.loc[is_poll, 'weight_rating'] ** self.rating_exponent
-        series['weight'] = series.weight_over * series.weight_sample * series.weight_rating
+        # Factor of the methodology type of each poll (`mtype_weights`; no type has one since 2026-12-01); 1 for
+        # the other polls and for the official results
+        series['weight_mtype'] = series['mtype'].map(self.mtype_weights).astype(float).fillna(1.0)
+        series['weight'] = self.total_weight(series)
 
         # Callers whose polls carry no source (tests, tuning) still get the column
         if 'url' not in series.columns:
@@ -770,17 +891,9 @@ class Forecaster(Core):
         ix = self.fc_index
         px = ix[(ix >= df.index.min()) & (ix <= add_delta(df.index.max(), f'P{max_fc}D'))]
 
-        weights = df.weight.values
         alpha = self.alpha if ret_stat else None
-        # Cluster-robust standard error by pollster (M10): the polls of a house share its remaining deviation
-        groups = df['pollster_id'].to_numpy() if self.reg_params.get('cov_type') == 'cluster' else None
 
-        reg = LocalKernelEstimator(
-            y,
-            weights=weights,
-            groups=groups,
-            **self.reg_params
-        ).fit(px, alpha=alpha).reindex(ix)
+        reg = self._estimator(y, df).fit(px, alpha=alpha).reindex(ix)
 
         if ret_stat:
             dreg = reg['mean']
@@ -1071,11 +1184,15 @@ class Forecaster(Core):
         dict or None
             `polls` (DataFrame indexed by date, ascending: the polls of the local regression of that day with
             `pollster_id`, `pollster`, `sponsor`, `sample_size`, `pct` (as published), `pct_adj` (net of the
-            house effect), `weight` (kernel times poll weight), `weight_kernel`, `weight_over`, `weight_sample`
-            and `weight_rating`), `line` (daily DataFrame over the window: `mean`, `cmin`, `cmax`, `err`),
+            house effect), `weight` (kernel times poll weight), `weight_kernel`, `weight_over`, `weight_sample`,
+            `weight_rating` and `weight_mtype` (the factor of the methodology type of the poll, 1 when its type
+            has none or the series does not carry it)), `line` (daily DataFrame over the window: `mean`, `cmin`,
+            `cmax`, `err`),
             `kernel` (daily Series over the window, the Gaussian bell centred on the day, max 1) and `stats`
             (`date`, `mean`, `cmin`, `cmax`, `err`, `nobs`, `neff`, `bandwidth` in days). `None` with fewer
-            than three usable polls or a `date` before the first one.
+            than three usable polls or a `date` before the first one. With `reg_params['field_days']` (the default) the
+            `weight_kernel` of a poll is the mean of that bell over the days of its fieldwork (method 20), not
+            its height on the date of the poll; `kernel` and `bandwidth` are those of the day either way.
         """
         usable = self.fc_series[name].notnull() & (self.fc_series['weight'] > 0)
         df = self.fc_series[usable]
@@ -1099,13 +1216,7 @@ class Forecaster(Core):
         px = ix[(ix >= df.index.min()) & (ix <= add_delta(df.index.max(), f'P{self.max_fc}D'))]
         date = min(date, px.max())
 
-        groups = df['pollster_id'].to_numpy() if self.reg_params.get('cov_type') == 'cluster' else None
-        est = LocalKernelEstimator(
-            df[name],
-            weights=df.weight.values,
-            groups=groups,
-            **self.reg_params
-        )
+        est = self._estimator(df[name], df)
         kws = est.build_pred(px).get_kernel().get_weights(est.pred)
         pos = (date - px.min()).days
 
@@ -1127,7 +1238,8 @@ class Forecaster(Core):
             'weight_kernel': kws[pos],
             'weight_over': df['weight_over'],
             'weight_sample': df['weight_sample'],
-            'weight_rating': df['weight_rating']
+            'weight_rating': df['weight_rating'],
+            'weight_mtype': df['weight_mtype'].astype(float) if 'weight_mtype' in df.columns else 1.0
         }, index=df.index)[mask].sort_index()
 
         # The window: every poll with an appreciable kernel weight, every poll of the regression (a heavy poll enters
@@ -1451,13 +1563,39 @@ class Forecaster(Core):
         return factor.where(~(ratio > 1.), 1. / ratio)
 
     @staticmethod
+    def total_weight(series: pd.DataFrame) -> np.ndarray:
+        """
+        Weight of each row of a series in the average: the product of its factors, `weight_over · weight_sample
+        · weight_rating · weight_mtype`.
+
+        Parameters
+        ----------
+        series : pd.DataFrame
+            Series with the `weight_over`, `weight_sample` and `weight_rating` columns and, optionally,
+            `weight_mtype` (a frame without it, as those built before the factor existed, counts it as 1).
+
+        Returns
+        -------
+        np.ndarray
+            The weight of each row, NaN where any of its factors is.
+        """
+        weight = (
+            series['weight_over'].to_numpy(dtype=float) * series['weight_sample'].to_numpy(dtype=float)
+            * series['weight_rating'].to_numpy(dtype=float)
+        )
+        if 'weight_mtype' in series.columns:
+            weight = weight * series['weight_mtype'].to_numpy(dtype=float)
+
+        return weight
+
+    @staticmethod
     def apply_dispersion(
         series: pd.DataFrame,
         dispersion: pd.DataFrame
     ) -> pd.DataFrame:
         """
         Multiply the sample weight of the polls of each pollster by its `factor` and recompute the total
-        weight (`weight_over · weight_sample · weight_rating`). Rows of official results are never touched.
+        weight (`total_weight`). Rows of official results are never touched.
         Returns a copy.
 
         Parameters
@@ -1477,9 +1615,7 @@ class Forecaster(Core):
         factor = pd.Series(pids).map(dispersion['factor']).fillna(1.).to_numpy(dtype=float)
         factor = np.where(is_poll, factor, 1.)
         out['weight_sample'] = out['weight_sample'].to_numpy(dtype=float) * factor
-        out['weight'] = (
-            out['weight_over'].to_numpy(dtype=float) * out['weight_sample'].to_numpy(dtype=float) * out['weight_rating'].to_numpy(dtype=float)
-        )
+        out['weight'] = Forecaster.total_weight(out)
 
         return out
 
@@ -1569,6 +1705,15 @@ class Forecaster(Core):
         subtracted from the raw polls (`apply_house_effects`). Rows of official results are never touched;
         `series_raw` keeps the uncorrected series and `house_effects` the table of effects.
 
+        The overlap rule leaves only the last delivery of a tracking with weight in the average, so a pollster
+        that publishes nothing else would have a single weighted poll, never reach `min_polls` and keep its prior
+        however many deliveries it has. That is why the deviation is measured with all the polls of the pollster,
+        each with its sample and rating weight (its weight without the overlap factor, nor the factor of its
+        methodology type, `weight_mtype`): `he_params['count_overlapped']`, on by default. The effects are still
+        centred with the real weight of each pollster and the average still counts only the polls the overlap
+        rule keeps. With the option off the deviation is measured with the weights of the average, as before
+        2026-11-30.
+
         Parameters
         ----------
         n_iter : int, optional
@@ -1620,9 +1765,13 @@ class Forecaster(Core):
         # The rating has to be in: the effects are centred with these weights, and a pollster the average barely
         # listens to would otherwise drag the consensus every other pollster is measured against
         age = (pd.Timestamp(self.date_last) - polls.index).days / 365.25
-        weights = (
-            polls['weight'].astype(float) * np.power(p['year_decay'], np.clip(age, 0, None))
-        ).fillna(0.)
+        decay = np.power(p['year_decay'], np.clip(age, 0, None))
+        weights = (polls['weight'].astype(float) * decay).fillna(0.)
+        # Weights of the measure of each deviation: the same ones or, with `count_overlapped`, those the polls
+        # would have without the overlap rule, so that the deliveries of a tracking count
+        measure = weights
+        if p['count_overlapped']:
+            measure = (polls['weight_sample'].astype(float) * polls['weight_rating'].astype(float) * decay).fillna(0.)
 
         ref_date = pd.Timestamp(self.date_end)
         names = list(self.names)
@@ -1643,7 +1792,8 @@ class Forecaster(Core):
                 break
             fitted = pd.DataFrame(fitted)
 
-            dev = self.house_deviations(polls, fitted, list(fitted.columns), weights, min_polls=min_polls)
+            dev = self.house_deviations(polls, fitted, list(fitted.columns), measure, min_polls=min_polls,
+                                        center_weights=weights)
             if dev.shape[0] == 0:
                 break
 
@@ -1754,7 +1904,8 @@ class Forecaster(Core):
         fitted: pd.DataFrame,
         names: list[str],
         weights: pd.Series | np.ndarray,
-        min_polls: int = 5
+        min_polls: int = 5,
+        center_weights: Optional[pd.Series | np.ndarray] = None
     ) -> pd.DataFrame:
         """
         Deviation of each pollster from the fitted average, per series name: the weighted mean of the
@@ -1772,20 +1923,26 @@ class Forecaster(Core):
             Weight of each poll (aligned with `polls` rows).
         min_polls : int, optional
             Pollsters with fewer residuals get an infinite standard error (no information).
+        center_weights : pd.Series or np.ndarray, optional
+            Weight of each poll in the average (aligned with `polls` rows), when it differs from the one of the
+            measure: the deviation, `n` and the standard error come from `weights` and `w` adds these ones over the
+            same polls. By default, `weights`.
 
         Returns
         -------
         pd.DataFrame
-            Indexed by `(pollster_id, name)`, columns `n`, `w` (total weight), `dev`, `dev_err`.
+            Indexed by `(pollster_id, name)`, columns `n`, `w` (total weight of the pollster in the average: the
+            one `center_effects` centres with), `dev`, `dev_err`.
         """
         w_all = np.asarray(weights, dtype=float)
+        c_all = w_all if center_weights is None else np.asarray(center_weights, dtype=float)
         rows = []
         for name in names:
             if name not in polls.columns or name not in fitted.columns:
                 continue
 
             resid = polls[name].to_numpy(dtype=float) - fitted[name].reindex(polls.index).to_numpy(dtype=float)
-            frame = pd.DataFrame({'pollster_id': polls['pollster_id'].to_numpy(), 'r': resid, 'w': w_all})
+            frame = pd.DataFrame({'pollster_id': polls['pollster_id'].to_numpy(), 'r': resid, 'w': w_all, 'c': c_all})
             frame = frame.loc[np.isfinite(frame['r']) & np.isfinite(frame['w']) & (frame['w'] > 0)]
 
             for pid, g in frame.groupby('pollster_id'):
@@ -1800,7 +1957,8 @@ class Forecaster(Core):
                     dev_err = float(np.sqrt(max(var, 0.) / neff))
                 else:
                     dev_err = np.inf
-                rows.append({'pollster_id': pid, 'name': name, 'n': n, 'w': float(sw), 'dev': dev, 'dev_err': dev_err})
+                rows.append({'pollster_id': pid, 'name': name, 'n': n, 'w': float(np.nansum(g['c'].to_numpy())),
+                             'dev': dev, 'dev_err': dev_err})
 
         out = pd.DataFrame(rows, columns=['pollster_id', 'name', 'n', 'w', 'dev', 'dev_err'])
 
@@ -1960,8 +2118,9 @@ class Forecaster(Core):
         -------
         pd.DataFrame or None
             With `show=False`, the table (`date`, `pollster`, `weight`, `tfs`, `tte`, `sample_size`,
-            `weight_kernel`, `weight_over`, `weight_sample`, `weight_rating`); `tfs` counts the days since the
-            first poll of the table and `tte` the days until the last one. `None` when `weights_at` has nothing.
+            `weight_kernel`, `weight_over`, `weight_sample`, `weight_rating`, `weight_mtype`); `tfs` counts the
+            days since the first poll of the table and `tte` the days until the last one. `None` when
+            `weights_at` has nothing.
         """
         out = self.weights_at(name, date)
 
@@ -1975,7 +2134,7 @@ class Forecaster(Core):
 
         df = df[[
             'date', 'pollster', 'weight', 'tfs', 'tte', 'sample_size',
-            'weight_kernel', 'weight_over', 'weight_sample', 'weight_rating'
+            'weight_kernel', 'weight_over', 'weight_sample', 'weight_rating', 'weight_mtype'
         ]]
 
         if not show:
@@ -2012,6 +2171,12 @@ class Forecaster(Core):
                     'subset': ['weight_rating'],
                     'vmin': 0,
                     'vmax': 2
+                },
+                {
+                    'color': 'orange-light',
+                    'subset': ['weight_mtype'],
+                    'vmin': 0,
+                    'vmax': 1
                 }
             ]
 

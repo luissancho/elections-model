@@ -15,9 +15,10 @@ CONFIG_TYPES = {'reg_params': dict, 'house_effects': bool, 'he_params': dict, 'd
 # `set_he_params` and `set_disp_params` read (anything else would be ignored, running the live value under a tuned
 # label); `herding` is left out of `disp_params` because the switch of the configuration overrides it
 CONFIG_PARAMS = {
-    'reg_params': ('kernel', 'bw_type', 'bw', 'bw_kwargs', 'bw_cap', 'poly_deg', 'cov_type', 'cov_kwargs'),
+    'reg_params': ('kernel', 'bw_type', 'bw', 'bw_kwargs', 'bw_cap', 'field_days', 'poly_deg', 'cov_type',
+                   'cov_kwargs'),
     'he_params': ('n_iter', 'min_polls', 'tau', 'prior_events', 'n_cap', 'year_decay', 'n_days', 'level_floor',
-                  'rel_cap', 'err_floor', 'prior'),
+                  'rel_cap', 'err_floor', 'count_overlapped', 'prior'),
     'disp_params': ('min_polls', 'n_prior', 'max_ratio', 'herd_series', 'herd_prior')
 }
 # Keys of `reg_params['bw_kwargs']`, the parameters of the adaptive bandwidth
@@ -149,8 +150,9 @@ class Backtest(SequenceJob):
             Tuned configuration of the average (``tuning.default_config``, the ``best.json`` of the ``tune`` job), or
             the path of a JSON file with it (a relative path is taken from the working directory): the keys
             ``reg_params``, ``he_params`` and ``disp_params`` (dicts with only the keys the Forecaster's
-            ``set_*_params`` read, ``CONFIG_PARAMS``; ``bw_kwargs`` with ``n_iter`` and ``min_delta``; ``herding``
-            never in ``disp_params``), ``house_effects``, ``dispersion`` and
+            ``set_*_params`` read, ``CONFIG_PARAMS``; ``bw_kwargs`` with ``n_iter`` and ``min_delta``;
+            ``field_days``, the closeness of each poll measured over the days of its fieldwork (method 20), a
+            boolean; ``herding`` never in ``disp_params``), ``house_effects``, ``dispersion`` and
             ``herding`` (booleans), ``weights`` (``None`` or ``{"wspan": n}`` with an optional ``"ol_max"``,
             positive integers), ``max_fc`` (an integer of at least 0) and ``label`` (a string), no other. Every case
             builds its model with it (``backtest.run_case``): the configuration wins over ``house_effects``,
@@ -393,8 +395,9 @@ class Backtest(SequenceJob):
         ------
         ValueError
             The file cannot be read or is not JSON, the value is not a dict, a key is missing or unknown, a
-            value has the wrong type, or ``reg_params``, ``he_params``, ``disp_params`` or ``bw_kwargs`` hold a
-            key the Forecaster does not read (``CONFIG_PARAMS``, ``BW_KWARGS``; see ``run``).
+            value has the wrong type, ``reg_params``, ``he_params``, ``disp_params`` or ``bw_kwargs`` hold a
+            key the Forecaster does not read (``CONFIG_PARAMS``, ``BW_KWARGS``; see ``run``), or
+            ``reg_params['field_days']`` is not a boolean.
         """
         if value is None:
             return None
@@ -431,6 +434,10 @@ class Backtest(SequenceJob):
             if not isinstance(bw_kwargs, dict) or set(bw_kwargs) - set(BW_KWARGS):
                 raise ValueError('backtest: config reg_params bw_kwargs must be a dict with some of {} (got {!r})'
                                  .format(', '.join(BW_KWARGS), bw_kwargs))
+        # A switch written by hand as text or as a number would otherwise be read as on (or fail in every case)
+        if 'field_days' in value['reg_params'] and not isinstance(value['reg_params']['field_days'], bool):
+            raise ValueError('backtest: config reg_params field_days must be a boolean (got {!r})'.format(
+                value['reg_params']['field_days']))
         weights = value['weights']
         if weights is not None:
             valid = isinstance(weights, dict) and 'wspan' in weights and set(weights) <= {'wspan', 'ol_max'} and all(

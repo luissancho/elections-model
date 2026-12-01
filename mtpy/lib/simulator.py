@@ -113,6 +113,7 @@ class Simulator(Core):
         weight_ratings: Optional[pd.Series | str] = None,
         weight_overrides: Optional[pd.DataFrame] = None,
         rating_exponent: float = 1.0,
+        mtype_weights: Optional[dict[str, float]] = None,
         seed: Optional[int] = None,
         verbose: int = 0,
         path: str = None
@@ -248,6 +249,10 @@ class Simulator(Core):
         rating_exponent : float, optional
             Exponent of the rating weight of each poll, passed to the `Forecaster` (finite, >= 0). 1 (default)
             keeps the weights; 0 makes every poll weigh the same rating.
+        mtype_weights : dict, optional
+            Factor that multiplies the weight of the polls of each methodology type in the average
+            (``{mtype: factor}``), passed to the `Forecaster`. `None` (default) takes those of the model
+            (`mtypes.MTYPE_WEIGHTS`); an empty dict discounts none.
         seed : int, optional
             Base random seed.
         verbose : int, optional
@@ -287,6 +292,7 @@ class Simulator(Core):
         self.weight_ratings = weight_ratings
         self.weight_overrides = weight_overrides
         self.rating_exponent = rating_exponent
+        self.mtype_weights = mtype_weights
         self.industry_bias_table = None  # Bias applied to each party when `industry_bias` is on, see `build_forecast`
         self.drop_mtypes = drop_mtypes
         self.drop_ctypes = list(drop_ctypes) if drop_ctypes else []
@@ -356,6 +362,7 @@ class Simulator(Core):
             weight_ratings=self.weight_ratings,
             weight_overrides=self.weight_overrides,
             rating_exponent=self.rating_exponent,
+            mtype_weights=self.mtype_weights,
             verbose=self.verbose,
             path=self.path
         ).build_series()

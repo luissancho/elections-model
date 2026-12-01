@@ -38,9 +38,11 @@ def test_prepare_polls_applies_the_window_and_the_sample_filters():
 
     records = [record('2026-11-20'), record('2025-11-20'), record('2026-11-30'), record(None, date='2026-11-10'),
                record('2026-11-10', sample_size=None), record('2026-11-10', weight=0),
-               record('2026-11-10', mtype='online'), record('2026-11-10', pollster='CIS', PP=60.0)]
+               record('2026-11-10', mtype='online'), record('2026-11-10', pollster='CIS', PP=60.0),
+               record('2026-11-12', mtype='ivr', PP=10.0, PSOE=60.0)]
     polls, names = data.prepare_polls(records, ['PP', 'PSOE'], '2026-11-29', PARAMS)
-    # 2025-11-20 is 374 days away and 2026-11-30 is after the election: out; online out; no sample, no weight and the
+    # 2025-11-20 is 374 days away and 2026-11-30 is after the election: out; online and automated calls out (the
+    # latter enter the average with a discount since 2026-11-30, not the study); no sample, no weight and the
     # excluded house are kept out after the series are chosen
     assert list(polls['poll']) == ['0', '3'] and list(polls['days']) == [9, 19]
     assert names == ['PP', 'PSOE']

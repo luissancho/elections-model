@@ -809,6 +809,16 @@ def test_weights_option_sizes_the_polls_by_weight_and_draws_the_line_the_band_th
     assert option['legend']['data'] == ['Sondeos', 'Recta del día', 'Banda 95 %', 'Kernel'] and option['tooltip']['trigger'] == 'item'
 
 
+def test_weights_poll_lines_add_the_method_factor_of_a_discounted_poll():
+    """Enmienda 2026-11-30: el tooltip de un sondeo con el peso descontado por su tipo de metodología nombra también
+    ese factor; el de un sondeo sin descuento (factor 1 o sin la clave) no cambia."""
+    row = EXAMPLE['rows'][0]
+    plain = run_js('w.pollLines(%s, "PP")' % json.dumps(row))
+    assert run_js('w.pollLines(%s, "PP")' % json.dumps({**row, 'weight_mtype': 1.0})) == plain
+    lines = run_js('w.pollLines(%s, "PP")' % json.dumps({**row, 'weight_mtype': 0.13}))
+    assert lines[:-1] == plain[:-1] and lines[-1] == plain[-1] + ' · F(método) 0,13'
+
+
 def test_weights_poll_lines_name_the_sponsor_and_the_weight_factors():
     lines = run_js('w.pollLines(%s, "PP")' % json.dumps(EXAMPLE['rows'][0]))
     assert lines[0] == '<strong>GAD3 / ABC</strong>' and lines[1].endswith('· muestra 1200')   # es-ES: sin separador hasta 5 cifras

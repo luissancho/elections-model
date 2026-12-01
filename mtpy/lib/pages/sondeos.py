@@ -402,23 +402,30 @@ def weight_card(poll: dict, weights: Optional[dict]) -> dict:
     Parameters
     ----------
     poll : dict
-        Poll record (``weight``, ``weight_over``, ``weight_sample``, ``weight_rating``).
+        Poll record (``weight``, ``weight_over``, ``weight_sample``, ``weight_rating`` and, since 2026-11-30,
+        ``weight_mtype``).
     weights : dict or None
         The published ``weights`` part, or ``None`` when the scope has none.
 
     Returns
     -------
     dict
-        ``factors`` (label and two-decimal value of F(solape), F(muestra) and F(rating); the total weight is in
-        ``poll_kpis``), ``has_part``, ``today`` (``date``, ``kernel``, ``weight``,
-        ``party`` of the row of the poll for its biggest party, or ``None``), ``status`` (``None`` without part,
-        ``'today'``, ``'zero'``, ``'outside'`` or ``'absent'``) and ``overlap`` (a weight of 0 whose overlap factor
-        is 0 too).
+        ``factors`` (label and two-decimal value of F(solape), F(muestra) and F(rating), and of F(método) when the
+        methodology type of the poll discounts its weight, ``weight_mtype`` other than 1; the total weight is in
+        ``poll_kpis``), ``method`` (the text of that fourth factor, ``None`` without it), ``has_part``, ``today``
+        (``date``, ``kernel``, ``weight``, ``party`` of the row of the poll for its biggest party, or ``None``),
+        ``status`` (``None`` without part, ``'today'``, ``'zero'``, ``'outside'`` or ``'absent'``) and ``overlap``
+        (a weight of 0 whose overlap factor is 0 too).
     """
     factors = [{'label': label, 'value': fmt_num(poll.get(key), 2)}
                for label, key in (('F(solape)', 'weight_over'), ('F(muestra)', 'weight_sample'),
                                   ('F(rating)', 'weight_rating'))]
-    card = {'factors': factors, 'has_part': weights is not None, 'today': None, 'status': None, 'overlap': False}
+    method = poll.get('weight_mtype')
+    method = None if _is_missing(method) or method == 1 else fmt_num(method, 2)
+    if method is not None:
+        factors.append({'label': 'F(método)', 'value': method})
+    card = {'factors': factors, 'has_part': weights is not None, 'today': None, 'status': None, 'overlap': False,
+            'method': method}
 
     if weights is None:
         return card

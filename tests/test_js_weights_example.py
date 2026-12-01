@@ -98,6 +98,23 @@ def test_table_rows_match_the_old_markup():
     assert '<td>0,64</td>' in html and '<td>0,80</td>' in html and '<td>2.000</td>' in html
 
 
+def test_table_rows_add_the_method_column_only_when_a_poll_is_discounted():
+    """Enmienda 2026-11-30: si algún sondeo de la tabla lleva el descuento de su tipo de metodología (`weight_mtype`
+    distinto de 1), todas las filas ganan una celda más, la del factor; sin ninguno (o en una parte anterior a la
+    enmienda, sin la clave) la tabla es la de siempre."""
+    rows = fixture('weights')['rows'][:2]
+    plain = run_js('({html: w.tableRowsHtml(rows), has: w.hasMethodFactor(rows)})', rows=rows)
+    assert plain['has'] is False and plain['html'].count('<td') == 2 * 10
+    ones = [{**row, 'weight_mtype': 1.0} for row in rows]
+    same = run_js('({html: w.tableRowsHtml(rows), has: w.hasMethodFactor(rows)})', rows=ones)
+    assert same['has'] is False and same['html'] == plain['html']
+    mixed = [{**rows[0], 'weight_mtype': 0.13}, {**rows[1], 'weight_mtype': 1.0}]
+    out = run_js('({html: w.tableRowsHtml(rows), has: w.hasMethodFactor(rows)})', rows=mixed)
+    assert out['has'] is True and out['html'].count('<td') == 2 * 11
+    first, second = out['html'].split('</tr>')[:2]
+    assert first.endswith('<td>0,13</td>') and second.endswith('<td>1,00</td>')
+
+
 def test_table_rows_escape_names():
     rows = [{**fixture('weights')['rows'][0], 'pollster': 'A<b>&"', 'sponsor': "O'Neil"}]
     html = run_js('w.tableRowsHtml(rows)', rows=rows)

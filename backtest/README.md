@@ -182,7 +182,7 @@ python job.py tune '{"action":"pull","scopes":["es"]}'
 
 `--config PATH` (`config` en el job `backtest`) corre el backtest de elecciones con una configuración del promedio, la del `best.json` u otra con las mismas claves:
 
-- Sus `reg_params`, `he_params` y `disp_params` van al `Simulator`.
+- Sus `reg_params`, `he_params` y `disp_params` van al `Simulator`. `reg_params` admite `field_days` (`true` o `false`): la cercanía de cada sondeo medida sobre los días de su trabajo de campo (método 20), activa por defecto desde el 2026-12-01 (`false` da la cercanía anterior, la altura de la campana en el último día de campo, para comparar); un valor que no sea booleano se rechaza.
 - Sus interruptores y su `max_fc` mandan sobre los indicadores sueltos; el job rechaza uno que la contradiga.
 - Con `weights`, los pesos se recalculan sobre los sondeos de cada corte.
 

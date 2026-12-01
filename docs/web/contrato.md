@@ -159,11 +159,17 @@ Enmienda 2026-11-09 (claves adicionales, el contrato sigue en 1):
 
 Sondeos publicados y resultado anterior. Fuente: `Forecaster.fc_series_raw` y `Forecaster.nfc_series`.
 
-`data`: `parties`, `columns` (`POLL_COLUMNS`), `polls` y `results`.
+`data`: `parties`, `columns` (`RUN_POLL_COLUMNS`), `polls` y `results`.
 
 - `polls`: registros con `date, pollster_id, pollster, sponsor, start_date, end_date, sample_size, mtype,
-  rating, weight, weight_over, weight_sample, weight_rating, url` (14 columnas) más una columna por
-  partido en puntos porcentuales. `weight` a 3 decimales. Enmienda 2026-11-09: `weight_over`, `weight_sample` y
+  rating, weight, weight_over, weight_sample, weight_rating, url, weight_mtype` (15 columnas) más una columna por
+  partido en puntos porcentuales. `weight` a 3 decimales. Enmienda 2026-11-30: `weight_mtype` (a 3 decimales), el
+  factor del tipo de metodología del sondeo; desde entonces `weight` es el producto de los cuatro factores. Enmienda
+  2026-12-01: ningún tipo lleva descuento (`MTYPE_WEIGHTS` vacío; el 0,13 de las llamadas automáticas, `mtype` `ivr`,
+  del 30-11 no llegó a publicarse), así que el campo vale 1 en todos los sondeos mientras el modelo no vuelva a
+  descontar un tipo. Los runs anteriores no lo traen (vale 1) y los sondeos de
+  una elección pasada (`polls` y `cycle` de un evento) tampoco: conservan las 14 columnas de `POLL_COLUMNS`. La web
+  sólo enseña el factor, como F(método), en los sondeos que lo tienen distinto de 1. Enmienda 2026-11-09: `weight_over`, `weight_sample` y
   `weight_rating` (a 3 decimales; `weight` es su producto) y `url`, la fuente del sondeo tal como la guarda la
   tabla `polls` (`null` sin ella); los runs anteriores no las traen y la página de un sondeo enseña entonces
   sólo el peso total. Enmienda 2026-10-14 (fase 7c): el sondeo que publica escaños lleva además `seats`,
@@ -214,12 +220,18 @@ con la rejilla y el error agrupado de `fit`, así que la recta leída ese día e
 
 `data`: `date` (el día leído), `parties` (los partidos con ajuste), `rows`, `line`, `kernel` y `stats`.
 
-- `rows`: formato largo, una fila por partido y sondeo de la regresión de ese día, con las 13 columnas
+- `rows`: formato largo, una fila por partido y sondeo de la regresión de ese día, con las 14 columnas
   `WEIGHTS_COLUMNS`: `name, date, pollster_id, pollster, sponsor, sample_size, pct, pct_adj, weight,
-  weight_kernel, weight_over, weight_sample, weight_rating`. `pct` es el voto publicado y `pct_adj` el neto del
-  efecto de casa (el que ajusta la recta); `weight` es `weight_kernel` por el peso del sondeo, que es el producto
-  de `weight_over`, `weight_sample` (con la dispersión de la casa dentro) y `weight_rating`. Porcentajes a 1
-  decimal, pesos a 3.
+  weight_kernel, weight_over, weight_sample, weight_rating, weight_mtype`. `pct` es el voto publicado y `pct_adj` el
+  neto del efecto de casa (el que ajusta la recta); `weight` es `weight_kernel` por el peso del sondeo, que es el
+  producto de `weight_over`, `weight_sample` (con la dispersión de la casa dentro), `weight_rating` y `weight_mtype`
+  (enmienda 2026-11-30: el factor del tipo de metodología; desde la enmienda 2026-12-01 ningún tipo lleva descuento y
+  vale 1 en todos los sondeos; los runs anteriores no lo traen y la tabla del ejemplo sólo enseña su columna,
+  «Método», cuando algún sondeo lo tiene distinto de 1). Porcentajes a 1 decimal, pesos a 3. Enmienda 2026-12-01
+  (método 20): `weight_kernel` es la media de la campana del día (`kernel`) sobre los días del trabajo de campo del
+  sondeo, de `start_date` a `end_date`, y no su altura en la fecha del sondeo; coincide con ella en un sondeo de un
+  día de campo. `kernel` y `stats.bandwidth` conservan su significado (la campana y su anchura, que no leen los días
+  de campo) y no se añade ningún campo. Los runs publicados antes conservan el valor con que se calcularon.
 - `line`: `{partido: {dates, mean, lo, hi}}`, la recta local del día y su banda del 95 %, día a día en la
   ventana (desde el primero entre los sondeos con kernel apreciable y los de `rows`, hasta el día leído). Columnar,
   como `series`.

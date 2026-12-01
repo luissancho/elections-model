@@ -254,6 +254,14 @@ class Stat(metaclass=StatMeta):
 
 
 class Kernel(object):
+    """
+    Kernel weights between observations and prediction points, with a fixed or an adaptive bandwidth.
+
+    `spans` spreads each observation over a stretch of unit steps that ends at its position (`x`, `x - 1`, ...,
+    `x - (span - 1)`): its kernel weight is the mean of the kernel over those steps instead of its height at
+    `x` (one integer of at least 1 per observation, a single variable; `None`, every observation at its
+    position). The bandwidths never read the spans.
+    """
 
     def __init__(
         self,
@@ -265,6 +273,7 @@ class Kernel(object):
         n_iter: int = 1,
         min_delta: Optional[float] = None,
         bw_cap: Optional[float] = None,
+        spans: Optional[np.ndarray] = None,
         verbose: int = 0
     ) -> None:
         self.verbose = verbose  # Print progress
@@ -282,6 +291,8 @@ class Kernel(object):
 
         self.nobs, self.kvar = array_shape(self.data)
         self.data = array_adjust(self.data, self.kvar)
+        # Steps each observation is spread over, ending at its position (see the class docstring)
+        self.spans = self.check_spans(spans, self.nobs, self.kvar)
 
         if self.weights is not None:
             self.weights = array_adjust(self.weights, 0)
@@ -304,6 +315,45 @@ class Kernel(object):
                 self.bw[i] = self.get_bw_fixed(self.data[:, i], self.weights, self.bw[i])
 
         self.bw = np.array(self.bw, dtype=np.float64)
+
+    @staticmethod
+    def check_spans(spans: Optional[np.ndarray], nobs: int, kvar: int) -> Optional[np.ndarray]:
+        """
+        Validate the spans of the observations.
+
+        Parameters
+        ----------
+        spans : array-like, optional
+            Number of unit steps each observation is spread over.
+        nobs : int
+            Number of observations.
+        kvar : int
+            Number of variables.
+
+        Returns
+        -------
+        np.ndarray or None
+            `None` without spans; otherwise an integer array, one value per observation.
+
+        Raises
+        ------
+        ValueError
+            More than one variable, another length, or a value that is not an integer of at least 1.
+        """
+        if spans is None:
+            return None
+        if kvar != 1:
+            raise ValueError('Param `spans` needs a single variable.')
+
+        try:
+            values = np.asarray(spans, dtype=np.float64).reshape(-1)
+        except (TypeError, ValueError):
+            values = np.empty(0)
+        valid = values.shape[0] == nobs and bool(np.all(np.isfinite(values)))
+        if not valid or np.any(values < 1) or np.any(values != np.round(values)):
+            raise ValueError('Param `spans` must have one integer of at least 1 per observation.')
+
+        return values.astype(int)
 
     @staticmethod
     def kernel_gaussian(x, p, bw):
@@ -518,6 +568,21 @@ class Kernel(object):
         return kbw
 
     def get_weights(self, p=None):
+        """
+        Kernel weight of every observation at every prediction point.
+
+        Parameters
+        ----------
+        p : array-like, optional
+            Prediction points; the observations themselves by default.
+
+        Returns
+        -------
+        np.ndarray
+            One row per prediction point and one column per observation: the height of the kernel centred on
+            the point at the position of the observation or, with `spans`, its mean over the steps of the span
+            of the observation. The bandwidth of each point is the same in both cases.
+        """
         if p is None:
             pred = self.data.copy()
         else:
@@ -530,7 +595,7 @@ class Kernel(object):
 
         for i in np.arange(self.kvar):
             if self.bw_type == 'fixed':
-                kws[:, :, i] = kernel_fn(self.data[:, i], pred[:, i], self.bw[i])
+                bws = self.bw[i]
             else:
                 bws = self.get_bw_adaptive(
                     self.data[:, i],
@@ -539,9 +604,46 @@ class Kernel(object):
                     p=pred[:, i]
                 )
 
+            if self.spans is None:
                 kws[:, :, i] = kernel_fn(self.data[:, i], pred[:, i], bws)
+            else:
+                kws[:, :, i] = self.spread_weights(kernel_fn, self.data[:, i], pred[:, i], bws)
 
         kws = kws.prod(axis=-1)
+
+        return kws
+
+    def spread_weights(self, kernel_fn, x: np.ndarray, p: np.ndarray, bws) -> np.ndarray:
+        """
+        Kernel weights of the observations averaged over the steps of their spans.
+
+        Parameters
+        ----------
+        kernel_fn : callable
+            Kernel function (`kernel_gaussian`).
+        x : np.ndarray
+            Positions of the observations (the last step of each span).
+        p : np.ndarray
+            Prediction points.
+        bws : float or np.ndarray
+            Bandwidth, fixed or one per prediction point.
+
+        Returns
+        -------
+        np.ndarray
+            One row per prediction point and one column per observation: the mean of the kernel over the positions
+            `x`, `x - 1`, ..., `x - (span - 1)` of each observation. An observation of span 1 gets exactly the
+            weight it has without spans.
+        """
+        kws = np.empty((p.shape[0], x.shape[0]))
+
+        # One pass per distinct length: the observations that share it are shifted together
+        for span in np.unique(self.spans):
+            idx = np.flatnonzero(self.spans == span)
+            total = kernel_fn(x[idx], p, bws)
+            for step in range(1, int(span)):
+                total = total + kernel_fn(x[idx] - step, p, bws)
+            kws[:, idx] = total if span == 1 else total / span
 
         return kws
 
@@ -982,6 +1084,7 @@ class LocalKernelEstimator(Estimator):
         poly_deg: int = 1,
         cov_type: Optional[Literal['hac', 'hc1', 'cluster']] = 'hac',
         cov_kwargs: Optional[dict[str, Any]] = None,
+        spans: Optional[np.ndarray] = None,
         verbose: int = 0
     ) -> None:
         """
@@ -989,7 +1092,11 @@ class LocalKernelEstimator(Estimator):
         `LeastSquaresEstimator` is fitted on the observations with a non-negligible kernel weight, with the
         robust covariance `cov_type` (`'cluster'` needs `groups`, one per observation; the local fit gets
         the groups of its window). `bw_cap` caps the adaptive bandwidth of each point at `bw_cap` times the
-        pilot bandwidth (see `Kernel`); `None` leaves it free.
+        pilot bandwidth (see `Kernel`); `None` leaves it free. `spans` gives, one per observation, the steps of
+        the unit of the variable (days in a daily series) each observation covers, ending at its position
+        (the days of the fieldwork of a poll): its kernel weight is the mean of the kernel over them (see
+        `Kernel`), while its position in the local fit and the bandwidths do not change; `None`, every
+        observation at its position.
         """
         self.kernel = kernel
         self.bw_type = bw_type
@@ -1002,6 +1109,11 @@ class LocalKernelEstimator(Estimator):
         self.cov_kwargs = cov_kwargs if cov_kwargs is not None else dict()
 
         super().__init__(x, y, weights=weights, groups=groups, verbose=verbose)
+
+        # One span per observation; the kernel checks the values when it is built (`get_kernel`)
+        self.spans = None if spans is None else np.asarray(spans).reshape(-1)
+        if self.spans is not None and self.spans.shape[0] != self.nobs:
+            raise ValueError('Param `spans` must have one value per observation.')
 
     @property
     def r2_score(self) -> float:
@@ -1026,6 +1138,7 @@ class LocalKernelEstimator(Estimator):
             bw_type=self.bw_type,
             bw=self.bw,
             bw_cap=self.bw_cap,
+            spans=self.spans,
             **self.bw_kwargs
         )
 
