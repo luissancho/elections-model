@@ -527,13 +527,21 @@ function wireModelHorizons() {
 }
 
 /**
- * Error of the last poll of each house: the bars of the block error and, next to them, the same houses with the
- * error of each block, one growing to the left and the other to the right (`initial.split` says which).
+ * Error of the last poll of each house: the bars of the average error, from the smallest; the bars of the block
+ * error and, next to them, the same houses with the error of each block, one growing to the left and the other to
+ * the right (`initial.split` says which).
  *
  * @param {object} initial the page's initial data (`last`, `blocks`, `split`, `block_colors`)
  */
 function drawLastErrors(initial) {
   const {last = [], blocks = [], split = null, block_colors: colors = {}} = initial;
+  const average = last.filter((row) => Number.isFinite(row.error_avg)).sort((a, b) => a.error_avg - b.error_avg);
+  const avgBars = document.getElementById('avg-chart');
+  if (avgBars && average.length) {
+    avgBars.style.height = `${average.length * BAR_ROW_HEIGHT + BAR_EXTRA_HEIGHT}px`;
+    tryDraw(() => renderBars(avgBars, average.map((row) => ({name: row.pollster, error_avg: row.error_avg})),
+      {value: 'error_avg', formatter: (x) => fmtNum(x, 1)}), 'the last-poll average errors');
+  }
   const rows = last.filter((row) => Number.isFinite(row.error_blocks_abs));
   if (!rows.length) {
     return;
