@@ -1,5 +1,31 @@
 {
     "es": {
+        "2030-11-29": {
+            "bmaps": {
+                "max": [
+                    "PP", "PSOE", "VOX", "FA", "UP", "SALF"
+                ],
+                "min": {
+                    "PP": "PP",
+                    "PSOE": "PSOE",
+                    "VOX+SALF": ["VOX", "SALF"],
+                    "FA+UP": ["FA", "UP"]
+                },
+                "main": [
+                    "PP", "PSOE", "VOX", "FA", "UP"
+                ],
+                "blocks": {
+                    "Derecha": ["PP", "VOX", "SALF"],
+                    "Izquierda": ["PSOE", "SUMAR", "FA", "FV", "UP"],
+                    "Regionalista": ["PNV", "BNG", "AA", "CC", "UPN"],
+                    "Separatista": ["ERC", "JxCat", "EHB", "AC"]
+                },
+                "vs": {
+                    "Derecha": ["PP", "VOX", "SALF"],
+                    "Izquierda": ["PSOE", "SUMAR", "FA", "FV", "UP"]
+                }
+            }
+        },
         "2026-11-29": {
             "parties": {
                 "event": [
