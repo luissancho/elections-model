@@ -953,11 +953,9 @@ opciones (ahí
   ajusta el promedio, simula el nowcast y la ejecución a horizonte y compara con el resultado oficial. Escribe las nueve
   tablas (`shares`, `seats`, `blocks`, `provinces`, `series`, `meta`, `metrics`, `by_horizon` y, desde 2026-11-01,
   `calibration`, el PIT de cada celda) y `run.json` (parámetros, elecciones y horizontes evaluados, commit —`GIT_COMMIT`
-  en Docker— y estado de los sondeos en la base), sobrescribiendo la ejecución anterior del ámbito. La copia del
-  repositorio no está al día con esto: la referencia de `es` en `backtest/results` es anterior a `error_model`,
-  `drift_scale` y `tail_dof` (commit `45aaa8b`; su `meta.csv` no tiene esas columnas ni `drift_scale_rows`, y su
-  `run.json` no tiene las claves, así que el `meta.params` de `publish backtest` sale de `BACKTEST_RUN_DEFAULTS`:
-  `polls`, `None`, `None`, justo la configuración con que corrió), y las carpetas de los autonómicos no traen
+  en Docker— y estado de los sondeos en la base), sobrescribiendo la ejecución anterior del ámbito. La referencia
+  de `es` en `backtest/results` es del 2026-12-01 (`3881693`: las seis generales desde 2015, la del 29-N de 2026
+  incluida, con el caso `ban`) y trae esas claves; las carpetas de los autonómicos no traen
   `calibration.csv` (ni las claves) hasta un `backtest` con `"scopes":"all"` en ECS, `backtest push` y `publish
   backtest`; hasta entonces la tarjeta «Fiabilidad de las bandas» de `/metodo/backtest` sólo enseña las generales y las
   provincias de `es`. `series.csv` (la serie diaria del promedio del horizonte más corto de cada elección, desde
@@ -971,7 +969,7 @@ opciones (ahí
   `"source":"backtest/results"` en `publish`.
 - Cuándo: tras un cambio del método, antes de `publish` con `backtest` y `event` (ver "Publicar", "Tras un cambio
   del modelo"); comparar `by_horizon.csv` con la ejecución anterior es el criterio de aceptación de cada cambio del
-  modelo. Necesita la base de datos (sondeos, resultados, ratings, deriva) y es el job más lento: `es` evalúa cinco
+  modelo. Necesita la base de datos (sondeos, resultados, ratings, deriva) y es el job más lento: `es` evalúa seis
   elecciones por seis horizontes, con dos simulaciones de 1000 sorteos por caso.
 - Los ámbitos están aislados: uno que falla no detiene a los demás y el job termina con error al final si alguno
   falló. Un ámbito sin elecciones evaluables, o sin ningún caso evaluado, queda `skipped` y no se escribe nada suyo.
@@ -988,7 +986,7 @@ python job.py backtest '{"action":"push","scopes":"all"}'
 python job.py backtest '{"action":"pull","scopes":"all"}'
 ```
 
-1. Todo el backtest de `es`: las cinco generales desde 2015 a los seis horizontes, 1000 simulaciones por caso y modo.
+1. Todo el backtest de `es`: las seis generales desde 2015 a los seis horizontes, 1000 simulaciones por caso y modo.
 2. `es` y todos los autonómicos a 6 y 30 días, cada uno en su carpeta.
 3. Una elección de `es-md` con pocas simulaciones y la línea de cada caso: un ensayo.
 4. Una variante del método (sorteo conjunto, M7) en otra carpeta local, para compararla sin pisar las tablas de la app.
@@ -1004,7 +1002,7 @@ python job.py backtest '{"action":"pull","scopes":"all"}'
 | Parámetro | Por defecto | Significado |
 | --- | --- | --- |
 | `scopes` | `["es"]` | Ámbitos, o `"all"` (`es` más los autonómicos) |
-| `events` | según el ámbito | Elecciones a evaluar (`YYYY-MM-DD`), las mismas para todos los ámbitos; por defecto las cinco generales desde 2015 en `es` y las `featured` celebradas desde 2019 en un autonómico |
+| `events` | según el ámbito | Elecciones a evaluar (`YYYY-MM-DD`), las mismas para todos los ámbitos; por defecto las seis generales desde 2015 en `es` y las `featured` celebradas desde 2019 en un autonómico |
 | `horizons` | `[6, 14, 30, 60, 90, 180]` | Horizontes en días |
 | `n_sim` | `1000` | Simulaciones por caso y modo |
 | `seed` | `42` | Semilla |
@@ -1569,11 +1567,12 @@ catálogo y los sondeos del run `latest` de `es` (`polls`), con los linajes y la
 días o en España al cerrar las urnas, frente al último legal de cada casa y frente al promedio congelado) y lo escribe en `studies/andorra/` (partes `summary`, `pairs`, `elections`, `cells`,
 `houses` y `latest` con sus gemelos CSV, y `meta` la última). Es vivo, como el rebaño: lo republica `studies`. **Sólo lee
 partes ya publicadas** del paquete vivo: de cada elección, `meta`, `ban`, `pollsters`, `results` y `model` (con la
-clave `ban` del backtest), y el run de `es` para la elección en curso; sin base de datos ni registro. Tras el 29-N: añadir
-`2026-11-29` a `DEFAULT_EVENTS` (`mtpy/lib/backtest.py`), `backtest {"scopes":["es"],"ban":true,"out":"backtest/results"}`
-en el portátil (con `out`: ver "Caso `ban`" en "Backtest"), `git diff backtest/results` (sólo filas nuevas de
-`2026-11-29`, más `by_horizon.csv` y `run.json`), `backtest push`, commit de `backtest/results`, `publish event
-es/2026-11-29` y `publish study andorra`.
+clave `ban` del backtest), y el run de `es` para la elección en curso; sin base de datos ni registro. Tras cada elección general, con
+su resultado cargado: añadir su fecha a `DEFAULT_EVENTS` (`mtpy/lib/backtest.py`), `backtest {"scopes":["es"],"ban":true,"out":"backtest/results"}`
+en el portátil (con `out`: ver "Caso `ban`" en "Backtest"), comparar con la referencia anterior (los casos de las
+elecciones pasadas no deben moverse si el método no ha cambiado), `backtest push`, commit de `backtest/results`, `publish
+event` de la elección y `publish study andorra`. Sin ese backtest la tarjeta de la elección sale con el promedio congelado
+vacío. Hecho para el 29-N de 2026 el 2026-12-01.
 
 **`studies`** republica, una vez por job y sin ámbito, los estudios vivos (`sesgo-cis`, `rebano`, `voto-oculto` y
 `andorra`, los de `live` en `publish.STUDY_RUNNERS`), y es el último paso de `update`: la tarea diaria recalcula la

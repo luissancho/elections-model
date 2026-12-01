@@ -1465,7 +1465,7 @@ def test_publish_backtest_converts_the_repository_results(tmp_path):
     writer = make_writer(tmp_path)
     out = publish.publish_backtest('es', writer, source=root, prov=fake_prov)
     meta = writer.read_json(bundle.path_backtest('es', 'meta'))['data']
-    assert out['n_events'] == len(meta['events']) == 5 and meta['source'] == 'backtest/results'
+    assert out['n_events'] == len(meta['events']) == 6 and meta['source'] == 'backtest/results'
     assert sorted(meta['horizons']) == [6, 14, 30, 60, 90, 180]
     official = [row['official'] for row in writer.read_json(bundle.path_backtest('es', 'seats'))['data']['rows']]
     assert official and all(value is None or type(value) is int for value in official)

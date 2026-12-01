@@ -347,6 +347,15 @@ def test_backtest_scope_evaluates_the_default_elections_of_es_at_the_root(tmp_pa
     assert (tmp_path / 'run.json').exists() and (tmp_path / 'metrics.csv').exists()
 
 
+def test_default_events_are_the_general_elections_since_2015_in_order():
+    """La referencia de `es` son las generales desde 2015, de la más antigua a la del 29-N de 2026, sin repetir."""
+    from mtpy.lib import backtest
+
+    assert backtest.DEFAULT_EVENTS == sorted(set(backtest.DEFAULT_EVENTS))
+    assert backtest.DEFAULT_EVENTS[0] == '2015-12-20' and backtest.DEFAULT_EVENTS[-1] == '2026-11-29'
+    assert len(backtest.DEFAULT_EVENTS) == 6
+
+
 def test_backtest_scope_skips_a_scope_without_elections_or_cases(tmp_path, monkeypatch):
     """Un ámbito sin elecciones evaluables o sin ningún caso evaluado lanza `NothingToEvaluate` y no escribe nada."""
     import pandas as pd
