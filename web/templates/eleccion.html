@@ -8,6 +8,8 @@
 {% block content %}
 {% import '_macros.html' as m %}
 {% set with_herding = false %}
+{# the error charts count the polls of the final stretch only (`final_stretch_rows`, as /elecciones and the profile) #}
+{% set no_polls = 'Ninguna encuestadora publicó entre 6 y 42 días antes de votar.' if has_polls else 'Sin sondeos en esta elección.' %}
     <div id="content" class="stack">
       <p class="back"><a href="/elecciones{{ scope_query }}">← Todas las elecciones</a></p>
       {{ m.card_start('event', event.event_date|date ~ (' · ' ~ event.name if event.name else ''), 'Los sondeos de esta elección frente al resultado oficial: cuántos hubo, cuántas encuestadoras y cuánto se equivocaron de media.') }}
@@ -292,7 +294,8 @@
         </p>
         <p>
           Encima de las tablas, el modelo medido como una encuestadora: su error medio (la distancia media, en puntos,
-          entre su voto y el resultado de los partidos principales) y su sesgo bloques (cuánto se equivocó en el margen
+          entre su voto y el resultado de los partidos principales, cada uno con el peso de su voto en el resultado)
+          y su sesgo bloques (cuánto se equivocó en el margen
           entre los dos bloques, con signo: positivo, más margen a {{ blocks[0] if blocks else 'el primer bloque' }} del
           que hubo). Con el horizonte más corto aparece también en la tabla del último sondeo de cada encuestadora, para
           ver dónde habría quedado. Ojo: a esa distancia el modelo ya ha visto todos los sondeos publicados, así que
@@ -308,52 +311,80 @@
       {{ m.card_end() }}
       {% endif %}
       <div class="split">
-      {{ m.card_start('last-errors', 'Error del último sondeo', 'Cuánto se equivocó el último sondeo de cada encuestadora en el margen entre bloques, en puntos.') }}
+      {{ m.card_start('last-avg', 'Error medio del último sondeo', 'Cuánto se equivocó de media con cada partido, en puntos, el último sondeo de cada encuestadora entre 6 y 42 días antes de votar.') }}
+        {% if last_rows %}
+        <div class="chart" id="avg-chart" role="img" aria-label="Error medio del último sondeo de cada encuestadora"></div>
+        <noscript><p class="muted">El gráfico necesita JavaScript; la tabla de abajo tiene las mismas cifras.</p></noscript>
+        {% else %}
+        <p class="notice">{{ no_polls }}</p>
+        {% endif %}
+        {% call m.how() %}
+        <p>
+          Cada barra es una encuestadora y su longitud, el error medio de su último sondeo publicado entre 6 y 42 días
+          antes de votar: la distancia media, en puntos y sin signo, entre lo que dio a cada partido principal
+          {%- if event.main %} ({% for party in event.main %}{{ party }}{{ ' y ' if loop.revindex == 2 else (', ' if not loop.last) }}{% endfor %}){% endif %} y su resultado, y cada partido pesa en la media
+          según su voto en el resultado. Los demás partidos no cuentan.
+        </p>
+        <p>
+          Las encuestadoras van de menor a mayor error medio. Mide el acierto partido a partido; el error de bloques,
+          al lado, mide sólo el margen entre los dos bloques, y una encuestadora puede acertar uno y fallar el otro.
+        </p>
+        <p>Un solo sondeo no basta para juzgar a una encuestadora: su historial está en su ficha.</p>
+        {% endcall %}
+      {{ m.card_end() }}
+      {{ m.card_start('last-errors', 'Error de bloques del último sondeo', 'Cuánto se equivocó en el margen entre bloques, en puntos, el último sondeo de cada encuestadora entre 6 y 42 días antes de votar.') }}
         {% if last_rows %}
         <div class="chart" id="error-chart" role="img" aria-label="Error de bloques del último sondeo de cada encuestadora"></div>
         <noscript><p class="muted">El gráfico necesita JavaScript; la tabla de abajo tiene las mismas cifras.</p></noscript>
         {% else %}
-        <p class="notice">Sin sondeos en esta elección.</p>
+        <p class="notice">{{ no_polls }}</p>
         {% endif %}
         {% call m.how() %}
         <p>
-          Cada barra es una encuestadora y su longitud, el error de bloques de su último sondeo antes de la elección.
-          Las medidas se definen en la tabla de abajo, en «Qué mide cada columna».
+          Cada barra es una encuestadora y su longitud, el error de bloques de su último sondeo publicado entre 6 y 42
+          días antes de votar: las seis semanas finales, las mismas del histórico de errores de todas las elecciones
+          y de la ficha de cada encuestadora. Una
+          encuestadora sin sondeos en esas semanas no sale: comparar con el resultado un sondeo de meses antes no mide
+          su error, sino lo que cambió la opinión desde entonces. Las medidas se definen en la tabla de abajo, en «Qué
+          mide cada columna».
         </p>
         <p>Las encuestadoras van de menor a mayor error: las primeras acertaron mejor el margen entre bloques.</p>
         <p>Un solo sondeo no basta para juzgar a una encuestadora: su historial está en su ficha.</p>
         {% endcall %}
       {{ m.card_end() }}
+      </div>
+      <div class="split">
       {{ m.card_start('last-split', 'Error del último sondeo por bloque', ('El mismo error repartido entre los dos bloques: a la izquierda, cuánto falló cada sondeo en ' ~ split_blocks.left ~ ' y a la derecha, en ' ~ split_blocks.right ~ ', en puntos sin signo.') if split_blocks else 'El error del último sondeo de cada encuestadora en cada bloque, en puntos sin signo.') }}
         {% if last_rows and split_blocks %}
         <div class="chart" id="split-chart" role="img" aria-label="Error del último sondeo de cada encuestadora en cada bloque"></div>
         <noscript><p class="muted">El gráfico necesita JavaScript; la tabla de abajo tiene las mismas cifras.</p></noscript>
         {% elif not last_rows %}
-        <p class="notice">Sin sondeos en esta elección.</p>
+        <p class="notice">{{ no_polls }}</p>
         {% else %}
         <p class="notice">La elección no tiene dos bloques con sondeos.</p>
         {% endif %}
         {% call m.how() %}
         <p>
-          Cada fila es una encuestadora, en el mismo orden que las barras: la barra de la izquierda es el error de su
+          Cada fila es una encuestadora, en el mismo orden que las barras del error de bloques: la barra de la izquierda es el error de su
           último sondeo en {{ split_blocks.left if split_blocks else 'un bloque' }} y la de la derecha, en
           {{ split_blocks.right if split_blocks else 'el otro' }}, las dos sin signo.
         </p>
         <p>Dos barras parecidas son un error repartido; una sola barra larga, un fallo concentrado en ese bloque.</p>
-        <p>El signo (si el sondeo dio de más o de menos a cada bloque) está en la diana y en la tabla de abajo.</p>
+        <p>El signo (si el sondeo dio de más o de menos a cada bloque) está en la diana, al lado, y en la tabla de abajo.</p>
         {% endcall %}
       {{ m.card_end() }}
-      </div>
       {{ m.card_start('bullseye', 'La diana', 'El error del último sondeo de cada encuestadora en cada bloque: cuanto más cerca del centro, más acertó.') }}
         {% if last_rows and blocks|length >= 2%}
         <div class="chart big" id="bullseye-chart" role="img" aria-label="Error del último sondeo de cada encuestadora por bloque"></div>
         <noscript><p class="muted">La diana necesita JavaScript; la tabla de abajo tiene las mismas cifras.</p></noscript>
+        {% elif not last_rows %}
+        <p class="notice">{{ no_polls }}</p>
         {% else %}
         <p class="notice">Sin diana: la elección no tiene dos bloques con sondeos.</p>
         {% endif %}
         {% call m.how() %}
         <p>
-          Cada punto es el último sondeo de una encuestadora: {% if blocks|length >= 2%}el eje horizontal es su
+          Cada punto es el último sondeo de una encuestadora entre 6 y 42 días antes de votar: {% if blocks|length >= 2%}el eje horizontal es su
           error en {{ blocks[0] }} y el vertical en {{ blocks[1] }}{% else %}cada eje es su error en un bloque{% endif %}.
           El centro es el acierto exacto y los anillos marcan 2, 5 y 10 puntos.
         </p>
@@ -367,13 +398,14 @@
           frente a las encuestadoras. Ese día ya había visto todos los sondeos publicados, así que juega con ventaja.
         </p>
         {% endif %}
-        <p>El último sondeo puede ser de semanas antes de votar: no recoge lo que cambió después.</p>
+        <p>El último sondeo puede ser de hasta seis semanas antes de votar: no recoge lo que cambió después.</p>
         {% endcall %}
       {{ m.card_end() }}
-      {{ m.card_start('last', 'Último sondeo de cada encuestadora', 'La muestra, los días de antelación y los errores del último sondeo de cada encuestadora.') }}
+      </div>
+      {{ m.card_start('last', 'Último sondeo de cada encuestadora', 'La muestra, los días de antelación y los errores del último sondeo de cada encuestadora entre 6 y 42 días antes de votar.') }}
         <div class="table-wrap">
           <table id="last-table">
-            <caption>Último sondeo de cada encuestadora, de menor a mayor error de bloques (sin signo); errores en puntos (sondeo menos resultado).</caption>
+            <caption>Último sondeo de cada encuestadora entre 6 y 42 días antes de votar, de menor a mayor error de bloques (sin signo); errores en puntos (sondeo menos resultado).</caption>
             <thead>
               <tr>
                 <th scope="col">Encuestadora</th>
@@ -424,11 +456,15 @@
           La fila «Modelo (promedio)» es el promedio del modelo en su horizonte más corto, medido igual que un sondeo,
           para ver dónde habría quedado. Ese día ya había visto todos los sondeos publicados, así que juega con ventaja.
         </p>
-        <p>El último sondeo puede ser de semanas antes de votar: no recoge lo que cambió después. Los demás sondeos están en el CSV.</p>
+        <p>
+          El último sondeo puede ser de hasta seis semanas antes de votar: no recoge lo que cambió después. Una
+          encuestadora sin sondeos en esas semanas no tiene fila; todos los sondeos están en el CSV.
+        </p>
         {% endcall %}
         {% include '_glosario.html' %}
       {{ m.card_end() }}
-      {{ m.card_start('poll-histogram', 'Error de cada sondeo', 'Cuántos sondeos de esta elección se equivocaron en cada tramo de un punto, con la media marcada. Los botones cambian la medida.') }}
+      {{ m.card_start('poll-histogram', 'Error de cada sondeo', 'Cuántos sondeos de entre 6 y 42 días antes de votar se equivocaron en cada tramo de un punto, con la media marcada. Los botones cambian la medida.') }}
+        {% if poll_rows %}
         <fieldset id="poll-measure" class="seg" hidden>
           <legend>Medida</legend>
           <label><input type="radio" name="medida" value="error_blocks_abs" checked> Error de bloques</label>
@@ -436,14 +472,17 @@
         </fieldset>
         <div class="chart" id="poll-histogram-chart" role="img" aria-label="Número de sondeos de esta elección por tramo de error, con la media marcada"></div>
         <noscript><p class="muted">El histograma necesita JavaScript.</p></noscript>
+        {% else %}
+        <p class="notice">{{ no_polls }}</p>
+        {% endif %}
         {% call m.how() %}
         <p>
-          Cada barra es un tramo de un punto de error y su altura, cuántos sondeos de esta elección caen
-          en él. La línea vertical marca la media.
+          Cada barra es un tramo de un punto de error y su altura, cuántos sondeos de esta elección publicados entre
+          6 y 42 días antes de votar caen en él. La línea vertical marca la media.
         </p>
         <p>
           Barras altas a la izquierda son sondeos que acertaron; una cola a la derecha, unos pocos que fallaron
-          mucho. Entran todos los sondeos de la elección, no sólo el último de cada encuestadora.
+          mucho. Entran todos los sondeos de esas seis semanas, no sólo el último de cada encuestadora.
         </p>
         <p>Las dos medidas van sin signo: no dicen hacia qué lado se equivocó cada sondeo.</p>
         {% endcall %}

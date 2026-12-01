@@ -17,12 +17,13 @@
           Para cada elección pasada con backtest se toma la estimación del modelo a la menor distancia de la elección
           ({{ record.rows[0].days|int }} días), la que habría publicado ese día, y se mide como el último sondeo de
           una encuestadora: el error medio es la distancia media, en puntos, entre su voto y el resultado de los
-          partidos principales; el error de bloques, cuánto falló el margen entre los dos bloques principales, sin
-          signo.
+          partidos principales, cada uno con el peso de su voto en el resultado; el error de bloques, cuánto falló el
+          margen entre los dos bloques principales, sin signo.
         </p>
         <p>
           «Frente a las encuestadoras» dice qué parte de las encuestadoras de cada elección falló el margen más que el
-          modelo (un empate cuenta la mitad), y da la mediana de todas las elecciones. El modelo no tiene rating: el
+          modelo (un empate cuenta la mitad), y da la mediana de todas las elecciones. Cuenta el último sondeo de cada
+          encuestadora entre 6 y 42 días antes de votar; la que no publicó en esas seis semanas no entra. El modelo no tiene rating: el
           rating mide cuánto se separa una encuestadora del consenso de las demás, y el modelo es ese consenso.
         </p>
         <p>Ojo: a esa distancia el modelo ya ha visto todos los sondeos publicados, así que juega con ventaja frente a cada encuestadora por separado.</p>

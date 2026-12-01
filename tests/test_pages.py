@@ -2316,7 +2316,7 @@ def test_elecciones_history_keeps_only_the_final_stretch(history_site, fresh_app
                                                  bundle.ANALYSIS_SCHEMAS['poll-errors'], errors, 'es')
     data = initial(call(history_site, '/elecciones')[2])
     assert [row['pollster'] for row in data['errors']] == ['GAD3', 'Sigma Dos']
-    assert pages.elecciones.final_stretch_rows([{'days': 42}, {'days': 43}, {'days': None}, {}]) == [{'days': 42}]
+    assert pages.elecciones.final_stretch_rows([{'days': 5}, {'days': 6}, {'days': 42}, {'days': 43}, {'days': None}, {}]) == [{'days': 6}, {'days': 42}]
 
 
 def test_elecciones_without_analysis_keeps_the_list(events_site):
@@ -2503,7 +2503,7 @@ def test_eleccion_detail_renders_results_last_polls_bullseye_and_model(events_si
     blocks = re.search(r'<section class="card" id="results-blocks" hidden>(.*?)</section>', page, re.S).group(1)
     assert re.findall(r'<th scope="col">(.*?)</th>', blocks) == ['Bloque', '% Voto', 'Escaños']
     assert re.findall(r'</span>(\w+)</td>\s*<td>(.*?)</td>\s*<td><strong>(\d+)</strong>', blocks) == [
-        ('Izquierda', '31,4%', '150'), ('Derecha', '45,5%', '200'), ('Otros', '23,1%', '0')]
+        ('Derecha', '45,5%', '200'), ('Izquierda', '31,4%', '150'), ('Otros', '23,1%', '0')]  # escaños y voto, como Promedios
     data = initial(body)
     assert set(data) == {'state', 'meta', 'results', 'last', 'blocks', 'split', 'block_colors', 'poll_errors', 'catalog', 'polls',
                          'series', 'result', 'model_last', 'inks', 'model_point', 'key_dates'}
@@ -2512,7 +2512,8 @@ def test_eleccion_detail_renders_results_last_polls_bullseye_and_model(events_si
                                'error_blocks': 1.36, 'error_blocks_abs': 1.36, 'Derecha': 0.68, 'Izquierda': -0.68}
     # el hemiciclo del resultado oficial y el reparto del error por bloque (Izquierda a la izquierda)
     rows = data['results'].pop('rows')
-    assert data['results'] == {'n_seats': 350, 'majority': 176, 'blocks': [{'name': 'Izquierda', 'seats': 150}, {'name': 'Derecha', 'seats': 200}, {'name': 'Otros', 'seats': 0}]}
+    # los bloques, en el orden de la tabla (escaños y voto); el hemiciclo los ordena él mismo (`orderBlocks`)
+    assert data['results'] == {'n_seats': 350, 'majority': 176, 'blocks': [{'name': 'Derecha', 'seats': 200}, {'name': 'Izquierda', 'seats': 150}, {'name': 'Otros', 'seats': 0}]}
     assert rows[0] == {'name': 'PP', 'seats': 160, 'pct': 33.06} and all('pct' in row for row in rows)
     assert [(row['name'], row['seats']) for row in rows] == [('PP', 160), ('PSOE', 150), ('VOX', 40), ('Cs', 0)]
     assert data['split'] == {'left': 'Izquierda', 'right': 'Derecha'}
@@ -2525,8 +2526,16 @@ def test_eleccion_detail_renders_results_last_polls_bullseye_and_model(events_si
     assert 'id="hemicycle"' in page and 'de los 350 de la cámara' in page
     assert 'id="error-chart"' in page and 'id="split-chart"' in page and 'class="chart big" id="bullseye-chart"' in page
     assert 'cuánto falló cada sondeo en Izquierda y a la derecha, en Derecha' in page
+    # el error medio del último sondeo de cada casa, en su propia tarjeta (Luis, 2026-12-01)
+    assert 'id="avg-chart"' in page and '>Error medio del último sondeo<' in page and '>Error de bloques del último sondeo<' in page
+    # dos parejas: error medio y de bloques; error por bloque y la diana (Luis, 2026-12-01)
+    pairs = [re.findall(r'<section class="card[^"]*" id="([\w-]+)"', chunk)
+             for chunk in re.findall(r'<div class="split">(.*?)</div>\s*(?=<div class="split">|<section)', ' '.join(page.split()))]
+    assert pairs[:2] == [['last-avg', 'last-errors'], ['last-split', 'bullseye']]
+    # el error medio: los partidos principales de la elección, pesados por su voto
+    assert re.search(r'cada partido principal \(PP, PSOE[^)]* y \w+\) y su resultado', ' '.join(page.split()))
     assert page.index('id="event"') < page.index('class="hemi-grid"') < page.index('id="hemicycle-card"') < page.index('id="results"') \
-        < page.index('id="series"') < page.index('id="model"') < page.index('class="split"') < page.index('id="last-errors"') \
+        < page.index('id="series"') < page.index('id="model"') < page.index('class="split"') < page.index('id="last-avg"') < page.index('id="last-errors"') \
         < page.index('id="last-split"') < page.index('id="bullseye"') < page.index('id="last"') < page.index('id="glosario"') \
         < page.index('id="poll-histogram"') < page.index('id="polls"') < page.index('id="downloads"')
 
@@ -2716,7 +2725,7 @@ def test_eleccion_detail_helpers_of_the_shown_parties_and_the_blocks():
     assert pages.party_blocks(names, {}, None) == dict.fromkeys(names, 'Otros')
     blocks = pages.party_blocks(names, params, meta_blocks)
     assert pages.event_block_rows(rows, blocks, lambda block: block[0]) == [
-        {'name': 'Izquierda', 'pct': 31.44, 'seats': 150, 'color': 'I'}, {'name': 'Derecha', 'pct': 33.19, 'seats': 160, 'color': 'D'},
+        {'name': 'Derecha', 'pct': 33.19, 'seats': 160, 'color': 'D'}, {'name': 'Izquierda', 'pct': 31.44, 'seats': 150, 'color': 'I'},
         {'name': 'Otros', 'pct': 35.37, 'seats': 7, 'color': 'O'}]
     # sin un lado, Otros no tiene valor
     assert pages.event_block_rows([{'party': 'X', 'pct': None, 'seats': None}, {'party': 'Y', 'pct': 5.0, 'seats': 3}],
@@ -2750,6 +2759,77 @@ def test_last_poll_rows_keep_the_closest_poll_of_each_house():
     last = pages.last_poll_rows(rows)
     assert [(row['pollster'], row['days'], row['error_blocks_abs']) for row in last] == [('C', 4, 1.0), ('A', 3, 2.0), ('B', 5, None)]
     assert pages.last_poll_rows([]) == []
+
+
+def test_ranked_results_go_by_seats_then_vote_with_the_rest_last():
+    """Los resultados de una elección pasada van como en Promedios: escaños y luego voto, de mayor a menor (lo que
+    falta cuenta como 0); la fila del resto (`REST_PARTY`) va siempre la última."""
+    rows = [{'party': 'PP', 'pct': 33.0, 'seats': 137}, {'party': 'PSOE', 'pct': 31.7, 'seats': 121},
+            {'party': 'SALF', 'pct': 1.6, 'seats': 0}, {'party': pages.REST_PARTY, 'pct': 2.0, 'seats': 0},
+            {'party': 'EHB', 'pct': 1.4, 'seats': 7}, {'party': 'X', 'pct': None, 'seats': None},
+            {'party': 'ERC', 'pct': 1.9, 'seats': 7}]
+    assert [row['party'] for row in pages.elecciones.ranked_results(rows)] == [
+        'PP', 'PSOE', 'ERC', 'EHB', 'SALF', 'X', pages.REST_PARTY]
+    assert pages.elecciones.ranked_results([]) == []
+
+
+def test_eleccion_detail_ranks_parties_and_blocks_as_promedios(events_site, monkeypatch):
+    """En «Resultados por partido» y en su vista Bloques, el orden de Promedios: escaños y luego voto."""
+    real = pages.elecciones.event_part
+
+    def part(scope, date, name):
+        data = real(scope, date, name)
+        if name == 'results':
+            # by votes, as `publish` writes them, VOX ahead of a party with more seats
+            data = {**data, 'rows': [{'party_id': 1, 'party': 'PP', 'votes': 9, 'pct': 30.0, 'seats': 120},
+                                     {'party_id': 3, 'party': 'VOX', 'votes': 8, 'pct': 29.0, 'seats': 100},
+                                     {'party_id': 2, 'party': 'PSOE', 'votes': 7, 'pct': 28.0, 'seats': 130}]}
+        return data
+
+    monkeypatch.setattr(pages.elecciones, 'event_part', part)
+    context = pages.eleccion_context(pages.parse_state({'scope': 'es'}), '2023-07-23')
+    assert [row['party'] for row in context['results_rows']] == ['PSOE', 'PP', 'VOX']
+    assert [row['name'] for row in context['block_result_rows']] == ['Derecha', 'Izquierda', 'Otros']
+
+
+def test_eleccion_detail_measures_the_last_poll_of_each_house_in_the_final_stretch(events_site, monkeypatch):
+    """Las barras, la diana, la tabla del último sondeo y el histograma cuentan sólo los sondeos de entre 6 y 42 días
+    antes de votar (`POLL_ERRORS_WINDOW`), como /elecciones y el perfil: el último de cada casa es el último de esa
+    ventana, y una casa sin sondeos en ella no sale."""
+    real = pages.elecciones.event_part
+
+    def part(scope, date, name):
+        data = real(scope, date, name)
+        if name == 'polls':
+            gad3, db40, cis = data['rows']
+            data = {**data, 'rows': [dict(gad3, days=3, error_blocks=9.0), dict(gad3, days=20, error_blocks=0.5),
+                                     dict(db40, days=43), dict(cis, days=42)]}
+        return data
+
+    monkeypatch.setattr(pages.elecciones, 'event_part', part)
+    context = pages.eleccion_context(pages.parse_state({'scope': 'es'}), '2023-07-23')
+    assert [(row['pollster'], row['days']) for row in context['last_rows']] == [('GAD3', 20), ('CIS', 42)]
+    assert [row['days'] for row in context['poll_rows']] == [20, 42]
+    assert [row['pollster'] for row in context['initial']['last']] == ['GAD3', 'CIS']
+    assert len(context['initial']['poll_errors']) == 2
+    assert 'Modelo (promedio)' in [row['pollster'] for row in context['last_table_rows']]
+
+
+def test_eleccion_detail_without_polls_in_the_final_stretch_says_so(events_site, monkeypatch):
+    real = pages.elecciones.event_part
+
+    def part(scope, date, name):
+        data = real(scope, date, name)
+        if name == 'polls':
+            data = {**data, 'rows': [dict(row, days=60) for row in data['rows']]}
+        return data
+
+    monkeypatch.setattr(pages.elecciones, 'event_part', part)
+    status, _, body = call(events_site, '/elecciones/es/generales/2023-07')
+    page = html(body).replace('\n', ' ')
+    assert status == 200 and 'id="error-chart"' not in page and 'id="bullseye-chart"' not in page
+    assert 'id="poll-histogram-chart"' not in page and 'id="avg-chart"' not in page
+    assert page.count('Ninguna encuestadora publicó entre 6 y 42 días antes de votar.') == 5
 
 
 NOT_ANALYSED = ('Esta elección tuvo menos de 10 sondeos útiles, así que no la usamos para el rating de las '
@@ -2868,7 +2948,8 @@ def test_event_block_rows_make_otros_the_rest_of_the_vote_and_the_chamber():
             {'party': 'X', 'pct': 0.3, 'seats': None}]
     blocks = {'PP': 'Derecha', 'VOX': 'Derecha', 'PSOE': 'Izquierda', 'PNV': 'Otros', 'X': 'Otros'}
     out = pages.event_block_rows(rows, blocks, lambda b: '#000')
-    assert [r['name'] for r in out] == ['Izquierda', 'Derecha', 'Otros']
+    assert [r['name'] for r in out] == ['Derecha', 'Izquierda', 'Otros']  # como Promedios: escaños y luego voto
+    assert out[1]['seats'] == 121 and out[0]['seats'] == 170
     assert out[2]['pct'] == round(100 - 31.7 - 45.4, 2) and out[2]['seats'] == 296 - 121 - 170
 
 
@@ -2931,8 +3012,9 @@ def test_horizon_tables_carry_the_95_range_of_the_seats_and_prefer_the_horizon_r
 def test_horizon_tables_sum_the_vote_of_each_block_and_score_the_model():
     """El voto de cada bloque es la suma de sus partidos con cifra (`parties` del backtest), como sus escaños: un
     nombre sin fila (fundido en otra candidatura, o que no se presentó) no cuenta. La tabla lleva las medidas de las
-    encuestadoras para el modelo: error medio (partidos principales, sin signo) y sesgo bloques (margen del primer
-    bloque menos el del segundo, modelo menos resultado)."""
+    encuestadoras para el modelo: error medio (partidos principales, sin signo, cada uno pesado por su voto en el
+    resultado, como `Computer` mide a las encuestadoras; Luis, 2026-12-01) y sesgo bloques (margen del primer bloque
+    menos el del segundo, modelo menos resultado)."""
     shares = [('PP', True, 33.0, 32.0), ('VOX', True, 12.0, 13.0), ('PSOE', True, 31.0, 29.0), ('Cs', False, 1.0, 1.5)]
     model = {'horizons': [6],
              'shares': [{'horizon': 6, 'party': p, 'main': m, 'official': o, 'model': v} for p, m, o, v in shares],
@@ -2945,7 +3027,11 @@ def test_horizon_tables_sum_the_vote_of_each_block_and_score_the_model():
     derecha, izquierda = table['blocks']
     assert (derecha['official'], derecha['model'], derecha['error']) == (45.0, 45.0, 0.0)
     assert (izquierda['official'], izquierda['model'], izquierda['error']) == (31.0, 29.0, -2.0)  # UP no tiene fila: suma el PSOE
-    assert table['error_avg'] == round((1 + 1 + 2) / 3, 2)
+    assert table['error_avg'] == round((1 * 33 + 1 * 12 + 2 * 31) / (33 + 12 + 31), 2) == 1.41  # no la media simple, 1,33
+    # un partido sin resultado o sin cifra del modelo no cuenta, ni en la distancia ni en el peso
+    model['shares'][1]['model'] = None
+    assert pages.horizon_tables(model)[0]['error_avg'] == round((1 * 33 + 2 * 31) / (33 + 31), 2)
+    model['shares'][1]['model'] = 13.0
     assert table['error_blocks'] == round((45.0 - 29.0) - (45.0 - 31.0), 2)  # +2: el modelo dio 2 puntos más de margen a la derecha
     model['blocks'][1]['parties'] = 'PSOE'
     assert pages.horizon_tables(model, ['Derecha', 'Izquierda'])[0]['error_blocks'] == 2.0  # igual sin el nombre de más
@@ -3130,6 +3216,22 @@ def test_backtest_renders_the_backtest_tables_and_initial(backtest_site):
     assert len(invalid) == 2 and len(rows) == 8
     assert all(row[4:7] == ['—', '—', '—'] and row[7] == 'no' for row in invalid)
     assert all(row[7] == 'sí' for row in rows if row not in invalid)
+
+
+def test_model_record_compares_the_model_with_the_final_stretch_only(history_site, monkeypatch):
+    """«Frente a las encuestadoras» cuenta, como la tabla del último sondeo de cada elección, el último sondeo de cada
+    casa entre 6 y 42 días antes de votar: una casa sin sondeos en esa ventana no entra (Luis, 2026-12-01)."""
+    real = pages.backtest.event_part
+
+    def part(scope, date, name):
+        data = real(scope, date, name)
+        if name == 'polls' and data:
+            data = {**data, 'rows': [dict(row, days=60) if row['pollster'] == 'CIS' else row for row in data['rows']]}
+        return data
+
+    monkeypatch.setattr(pages.backtest, 'event_part', part)
+    [row] = pages.model_record()['rows']
+    assert row['n_pollsters'] == 2
 
 
 def test_backtest_model_bullseye_has_no_consensus_chart(history_site):

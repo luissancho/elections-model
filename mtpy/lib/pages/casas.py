@@ -190,8 +190,9 @@ def table_columns(kind: str, blocks: Sequence[str] = (), scale: Optional[dict] =
             'Cuánto se separó el sesgo de sus sondeos del de los sondeos comparables{} (misma fecha y tamaño), en la '
             'escala del sesgo del modelo, no en puntos: negativo, menos sesgo que los demás, y eso sube el rating; '
             'positivo, más. Un 2 ya es una diferencia grande.'.format(that)),
-        'error_avg': ('Distancia media, en puntos, entre sus sondeos{} y el resultado de cada partido principal. Sin '
-                      'signo: cuanto más rojo, mayor.'.format(that)),
+        'error_avg': ('Distancia media, en puntos, entre sus sondeos{} y el resultado de los partidos principales, en '
+                      'la que cada partido pesa según su voto en el resultado. Sin signo: cuanto más rojo, mayor.'
+                      .format(that)),
         'error_blocks': (
             'Cuánto se equivocaron sus sondeos{} en el margen entre los dos bloques principales, en puntos y con signo: '
             'positivo, daban más margen {} del que hubo; negativo, más margen {}.'.format(that, first, second)),

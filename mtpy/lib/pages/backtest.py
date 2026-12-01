@@ -14,8 +14,8 @@ import pandas as pd
 from ..webapi import site
 from .casas import PART_READERS, block_bar_colors, effects_table, election_label
 from .common import api_url, bundle_part, common_context
-from .elecciones import (error_blocks, event_part, history_events, history_scopes, horizon_tables, last_poll_rows,
-                         poll_error_parts, table_blocks, with_abs, with_model_row, year_range)
+from .elecciones import (error_blocks, event_part, final_stretch_rows, history_events, history_scopes, horizon_tables,
+                         last_poll_rows, poll_error_parts, table_blocks, with_abs, with_model_row, year_range)
 from .filters import _madrid_tz, fmt_num
 
 # The KPIs of the head card, in order
@@ -102,7 +102,7 @@ def model_record(today=None) -> dict:
         in the bullseye, with the scope), ``days`` (the horizon),
         ``error_avg``, ``error_blocks`` (signed, first block of the margin of the election minus the second),
         ``error_blocks_abs``, the error of each block, ``better_than`` and ``n_pollsters`` (the pollsters with a
-        last poll) and ``parties`` (``{'party', 'result'}``: model minus result of each main party)), ``kpis``
+        last poll between 6 and 42 days before the election, ``final_stretch_rows``) and ``parties`` (``{'party', 'result'}``: model minus result of each main party)), ``kpis``
         (``model_kpis``), ``blocks`` (the two blocks of the axes of the bullseye, ``error_blocks``), ``scopes``
         (``{code, name}`` of the scopes with a row, in catalogue order) and ``years`` (``year_range`` of the rows).
     """
@@ -129,7 +129,8 @@ def model_record(today=None) -> dict:
             continue
 
         table = tables[0]
-        last = with_model_row(last_poll_rows(with_abs(polls.get('rows') or [])), table, blocks)
+        # the pollsters of the final stretch only, as the table of the last polls of the election
+        last = with_model_row(last_poll_rows(final_stretch_rows(with_abs(polls.get('rows') or []))), table, blocks)
         label = election_label(scope, date, names, scope_names)
         errors = {row['block']: row.get('error') for row in table.get('blocks') or []}
         error = table.get('error_blocks')

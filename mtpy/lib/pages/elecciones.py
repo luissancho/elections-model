@@ -364,22 +364,23 @@ def final_stretch_rows(rows: list) -> list:
 
     The part is published with the window (``POLL_ERRORS_PARAMS``); the pages that speak of «the last poll of each
     house before the election» keep the rows of the final stretch themselves too, whatever the part carries (Luis
-    tried the part without an upper bound on 2026-11-06 and reverted it the same day).
+    tried the part without an upper bound on 2026-11-06 and reverted it the same day). The detail of an election
+    applies it to the ``polls`` part, which has every poll of the cycle (Luis, 2026-12-01).
 
     Parameters
     ----------
     rows : list of dict
-        ``poll-errors`` rows (``history_rows`` or ``error_rows``) with ``days``.
+        ``poll-errors`` rows (``history_rows`` or ``error_rows``) or ``polls`` rows of an election, with ``days``.
 
     Returns
     -------
     list of dict
-        The rows whose ``days`` is a number not above ``bundle.POLL_ERRORS_WINDOW[1]`` (42), in their order; a row
-        without ``days`` stays out.
+        The rows whose ``days`` is a number within ``bundle.POLL_ERRORS_WINDOW`` (6 to 42, both included, as the
+        ``drange`` the part is published with), in their order; a row without ``days`` stays out.
     """
-    limit = POLL_ERRORS_WINDOW[1]
+    low, high = POLL_ERRORS_WINDOW
 
-    return [row for row in rows if isinstance(row.get('days'), (int, float)) and row['days'] <= limit]
+    return [row for row in rows if isinstance(row.get('days'), (int, float)) and low <= row['days'] <= high]
 
 
 def poll_error_parts(scopes: list) -> dict:
@@ -651,6 +652,29 @@ def mark_shown(rows: list, parties: Optional[list], limit: int = RESULTS_SHOWN) 
     return [dict(row, shown=index < limit) for index, row in enumerate(rows)]
 
 
+def _by_seats_then_vote(row: dict, share: str) -> tuple:
+    """Sort key of Promedios: seats and then vote, both descending; a missing figure counts as 0."""
+    return -(row.get('seats') or 0), -(row.get(share) or 0)
+
+
+def ranked_results(rows: list) -> list:
+    """
+    Results rows of a past election in the order of Promedios.
+
+    Parameters
+    ----------
+    rows : list of dict
+        Results rows with ``party``, ``pct`` and ``seats`` (``publish`` writes them by votes).
+
+    Returns
+    -------
+    list of dict
+        The same rows by seats and then by vote, both descending (a missing figure counts as 0), as the results
+        table of Promedios (``promedios.result_rows``, Luis 2026-12-01); the row of the rest (``REST_PARTY``) last.
+    """
+    return sorted(rows, key=lambda row: (row.get('party') == REST_PARTY, *_by_seats_then_vote(row, 'pct')))
+
+
 def run_less_colours(meta: dict) -> dict:
     """
     Stand-in for the run meta of a scope without a published forecast, for ``block_color``: the colour of
@@ -718,8 +742,9 @@ def event_block_rows(rows: list, blocks: dict, color: Callable) -> list:
     Returns
     -------
     list of dict
-        ``{'name', 'pct', 'seats', 'color'}`` for Izquierda, Derecha and Otros, in ``BLOCK_ORDER`` (empty when
-        no party is in Izquierda or Derecha). Izquierda and Derecha are the sums of their parties (``pct`` to 2
+        ``{'name', 'pct', 'seats', 'color'}`` for Izquierda, Derecha and Otros, by seats and then by vote, both
+        descending, as the blocks of Promedios (``promedios.block_result_rows``; a missing figure counts as 0; Luis
+        2026-12-01, until then in ``BLOCK_ORDER``), empty when no party is in Izquierda or Derecha. Izquierda and Derecha are the sums of their parties (``pct`` to 2
         decimals; ``None`` when no party has the value); Otros is the rest: ``pct`` 100 minus both, ``seats`` the
         seats of every row minus both, and ``None`` when Izquierda or Derecha has no value.
     """
@@ -754,8 +779,10 @@ def event_block_rows(rows: list, blocks: dict, color: Callable) -> list:
     both = None not in (left['seats'], right['seats'], whole)
     totals[REST_BLOCK]['seats'] = whole - left['seats'] - right['seats'] if both else None
 
-    return [{'name': block, 'pct': None if totals[block]['pct'] is None else round(totals[block]['pct'], 2),
+    rows = [{'name': block, 'pct': None if totals[block]['pct'] is None else round(totals[block]['pct'], 2),
              'seats': totals[block]['seats'], 'color': color(block)} for block in BLOCK_ORDER]
+
+    return sorted(rows, key=lambda row: _by_seats_then_vote(row, 'pct'))
 
 
 def majority_of(n_seats) -> Optional[int]:
@@ -905,9 +932,10 @@ def horizon_tables(model: dict, margin: Optional[Sequence[str]] = None) -> list:
         intervals of the blocks), ``p_majority`` and ``majority``. The seats, their bounds and the probability
         come from the horizon run (``model_h``, ``lo95_h``, ``hi95_h``, ``model_seats_h``, ``p_majority_h``) when
         the row has them, else from the nowcast. The measures of the pollsters, with their definitions:
-        ``error_avg``, the mean absolute error of the main parties, and ``error_blocks``, the signed error of the
-        margin (first block minus second, model minus result); both rounded to 2 decimals, ``None`` without
-        values.
+        ``error_avg``, the mean absolute error of the main parties weighted by their official vote (as the
+        ``error_avg`` of the pollsters; not the plain mean, the MAE of the backtest), and ``error_blocks``, the
+        signed error of the margin (first block minus second, model minus result); both rounded to 2 decimals,
+        ``None`` without values.
     """
     tables = []
 
@@ -938,7 +966,10 @@ def horizon_tables(model: dict, margin: Optional[Sequence[str]] = None) -> list:
                            'seats_lo': _horizon_value(row, 'lo95'), 'seats_hi': _horizon_value(row, 'hi95'),
                            'p_majority': _horizon_value(row, 'p_majority'), 'majority': row.get('majority')})
 
-        errors = [abs(row['error']) for row in rows if row['error'] is not None]
+        # the error of the main parties weighted by their result, as `Computer` scores the pollsters (`error_avg`):
+        # the model row competes with them in the table of the last polls and in /metodo/backtest (Luis, 2026-12-01)
+        scored = [(abs(row['error']), row['official']) for row in rows if row['error'] is not None and row['official'] > 0]
+        weight = sum(official for _, official in scored)
         by_block = {row['block']: row for row in blocks}
         pair = [by_block.get(name) or {} for name in list(margin or [])[:2]]
         error_blocks = None
@@ -950,7 +981,8 @@ def horizon_tables(model: dict, margin: Optional[Sequence[str]] = None) -> list:
                           for part in ('seats', 'blocks') for row in model.get(part) or []
                           if row['horizon'] == horizon)
         tables.append({'horizon': horizon, 'seats_valid': seats_valid, 'rows': rows, 'blocks': blocks,
-                       'error_avg': round(sum(errors) / len(errors), 2) if errors else None,
+                       'error_avg': round(sum(error * official for error, official in scored) / weight, 2)
+                       if weight else None,
                        'error_blocks': error_blocks})
 
     return tables
@@ -1296,17 +1328,20 @@ def eleccion_context(state: dict, date: str, active: str = '/elecciones') -> dic
     Returns
     -------
     dict
-        The common context plus ``event`` (its ``meta``), ``results_rows`` (as published, with the
-        ``fullname`` and ``color`` of the run catalogue, or the fallback of an unknown party, and ``shown``:
+        The common context plus ``event`` (its ``meta``), ``results_rows`` (``ranked_results``: by seats and
+        then by vote, as Promedios, with the ``fullname`` and ``color`` of the run catalogue, or the fallback of an unknown party, and ``shown``:
         ``mark_shown`` with the ``parties.event`` of the election in ``data/params.json`` plus every party with a
         seat, else the first ``RESULTS_SHOWN``), ``results_hidden`` (the rows not shown, behind "Ver más"),
         ``block_result_rows`` (``event_block_rows``: the results by block, ``party_blocks`` from the parameters,
-        the event meta and the run catalogue, coloured by ``block_color``; empty when no party is in Izquierda
-        or Derecha), ``n_seats``,
-        ``last_rows`` (``last_poll_rows``: the last poll of each pollster, from the smallest block error),
+        the event meta and the run catalogue, coloured by ``block_color``, by seats and then by vote; empty when no
+        party is in Izquierda or Derecha), ``n_seats``,
+        ``last_rows`` (``last_poll_rows`` of ``poll_rows``: the last poll of each pollster in the final stretch,
+        from the smallest block error),
         ``last_table_rows`` (``with_model_row``: the same rows with the model among them, scored at its shortest
         horizon; the table only, the charts keep ``last_rows``),
-        ``poll_rows``, ``blocks`` (as published: the axes of the bullseye), ``table_blocks`` (``table_blocks``: the
+        ``poll_rows`` (the polls of the ``polls`` part between 6 and 42 days before the election,
+        ``final_stretch_rows``; they also feed the histogram), ``has_polls`` (whether the part has any poll, of
+        whatever date), ``blocks`` (as published: the axes of the bullseye), ``table_blocks`` (``table_blocks``: the
         columns of the last-poll table, the left block first), ``bias_colors`` (``bias_colors``: the sides of the
         bar of «Sesgo bloques»), ``split_blocks`` (``split_sides``: the block of each side of the chart that
         splits the error of the last polls, ``None`` without two blocks), ``horizon_tables`` (with the margin of
@@ -1370,15 +1405,16 @@ def eleccion_context(state: dict, date: str, active: str = '/elecciones') -> dic
     last = model_last(model, date) if has_model else None
     series_horizon = (series or {}).get('horizon') or (last or {}).get('horizon')
     blocks = list(polls.get('blocks') or meta.get('blocks') or [])
-    poll_rows = with_abs(polls.get('rows') or [])
+    # the polls of the final stretch only, as /elecciones and the profile: a poll of months before is no error
+    poll_rows = final_stretch_rows(with_abs(polls.get('rows') or []))
     last_rows = last_poll_rows(poll_rows)
     catalog = context['catalog']
     params = event_params(scope, date)
-    results_rows = mark_shown([
+    results_rows = mark_shown(ranked_results([
         {'party': row['party'], 'fullname': catalog[row['party']]['fullname'],
          'color': catalog[row['party']]['color'], 'pct': row.get('pct'), 'seats': row.get('seats')}
         for row in results.get('rows') or []
-    ], shown_parties(params))
+    ]), shown_parties(params))
     blocks_of = party_blocks([row['party'] for row in results_rows], params, meta.get('blocks'))
     colour_meta = context['meta'] if has_run else run_less_colours(meta)
     block_rows = event_block_rows(results_rows, blocks_of, lambda block: block_color(block, colour_meta, catalog))
@@ -1419,6 +1455,7 @@ def eleccion_context(state: dict, date: str, active: str = '/elecciones') -> dic
     context['n_seats'] = n_seats
     context['last_rows'] = last_rows
     context['poll_rows'] = poll_rows
+    context['has_polls'] = bool(polls.get('rows'))
     context['blocks'] = blocks
     context['table_blocks'] = table_blocks(blocks)
     context['bias_colors'] = bias_colors(blocks, colour_meta, catalog)
