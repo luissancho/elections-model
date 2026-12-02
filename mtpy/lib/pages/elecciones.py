@@ -9,7 +9,7 @@ from .. import bundle
 from ..bundle import POLL_ERRORS_WINDOW
 from ..webapi import check_date, event_params, site
 from .common import (NATIONAL_SCOPE, OTHERS_COLOR, REST_BLOCK, Catalog, analysis_part, api_url, block_color,
-                     bundle_part, common_context, ink_color, key_dates, parse_state)
+                     bundle_part, chamber_text, common_context, event_title, ink_color, key_dates, parse_state)
 from .escanos import _sort_name, has_communities
 from .filters import MONTHS, _is_missing, _madrid_tz, delta_text, fmt_date, fmt_int, fmt_num, fmt_pct
 from .previews import PREVIEW_ROWS, preview_change, preview_version, with_figures
@@ -47,6 +47,16 @@ MODEL_ROW = 'Modelo (promedio)'
 REST_PARTY = '-'
 # Decimals of the participation figures (the turnout, the blank and the invalid votes), as the official results
 TURNOUT_DIGITS = 2
+# Index of the detail of a past election in its event bar, as Promedios (Luis, 2026-12-02): ``(id, label)`` of each
+# section in page order; the ids are the anchors. The page drops the ones it does not render
+ELECTION_SECTIONS = (
+    ('resultados', 'Resultados'),
+    ('circunscripciones', 'Territorio'),
+    ('promedio', 'Promedio'),
+    ('modelo', 'Modelo'),
+    ('encuestadoras', 'Encuestadoras'),
+    ('tabla', 'Tabla'),
+)
 
 
 def event_part(scope: str, date: str, name: str) -> Optional[dict]:
@@ -1321,6 +1331,103 @@ def block_composition(results_rows: list, blocks_of: dict) -> dict:
     return {block: ' + '.join(members[block]) for block in ('Izquierda', 'Derecha') if block in members}
 
 
+def election_bar(scope: str, date: str, n_seats: Optional[int], sections: Sequence[str], scopes: list) -> dict:
+    """
+    The event bar of the detail of a past election, as the one of Promedios (``_event_bar.html``): its name, date and
+    chamber over the index of its sections, without the line of the run.
+
+    Parameters
+    ----------
+    scope : str
+        Scope code.
+    date : str
+        Election date, ``YYYY-MM-DD``.
+    n_seats : int or None
+        Seats of the chamber in the official result.
+    sections : sequence of str
+        Ids of ``ELECTION_SECTIONS`` the page renders.
+    scopes : list of dict
+        Rows of ``published_scopes()`` (the name of a regional scope).
+
+    Returns
+    -------
+    dict
+        ``title`` (``event_title``), ``date``, ``days_text`` (``None``: the election is past), ``chamber``
+        (``chamber_text`` with ``n_seats``), ``run_at`` and ``n_polls`` (``None``: the bar has no line of the run)
+        and ``sections`` (``{'id', 'label', 'href'}`` of each section rendered, ``href`` its anchor), in page order.
+    """
+    return {
+        'title': event_title(scope, scopes),
+        'date': date,
+        'days_text': None,
+        'chamber': chamber_text(scope, {'n_seats': n_seats}),
+        'run_at': None,
+        'n_polls': None,
+        'sections': [{'id': key, 'label': label, 'href': '#' + key} for key, label in ELECTION_SECTIONS if key in sections],
+    }
+
+
+def summary_kpis(event: dict, blocks: Sequence[str]) -> list:
+    """
+    The figures of the polls of an election, in the grey boxes on top of its page: how many polls and pollsters,
+    and their mean errors against the official result (one decimal, as the rest of the page).
+
+    Parameters
+    ----------
+    event : dict
+        The meta of the election with its ``summary`` (``error_avg``, ``error_blocks``, ``error_blocks_abs``).
+    blocks : sequence of str
+        The blocks of the margin, the first one first (the sign of «Sesgo bloques»).
+
+    Returns
+    -------
+    list of dict
+        KPI rows of ``_macros.kpis`` (``label``, ``value``, ``unit``, ``support``, ``ok`` and ``color``).
+    """
+    summary = event.get('summary') or {}
+    bias = summary.get('error_blocks')
+    first = blocks[0] if blocks else 'el primer bloque'
+    second = blocks[1] if len(blocks) > 1 else 'el segundo'
+    lean = None if _is_missing(bias) or bias == 0 else 'más margen a {} del que hubo'.format(first if bias > 0 else second)
+    rows = [
+        {'label': 'Sondeos', 'value': fmt_int(event.get('n_polls')), 'unit': '', 'support': 'de todo el ciclo'},
+        {'label': 'Encuestadoras', 'value': fmt_int(event.get('n_pollsters')), 'unit': '', 'support': None},
+        {'label': 'Error medio', 'value': fmt_num(summary.get('error_avg'), 1), 'unit': '',
+         'support': 'puntos por partido'},
+        {'label': 'Error de bloques', 'value': fmt_num(summary.get('error_blocks_abs'), 1), 'unit': '',
+         'support': 'puntos de margen'},
+        {'label': 'Sesgo bloques', 'value': fmt_num(bias, 1), 'unit': '', 'support': lean},
+    ]
+
+    return [dict(row, ok=False, color=None) for row in rows]
+
+
+def election_cards(results_rows: list) -> list:
+    """
+    The party cards of a past election, as those of Promedios: every party the results table shows, with its
+    official seats and vote, their changes against the election before and, drawn by the browser, the trend of its
+    poll average over the last year before the vote.
+
+    Parameters
+    ----------
+    results_rows : list of dict
+        ``results_rows`` of the page (``with_changes``: ranked by seats and then by vote, ``shown`` marked).
+
+    Returns
+    -------
+    list of dict
+        One card per shown party but the rest (``-``), in the order of the table: ``name``, ``fullname``,
+        ``color``, ``rank`` (1-based), ``seats``, ``pct``, ``delta_seats``, ``delta_pct`` and ``prev_from`` (the
+        parties it is compared with, ``None`` when it is itself).
+    """
+    rows = [row for row in results_rows if row.get('shown') and row['party'] != REST_PARTY]
+
+    return [{'name': row['party'], 'fullname': row['fullname'], 'color': row['color'], 'rank': index + 1,
+             'seats': row.get('seats'), 'pct': row.get('pct'), 'delta_seats': row.get('seats_change'),
+             'delta_pct': row.get('pct_change'), 'prev_from': row.get('prev_from')}
+            for index, row in enumerate(rows)]
+
+
 def participation_kpis(current: Optional[dict], previous: Optional[dict] = None) -> list:
     """
     The figures of the card «Participación»: the turnout, the voters, the abstention, the census, the blank and
@@ -1785,8 +1892,10 @@ def eleccion_context(state: dict, date: str, active: str = '/elecciones') -> dic
         (``participation_kpis``) and ``participation_compared`` (whether the election before has its
         participation), ``territory`` and ``territory_levels`` (``territory_table`` of the ``districts`` part and
         whether it can be grouped by community) and ``model_districts`` (``model_district_tables`` of the
-        ``model-districts`` part at the horizons of ``horizon_tables``); with the ``districts`` part,
-        ``initial['territory']`` (``territory_data``).
+        ``model-districts`` part at the horizons of ``horizon_tables``), ``event_bar`` (``election_bar``, with the
+        ``ELECTION_SECTIONS`` the page renders) and ``show_event_bar`` (``True``: ``base.html`` draws the bar),
+        ``summary_kpis`` (``summary_kpis``) and ``cards`` (``election_cards``), the top of the page as Promedios; with
+        the ``districts`` part, ``initial['territory']`` (``territory_data``).
 
     Raises
     ------
@@ -1920,6 +2029,15 @@ def eleccion_context(state: dict, date: str, active: str = '/elecciones') -> dic
     # the provincial tables at the horizons of «Lo que dijo el modelo», in its order
     context['model_districts'] = model_district_tables(
         model_districts, [table['horizon'] for table in context['horizon_tables']] if context['horizon_tables'] else None)
+    # the top of the page, as Promedios (Luis, 2026-12-02): the event bar with the index of the sections rendered,
+    # the grey boxes of the participation and of the polls, and a card per party with its trend in the polls
+    sections = (['resultados'] + (['circunscripciones'] if context['territory'] else []) + (['promedio'] if has_model else [])
+                + (['modelo'] if context['horizon_tables'] or context['model_districts'] else [])
+                + ['encuestadoras', 'tabla'])
+    context['event_bar'] = election_bar(scope, date, n_seats, sections, context['scopes'])
+    context['show_event_bar'] = True
+    context['summary_kpis'] = summary_kpis(context['event'], blocks)
+    context['cards'] = election_cards(results_rows)
     context['initial'] = {
         'state': full,
         'meta': meta,

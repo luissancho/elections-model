@@ -49,7 +49,8 @@
   {# The <h1> of the page: its title, for screen readers and crawlers only. A page with a visible <h1> empties
      the block. It goes before the event bar, so that reading on from it goes through the bar and the content. #}
   {% block heading %}<h1 class="sr-only">{{ self.title() }}</h1>{% endblock +%}
-  {% if is_event %}
+  {#- the event page and the detail of a past election (`show_event_bar`) have the event bar -#}
+  {% if is_event or (show_event_bar is defined and show_event_bar) %}
   {% include '_event_bar.html' +%}
   {% endif %}
   <main id="main">

@@ -12,7 +12,7 @@
                     "FA+UP": ["FA", "UP"]
                 },
                 "main": [
-                    "PP", "PSOE", "VOX", "FA", "UP"
+                    "PP", "PSOE", "VOX", "FA"
                 ],
                 "blocks": {
                     "Derecha": ["PP", "VOX", "SALF"],

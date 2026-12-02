@@ -12,24 +12,56 @@
 {% set no_polls = 'Ninguna encuestadora publicó entre 6 y 42 días antes de votar.' if has_polls else 'Sin sondeos en esta elección.' %}
     <div id="content" class="stack">
       <p class="back"><a href="/elecciones{{ scope_query }}">← Todas las elecciones</a></p>
-      {{ m.card_start('event', event.event_date|date ~ (' · ' ~ event.name if event.name else ''), 'Los sondeos de esta elección frente al resultado oficial: cuántos hubo, cuántas encuestadoras y cuánto se equivocaron de media.') }}
-        <p class="muted">Sondeos: {{ event.n_polls|int }} · Encuestadoras: {{ event.n_pollsters|int }} · Error medio: {{ event.summary.error_avg|num(1) }} · Error de bloques: {{ event.summary.error_blocks_abs|num(1) }} · Sesgo bloques: {{ event.summary.error_blocks|num(1) }}</p>
-        {% if not analysed %}
-        <p class="notice">Esta elección tuvo menos de 10 sondeos útiles, así que no la usamos para el rating de las encuestadoras ni para el backtest.</p>
-        {% endif %}
-        {% call m.how() %}
-        <p>
-          La línea resume los sondeos de esta elección: cuántos hubo, cuántas encuestadoras los publicaron y sus errores
-          medios frente al resultado oficial.
-        </p>
-        <p>
-          El error medio y el error de bloques van sin signo; el sesgo bloques dice hacia dónde se inclinaron:
-          positivo, más margen a {{ blocks[0] if blocks else 'el primer bloque' }} del que hubo. Las medidas se
-          definen en la tarjeta de las encuestadoras.
-        </p>
-        <p>Es la media de todos los sondeos: una encuestadora concreta pudo acertar o fallar mucho más.</p>
-        {% endcall %}
-      {{ m.card_end() }}
+      {#- the top of the page, as Promedios (Luis, 2026-12-02): the grey boxes of the participation and a card per
+          party with its official result, its change against the election before and the trend of its poll average
+          over the last year before the vote (drawn by the browser). The boxes of the polls open the section of the
+          average, right above it (Luis, 2026-12-02), or that of the pollsters without an average -#}
+      {% set polls_boxes %}
+      {{ m.kpis(summary_kpis, id='kpis-polls') }}
+      {% if not analysed %}
+      <p class="notice">Esta elección tuvo menos de 10 sondeos útiles, así que no la usamos para el rating de las encuestadoras ni para el backtest.</p>
+      {% endif %}
+      {% call m.how() %}
+      <p>
+        Los sondeos de esta elección: cuántos hubo, cuántas encuestadoras los publicaron y sus errores medios frente al
+        resultado oficial. El error medio y el error de bloques van sin signo; el sesgo bloques dice hacia dónde se
+        inclinaron: positivo, más margen a {{ blocks[0] if blocks else 'el primer bloque' }} del que hubo. Las medidas
+        se definen en la tabla del último sondeo de cada encuestadora. Es la media de todos los sondeos: una
+        encuestadora concreta pudo acertar o fallar mucho más.
+      </p>
+      {% endcall %}
+      {% endset %}
+      {% if participation %}
+      {{ m.kpis(participation, id='kpis') }}
+      {% endif %}
+      {% if cards %}
+      <div class="pcarousel">
+        <button type="button" class="pc-arrow prev" aria-label="Partidos anteriores" aria-controls="pcards" hidden>&lsaquo;</button>
+      <div class="pcards" id="pcards">
+        {% for card in cards %}
+        <article class="pc" style="--c: {{ card.color }}" data-name="{{ card.name }}"><span class="rk">{{ card.rank }}.º</span><div class="nm">{{ card.name }}</div><div class="fl" title="{{ card.fullname }}">{{ card.fullname }}</div><div class="fig"{% if previous %} title="Flechas: frente al resultado {% if card.prev_from %}de {{ card.prev_from|join(' + ') }} el {% else %}del {% endif %}{{ previous.date|date }}"{% endif %}><div class="big"><b>{{ card.seats|int }}</b>{% if previous %}{{ m.badge(card.delta_seats) }}{% endif %}</div><div class="big"><span>{{ card.pct|pct }}</span>{% if previous %}{{ m.badge(card.delta_pct, 1) }}{% endif %}</div><div class="lb">escaños</div><div class="lb">voto</div></div>{% if has_series %}<span class="sl">Último año</span><svg class="spark" viewBox="0 0 180 28" preserveAspectRatio="none" aria-hidden="true"></svg>{% endif %}</article>
+        {% endfor %}
+      </div>
+        <button type="button" class="pc-arrow next" aria-label="Partidos siguientes" aria-controls="pcards" hidden>&rsaquo;</button>
+      </div>
+      {% endif %}
+      {% call m.how() %}
+      <p>
+        Arriba, la participación{% if participation_compared %}, con su cambio frente a la elección anterior del mismo
+        ámbito, la del <a href="{{ previous.href }}">{{ previous.date|date }}</a>{% endif %}. Es la parte del censo que
+        votó; la abstención, la que no. Los votos válidos son los de las candidaturas más los blancos; los nulos no
+        cuentan para el reparto. El voto en blanco se da sobre los votos válidos y el nulo, sobre los votantes, como en
+        el escrutinio oficial.
+      </p>
+      {% if cards %}
+      <p>
+        Cada tarjeta es un partido, con sus escaños y su voto en el resultado oficial{% if previous %} y, en las
+        flechas, su cambio frente a la elección del {{ previous.date|date }}{% endif %}{% if has_series %}; la línea es su
+        promedio de sondeos en el último año antes de votar{% endif %}.
+      </p>
+      {% endif %}
+      {% endcall %}
+      <section class="event-section" id="resultados">
       <div class="hemi-grid">
         {{ m.card_start('hemicycle-card', 'Hemiciclo', 'El reparto oficial de los escaños, dibujado como la cámara.', None, 'hemi-card') }}
           {% if results_rows and n_seats %}
@@ -164,22 +196,9 @@
         {{ m.card_end() }}
         {% endif %}
       </div>
-      {% if participation %}
-      {{ m.card_start('participation', 'Participación', 'Cuántos electores votaron y cómo: la participación, la abstención, el censo y los votos en blanco y nulos' ~ (', con el cambio frente a la elección del ' ~ previous.date|date ~ '.' if participation_compared else '.')) }}
-        {{ m.kpis(participation) }}
-        {% call m.how() %}
-        <p>
-          La participación es la parte del censo que votó; la abstención, la que no. Los votos válidos son los de las
-          candidaturas más los blancos; los nulos no cuentan para el reparto. El voto en blanco se da sobre los votos
-          válidos y el nulo, sobre los votantes, como en el escrutinio oficial.
-        </p>
-        {% if participation_compared %}
-        <p>Los cambios comparan con la elección anterior del mismo ámbito, la del <a href="{{ previous.href }}">{{ previous.date|date }}</a>.</p>
-        {% endif %}
-        {% endcall %}
-      {{ m.card_end() }}
-      {% endif %}
+      </section>
       {% if territory %}
+      <section class="event-section" id="circunscripciones">
       {{ m.card_start('territory', 'Resultado por territorio', 'Los escaños, el voto y la participación de cada circunscripción en el resultado oficial.') }}
         <div class="series-controls" id="territory-controls" hidden>
           {% if territory_levels %}
@@ -243,8 +262,11 @@
         <p>Los encabezados ordenan la tabla.</p>
         {% endcall %}
       {{ m.card_end() }}
+      </section>
       {% endif %}
       {% if has_model %}
+      <section class="event-section" id="promedio">
+      {{ polls_boxes }}
       {{ m.card_start('series', 'Promedio de sondeos', 'La intención de voto de cada partido a lo largo del ciclo según el promedio ponderado del modelo, congelado a ' ~ series_horizon|int ~ ' días de la elección, y el resultado oficial al final.',
                       tools=m.download_button('series-download', (event.name ~ ' · ' if event.name else '') ~ event.event_date|date,
                                               'Promedio de sondeos a ' ~ series_horizon|int ~ ' días y resultado oficial', site_host ~ ' · ' ~ author_handle,
@@ -310,7 +332,10 @@
         </p>
         {% endcall %}
       {{ m.card_end() }}
+      </section>
       {% endif %}
+      {% if horizon_tables or model_districts %}
+      <section class="event-section" id="modelo">
       {% if horizon_tables %}
       {{ m.card_start('model', 'Lo que dijo el modelo', 'El voto y los escaños que el modelo habría publicado a cada distancia de la elección, frente al resultado' ~ ('; de entrada, a ' ~ horizon_tables[0].horizon|int ~ ' días, el último día con sondeos.' if horizon_tables else '.')) }}
         <fieldset id="model-horizon" class="seg" hidden>
@@ -334,7 +359,6 @@
                   <th scope="col">Escaños reales</th>
                   <th scope="col">Escaños modelo</th>
                   <th scope="col" class="l">Rango modelo 95%</th>
-                  <th scope="col">P(escaño)</th>
                   <th scope="col">P(primero)</th>
                   <th scope="col">P(mayoría)</th>
                 </tr>
@@ -352,14 +376,13 @@
                   <td>{{ row.official_seats|int }}</td>
                   <td><strong>{{ row.model_seats|int }}</strong></td>
                   <td class="l">{% if r %}<span class="rng"><i style="left: {{ r.left }}%; width: {{ r.width }}%; background: {{ color }}"></i><b style="left: calc({{ r.mark }}% - 1px); background: {{ color }}"></b>{% if r.line is not none %}<u style="left: {{ r.line }}%"></u>{% endif %}</span> <span class="mut">{{ row.seats_lo|range(row.seats_hi, 0) }}</span>{% else %}–{% endif %}</td>
-                  {% for key in ('p_seats', 'p_first', 'p_majority') %}
+                  {% for key in ('p_first', 'p_majority') %}
                   {% if row[key] is none %}<td class="na">—</td>{% else %}<td>{{ row[key]|prob }}</td>{% endif %}
                   {% endfor %}
                   {% else %}
                   <td class="na">—</td>
                   <td class="na">—</td>
                   <td class="na l">—</td>
-                  <td class="na">—</td>
                   <td class="na">—</td>
                   <td class="na">—</td>
                   {% endif %}
@@ -422,8 +445,8 @@
           escaños y la línea discontinua, la mayoría absoluta; un resultado fuera de la banda es un fallo mayor del
           que el modelo esperaba. Debajo, lo mismo por bloque, con el voto sumado de sus partidos (su rango es el de
           la suma, simulación a simulación, no la suma de los rangos), y la probabilidad de mayoría absoluta que le
-          daba el modelo. En los partidos, como en Promedios, P(escaño) es la probabilidad de sacar al menos uno;
-          P(primero), la de ser el partido con más escaños, y P(mayoría), la de llegar a la mayoría absoluta.
+          daba el modelo. En los partidos, como en Promedios, P(primero) es la probabilidad de ser el partido con más
+          escaños y P(mayoría), la de llegar a la mayoría absoluta.
         </p>
         <p>
           Encima de las tablas, el modelo medido como una encuestadora: su error medio (la distancia media, en puntos,
@@ -518,6 +541,10 @@
         {% endcall %}
       {{ m.card_end() }}
       {% endif %}
+      </section>
+      {% endif %}
+      <section class="event-section" id="encuestadoras">
+      {% if not has_model %}{{ polls_boxes }}{% endif %}
       <div class="split">
       {{ m.card_start('last-avg', 'Error medio del último sondeo', 'Cuánto se equivocó de media con cada partido, en puntos, el último sondeo de cada encuestadora entre 6 y 42 días antes de votar.') }}
         {% if last_rows %}
@@ -659,6 +686,11 @@
           bloque llevan signo: positivo, el sondeo daba al bloque más voto que el resultado, con el fondo en rojo si se
           quedó corto y verde si se pasó, más intenso cuanto mayor, hasta 8 puntos.
         </p>
+        <p>
+          Cada columna de bloque suma los errores de los partidos del bloque que el sondeo publica: un partido menor
+          al que no da cifra queda fuera, en el sondeo y en el resultado, y uno principal que no da cuenta como cero.
+          {%- if blocks|length >= 2 %} Por eso la columna de {{ blocks[0] }} menos la de {{ blocks[1] }} es el sesgo bloques.{% endif %}
+        </p>
         <p>Las encuestadoras van de menor a mayor error de bloques, como las barras y la diana.</p>
         <p>
           La fila «Modelo (promedio)» es el promedio del modelo en su horizonte más corto, medido igual que un sondeo,
@@ -695,6 +727,8 @@
         <p>Las dos medidas van sin signo: no dicen hacia qué lado se equivocó cada sondeo.</p>
         {% endcall %}
       {{ m.card_end() }}
+      </section>
+      <section class="event-section" id="tabla">
       {{ m.card_start('polls', 'Todas las encuestas', ('Lo que publicó cada sondeo del ciclo: la estimación de voto (%) y, en las encuestadoras que los dan, los escaños. Sombreado, el partido que va primero. Pulsa una cabecera para ordenar.' if has_seats else 'Estimación de voto (%) de cada sondeo del ciclo, tal como se publicó. Sombreado, el partido más votado. Pulsa una cabecera para ordenar.')) }}
         {% if has_cycle %}
         {% include '_polls_table.html' %}
@@ -726,6 +760,7 @@
         <p class="notice">Los sondeos de este ciclo no están publicados todavía; sus errores están en el CSV de sondeos de esta elección.</p>
         {% endif %}
       {{ m.card_end() }}
+      </section>
       {{ m.card_start('downloads', 'Descargas', 'Los datos de esta página en CSV.') }}
         <ul class="link-list">
           {% for link in csv_links %}

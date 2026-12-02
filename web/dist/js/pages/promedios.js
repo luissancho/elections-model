@@ -11,9 +11,9 @@ import {parseSeriesHash} from '../blocks.js';
 import {hemicycleOption, renderHemicycle} from '../charts/hemicycle.js';
 import {chartZoom, renderSeries, seriesImageOption, setWindow} from '../charts/series.js';
 import {fmtInt, fmtPct} from '../format.js';
-import {sparklineSvg} from '../sparkline.js';
 import {mapNames, markSegments, mountWhenReady, readInitial, showError, tryDraw, wireControls} from './common.js';
 import {markLegend} from './legend-dom.js';
+import {paintCards, scrollToSection, sectionIds, wireCardsCarousel, wireSectionIndex} from './event-top.js';
 import {wireEvolution} from './evolution-wire.js';
 import {wireHouseChanges} from './house-changes-wire.js';
 import {wirePollsTable} from './polls-wire.js';
@@ -21,7 +21,6 @@ import {wireSeatsPage} from './seats-wire.js';
 import {wireSeatOdds} from './seat-odds-wire.js';
 import {WINDOWS, chosenNames, fillLegend, seriesViews, viewCaption, wireAverage} from './series-wire.js';
 import {fileSlug, tableImage, wireDownload} from '../share.js';
-import {dropParam, sectionTarget, withSection} from '../url-state.js';
 
 /** Size of the hemicycle image: landscape, the hemicycle at the left and its results table at the right. */
 const HEMICYCLE_IMAGE = {width: 1200, chartHeight: 360};
@@ -271,104 +270,12 @@ function wireSeries(initial, catalog) {
   }
 }
 
-/** Days of the average the sparkline of a party card covers, and the sampling step. */
-const SPARK_DAYS = 365;
-const SPARK_STEP = 7;
-
-/**
- * Draw the sparkline of every party card (`article.pc[data-name]`): the mean of the last year of the average,
- * one point a week.
- *
- * @param {object} initial the page's initial data (`series.mean`)
- */
-function paintCards(initial) {
-  const mean = (initial.series && initial.series.mean) || {};
-  for (const card of document.querySelectorAll('article.pc[data-name]')) {
-    const svg = card.querySelector('svg.spark');
-    const values = mean[card.dataset.name];
-    if (!svg || !values) {
-      continue;
-    }
-    const recent = values.slice(-SPARK_DAYS);
-    const sampled = recent.filter((_, i) => i % SPARK_STEP === 0 || i === recent.length - 1);
-    sparklineSvg(svg, sampled);
-  }
-}
-
-/**
- * Wire the arrows of the party carousel (`#pcards`): shown when the strip overflows, each scrolls one view, the one
- * at an end disabled. Touch and trackpads scroll the strip on their own.
- */
-function wireCardsCarousel() {
-  const strip = document.getElementById('pcards');
-  const prev = document.querySelector('.pcarousel .pc-arrow.prev');
-  const next = document.querySelector('.pcarousel .pc-arrow.next');
-  if (!strip || !prev || !next) {
-    return;
-  }
-  const update = () => {
-    const overflow = strip.scrollWidth > strip.clientWidth + 1;
-    prev.hidden = !overflow;
-    next.hidden = !overflow;
-    prev.disabled = strip.scrollLeft <= 0;
-    next.disabled = strip.scrollLeft + strip.clientWidth >= strip.scrollWidth - 1;
-  };
-  prev.addEventListener('click', () => strip.scrollBy({left: -strip.clientWidth, behavior: 'smooth'}));
-  next.addEventListener('click', () => strip.scrollBy({left: strip.clientWidth, behavior: 'smooth'}));
-  strip.addEventListener('scroll', update, {passive: true});
-  new ResizeObserver(update).observe(strip);
-  update();
-}
-
-/** Ids of the sections of the page (`EVENT_SECTIONS` that it renders). */
-const sectionIds = () => [...document.querySelectorAll('section.event-section[id]')].map((section) => section.id);
-
 /**
  * Ids the URL can ask the page to land on: its sections and, when the page has it, the card «Escaños que bailan»,
- * where the addresses of the page it replaced arrive (`#seat-odds`).
+ * where the addresses of the page it replaced arrive (`#seat-odds`; the territory table above it has just been
+ * redrawn: Chrome holds the anchor through that by itself, and `scrollToSection` covers a browser that does not).
  */
 const landingIds = () => sectionIds().concat(document.getElementById('seat-odds') ? ['seat-odds'] : []);
-
-/**
- * Scroll to the section the URL asks for (`seccion` of the query, which the old seats URLs bring, or a loose token
- * of the fragment such as `#resultados&coalition=PP,VOX`, which the browser does not scroll to by itself), or to the
- * card «Escaños que bailan» when the fragment asks for it (`landingIds`: the territory table above it has just been
- * redrawn; Chrome holds the anchor through that by itself, and this covers a browser that does not), and drop
- * `seccion` from the query, keeping the fragment.
- */
-function scrollToSection() {
-  const {pathname, search, hash} = window.location;
-  const target = sectionTarget(search, hash, landingIds());
-  if (target) {
-    document.getElementById(target).scrollIntoView();
-  }
-  if (new URLSearchParams(search).has('seccion')) {
-    window.history.replaceState(null, '', pathname + dropParam(search, 'seccion') + hash);
-  }
-}
-
-/**
- * Catch the links of the index of the sections (`.event-index`): scroll to the section and write its anchor in the
- * fragment without losing the state of the controls (`withSection`). Without JavaScript they are plain anchors.
- */
-function wireSectionIndex() {
-  const ids = sectionIds();
-  for (const link of document.querySelectorAll('.event-index a[href^="#"]')) {
-    const id = link.getAttribute('href').slice(1);
-    if (!ids.includes(id)) {
-      continue;
-    }
-    link.addEventListener('click', (event) => {
-      if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
-        return;
-      }
-      event.preventDefault();
-      document.getElementById(id).scrollIntoView({behavior: 'smooth'});
-      const {pathname, search, hash} = window.location;
-      window.history.replaceState(null, '', pathname + search + withSection(hash, id));
-    });
-  }
-}
 
 /** Draw the page from the embedded data. */
 function paint() {
@@ -400,7 +307,7 @@ function paint() {
   // the card of the seats that dance before the scroll: under 720 px it reveals its dropdown of districts, which would
   // push the sections below it down once the page had landed on one of them
   tryDraw(wireSeatOdds, 'the seats that dance');
-  tryDraw(scrollToSection, 'the section of the URL');
+  tryDraw(() => scrollToSection(landingIds()), 'the section of the URL');
 }
 
 wireControls();

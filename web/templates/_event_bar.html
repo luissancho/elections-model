@@ -6,9 +6,12 @@
     <a href="{{ section.href }}">{{ section.label }}</a>
     {% endfor %}
   </nav>
+  {#- the line of the run: on the event page only (a past election has no run, `run_at` is None) -#}
+  {% if event_bar.run_at %}
   <div class="run">
     <span class="pill brand">{{ title_suffix }}</span>
     {% if state.pinned %}<span class="pill event-run">Run del {{ meta.run_at|date }}</span>{% endif %}
     <small>Actualizado: {{ event_bar.run_at|date }}{% if event_bar.n_polls is not none %} · {{ event_bar.n_polls|int }} sondeos{% endif %}</small>
   </div>
+  {% endif %}
 </div>

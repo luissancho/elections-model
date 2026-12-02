@@ -29,6 +29,7 @@ import {wirePollsTable} from './polls-wire.js';
 import {canGroup, sortTerritory, territoryRows} from '../territory.js';
 import {renderBody, renderHead} from './territory-dom.js';
 import {TURNOUT_COLUMNS, turnoutRows, turnoutValues} from '../turnout.js';
+import {paintCards, scrollToSection, sectionIds, wireCardsCarousel, wireSectionIndex} from './event-top.js';
 import {WINDOWS, seriesViews, wireAverage} from './series-wire.js';
 
 // Height of the error bars: one row per house plus the axes (and the legend, in the split by block).
@@ -749,6 +750,11 @@ function paint() {
     wireHistory(initial);
   }
 
+  // the top of the page, as Promedios: the sparkline of each party card, the arrows of the carousel and the index of
+  // the sections in the event bar
+  tryDraw(() => paintCards(initial), 'the party cards');
+  tryDraw(wireCardsCarousel, 'the party carousel');
+  tryDraw(wireSectionIndex, 'the index of the sections');
   wireHemicycle(initial, catalog);
   tryDraw(() => wireAverageCard(initial, catalog), 'the poll average');
   wireModelHorizons();
@@ -781,6 +787,8 @@ function paint() {
     } : null;
     tryDraw(() => wirePollsTable(initial.polls.polls, catalog, {fixed}), 'the polls table');
   }
+  // last, once the charts above have their height: the section the URL asks for
+  tryDraw(() => scrollToSection(sectionIds()), 'the section of the URL');
 }
 
 wireControls();
