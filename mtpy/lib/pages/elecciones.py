@@ -1372,13 +1372,17 @@ def election_bar(scope: str, date: str, n_seats: Optional[int], sections: Sequen
 
 def summary_kpis(event: dict, blocks: Sequence[str]) -> list:
     """
-    The figures of the polls of an election, in the grey boxes on top of its page: how many polls and pollsters,
-    and their mean errors against the official result (``ERROR_DIGITS`` decimals, as the rest of the page).
+    The figures of the polls of an election, in the grey boxes on top of its page: how many polls and pollsters
+    in the whole cycle, and the mean errors against the official result of the polls of the final stretch (6 to 42
+    days before the vote, as the charts of the page), as published (``ERROR_DIGITS`` decimals, as the rest of the
+    page). «Error de bloques» is the mean of the block errors without sign (``error_blocks_abs``) and «Sesgo
+    bloques» that with sign (``error_blocks``), so polls that err to opposite sides cancel out only in the second.
 
     Parameters
     ----------
     event : dict
-        The meta of the election with its ``summary`` (``error_avg``, ``error_blocks``, ``error_blocks_abs``).
+        The meta of the election with its ``summary`` (``error_avg``, ``error_blocks``, ``error_blocks_abs``; a meta
+        published before ``error_blocks_abs`` leaves «Error de bloques» empty).
     blocks : sequence of str
         The blocks of the margin, the first one first (the sign of «Sesgo bloques»).
 
@@ -1958,8 +1962,6 @@ def eleccion_context(state: dict, date: str, active: str = '/elecciones') -> dic
     ]
 
     summary = dict(meta.get('summary') or {})
-    error = summary.get('error_blocks')
-    summary['error_blocks_abs'] = None if error is None else abs(error)
     cycle_polls = (cycle or {}).get('polls') or []
     table_parties = list((cycle or {}).get('parties') or [])
     colors = {name: catalog[name]['color'] for name in table_parties}

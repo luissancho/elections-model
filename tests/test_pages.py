@@ -3147,7 +3147,7 @@ def test_eleccion_detail_orders_houses_by_the_absolute_block_error_of_their_last
             rows = [dict(row, error_blocks=error) for row, error in zip(data['rows'], (-3.0, 1.0, 2.0))]
             data = {**data, 'rows': rows}
         if name == 'meta':
-            data = {**data, 'summary': {**data['summary'], 'error_blocks': -2.5}}
+            data = {**data, 'summary': {**data['summary'], 'error_blocks': -2.5, 'error_blocks_abs': 3.1}}
         return data
 
     monkeypatch.setattr(pages.elecciones, 'event_part', part)
@@ -3157,7 +3157,8 @@ def test_eleccion_detail_orders_houses_by_the_absolute_block_error_of_their_last
     table = re.search(r'<table id="last-table">(.*?)</table>', page, re.S).group(1)
     assert status == 200 and '-3,00' in table  # el sesgo bloques de la tabla va con signo (2026-10-17), con dos decimales
     # las cajas de los sondeos, encima del promedio y con dos decimales (Luis, 2026-12-02)
-    assert '<div class="l">Error de bloques</div><div class="v">2,50<small></small></div>' in page
+    # el error de bloques es el publicado (la media sin signo), no el valor absoluto del sesgo (Luis, 2026-12-02)
+    assert '<div class="l">Error de bloques</div><div class="v">3,10<small></small></div>' in page
     assert '<div class="l">Sesgo bloques</div><div class="v">-2,50<small></small></div>' in page
     shown = [re.sub(r'<.*?>', '', cell) for cell in re.findall(r'<tr>\s*<td>(.*?)</td>', table, re.S)]
     assert shown == [names[1], names[2], names[0]]
@@ -8793,12 +8794,14 @@ def test_election_bar_lists_only_the_sections_rendered():
 
 
 def test_summary_kpis_give_the_errors_with_two_decimals_and_the_lean_of_the_margin():
-    event = {'n_polls': 370, 'n_pollsters': 28, 'summary': {'error_avg': 1.284, 'error_blocks': -1.46, 'error_blocks_abs': 1.46}}
+    event = {'n_polls': 370, 'n_pollsters': 28, 'summary': {'error_avg': 1.284, 'error_blocks': -0.49, 'error_blocks_abs': 2.74}}
     rows = pages.elecciones.summary_kpis(event, ['Derecha', 'Izquierda'])
     assert [(row['label'], row['value']) for row in rows] == [
-        ('Sondeos', '370'), ('Encuestadoras', '28'), ('Error medio', '1,28'), ('Error de bloques', '1,46'),
-        ('Sesgo bloques', '-1,46')]
+        ('Sondeos', '370'), ('Encuestadoras', '28'), ('Error medio', '1,28'), ('Error de bloques', '2,74'),
+        ('Sesgo bloques', '-0,49')]
     assert rows[-1]['support'] == 'más margen a Izquierda del que hubo'
+    rows = pages.elecciones.summary_kpis(dict(event, summary={'error_blocks': -1.0}), [])
+    assert rows[2]['value'] == rows[3]['value'] == '–'  # un meta sin error_blocks_abs no lo saca del sesgo
     rows = pages.elecciones.summary_kpis(dict(event, summary={'error_blocks': None}), [])
     assert rows[2]['value'] == rows[4]['value'] == '–' and rows[4]['support'] is None
 

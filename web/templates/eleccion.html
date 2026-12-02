@@ -23,11 +23,19 @@
       {% endif %}
       {% call m.how() %}
       <p>
-        Los sondeos de esta elección: cuántos hubo, cuántas encuestadoras los publicaron y sus errores medios frente al
-        resultado oficial. El error medio y el error de bloques van sin signo; el sesgo bloques dice hacia dónde se
-        inclinaron: positivo, más margen a {{ blocks[0] if blocks else 'el primer bloque' }} del que hubo. Las medidas
-        se definen en la tabla del último sondeo de cada encuestadora. Es la media de todos los sondeos: una
-        encuestadora concreta pudo acertar o fallar mucho más.
+        Los sondeos de esta elección: cuántos hubo en todo el ciclo, cuántas encuestadoras los publicaron y sus errores
+        medios frente al resultado oficial. Los errores son la media de los{% if (event.summary or {}).n_final is number %}
+        {{ event.summary.n_final|int }}{% endif %} sondeos publicados entre 6 y 42 días antes de votar, como los
+        gráficos de las encuestadoras: un sondeo de meses antes no es un error. Pesan más los de más muestra, y menos
+        las entregas que se solapan de un tracking.
+      </p>
+      <p>
+        El error medio y el error de bloques van sin signo: cuánto se equivocaron. El sesgo bloques lleva signo y dice
+        hacia dónde: positivo, más margen a {{ blocks[0] if blocks else 'el primer bloque' }} del que hubo. Si unos
+        sondeos se pasan hacia un lado y otros hacia el otro, sus fallos se compensan en el sesgo pero no en el error,
+        así que el sesgo, sin su signo, nunca pasa del error de bloques. Las medidas se definen en la tabla del último
+        sondeo de cada encuestadora. Es la media de muchos sondeos: una encuestadora concreta pudo acertar o fallar
+        mucho más.
       </p>
       {% endcall %}
       {% endset %}

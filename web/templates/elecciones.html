@@ -220,7 +220,9 @@
         <p class="muted" id="events-count">{{ events|length }} elecciones</p>
         {% call m.how() %}
         <p>
-          Cada fila es una elección: cuántos sondeos y encuestadoras hubo y sus errores frente al resultado. El fondo del
+          Cada fila es una elección: cuántos sondeos y encuestadoras hubo en todo el ciclo y los errores frente al
+          resultado de los sondeos publicados entre 6 y 42 días antes de votar, una media en la que pesan más los de
+          más muestra. El fondo del
           error medio es más rojo cuanto mayor, de 0 a 8 puntos; la barra del sesgo bloques crece hacia el lado del bloque
           al que favorecieron los sondeos y en su color, hasta 8 puntos de margen. Las medidas se definen justo debajo.
         </p>
