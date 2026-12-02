@@ -2503,7 +2503,7 @@ def test_eleccion_detail_renders_results_last_polls_bullseye_and_model(events_si
     assert '<fieldset id="results-view" class="seg" hidden>' in page and 'name="rview"' in page
     blocks = re.search(r'<section class="card" id="results-blocks" hidden>(.*?)</section>', page, re.S).group(1)
     assert re.findall(r'<th scope="col">(.*?)</th>', blocks) == ['Bloque', '% Voto', 'Escaños']
-    assert re.findall(r'</span>(\w+)</td>\s*<td>(.*?)</td>\s*<td><strong>(\d+)</strong>', blocks) == [
+    assert re.findall(r'</span>(\w+)</span></td>\s*<td>(.*?)</td>\s*(?:<td>.*?</td>\s*)?<td><strong>(\d+)</strong>', blocks) == [
         ('Derecha', '45,5%', '200'), ('Izquierda', '31,4%', '150'), ('Otros', '23,1%', '0')]  # escaños y voto, como Promedios
     data = initial(body)
     assert set(data) == {'state', 'meta', 'results', 'last', 'blocks', 'split', 'block_colors', 'poll_errors', 'catalog', 'polls',
@@ -2522,7 +2522,8 @@ def test_eleccion_detail_renders_results_last_polls_bullseye_and_model(events_si
                                       'Otros': pages.OTHERS_COLOR}
     # primera fila como en Promedios: hemiciclo y tabla de resultados (% Voto y Escaños, sin P(primero))
     results = re.search(r'<table id="results-table">(.*?)</table>', page, re.S).group(1)
-    assert re.findall(r'<th scope="col">(.*?)</th>', results) == ['Partido', '% Voto', '<span class="sr-only">Barra del voto</span>', 'Escaños']
+    # sin la barra del voto; las dos columnas «vs 2019» llevan `title` (Luis, 2026-12-02)
+    assert re.findall(r'<th scope="col">(.*?)</th>', results) == ['Partido', '% Voto', 'Escaños']
     assert '<td>33,1%</td>' in results and '<td><strong>160</strong></td>' in results and 'P(primero)' not in page
     assert 'id="hemicycle"' in page and 'de los 350 de la cámara' in page
     assert 'id="error-chart"' in page and 'id="split-chart"' in page and 'class="chart big" id="bullseye-chart"' in page
@@ -2620,7 +2621,9 @@ def test_eleccion_detail_draws_the_average_with_the_result_and_what_the_model_sa
     assert '<fieldset id="model-horizon" class="seg" hidden>' in page and '<input type="radio" name="horizon" value="6" checked>' in page
     assert 'data-horizon="6">' in page and 'data-horizon="30" hidden>' in page
     table = re.search(r'<table id="model-table-6">(.*?)</table>', page, re.S).group(1)
-    assert re.findall(r'<th scope="col"[^>]*>(.*?)</th>', table) == ['Partido', 'Promedio (%)', 'Resultado (%)', 'Error', 'Escaños modelo', 'Escaños reales', 'Rango 95%']
+    assert re.findall(r'<th scope="col"[^>]*>(.*?)</th>', table) == [
+        'Partido', 'Resultado (%)', 'Promedio (%)', 'Error', 'Escaños reales', 'Escaños modelo', 'Rango modelo 95%',
+        'P(mayoría)']  # Luis, 2026-12-02
     assert table.index('<td>PP</td>') < table.index('<td>32,4</td>') < table.index('<td><strong>140</strong></td>')
     # la horquilla del 95 % como en Promedios: banda sobre los 350, marca en los escaños del modelo, línea en la mayoría
     pp = table[table.index('<td>PP</td>'):table.index('</tr>', table.index('<td>PP</td>'))]
@@ -3072,8 +3075,8 @@ def test_eleccion_detail_scores_the_model_like_the_pollsters(events_site):
     model = page[page.index('id="model"'):page.index('id="last-errors"')]
     assert re.search(r'<p class="muted model-score">Error medio: [0-9,]+ · Sesgo bloques: -?[0-9,]+</p>', model)
     blocks = re.search(r'<table id="model-blocks-6">(.*?)</table>', model, re.S).group(1)
-    assert re.findall(r'<th scope="col"[^>]*>([^<]*)</th>', blocks) == ['Bloque', 'Promedio (%)', 'Resultado (%)', 'Error',
-                                                                  'Escaños modelo', 'Escaños reales', 'Rango 95%', 'Prob. de mayoría']
+    assert re.findall(r'<th scope="col"[^>]*>([^<]*)</th>', blocks) == ['Bloque', 'Resultado (%)', 'Promedio (%)', 'Error',
+                                                                  'Escaños reales', 'Escaños modelo', 'Rango modelo 95%', 'P(mayoría)']
     table = re.search(r'<table id="last-table">(.*?)</table>', page, re.S).group(1)
     row = re.search(r'<tr class="model-row">(.*?)</tr>', table, re.S).group(1)
     assert '<a href="/metodo/promedio">Modelo (promedio)</a>' in row and '<td>6</td>' in row and '<td class="na">—</td>' in row
@@ -3104,7 +3107,7 @@ def test_eleccion_detail_replaces_the_seats_of_an_invalid_horizon_by_a_notice(ev
     assert 'id="model-blocks-6"' in page and 'id="model-blocks-30"' in page
     thirty = page[page.index('<table id="model-table-30">'):page.index('</table>', page.index('<table id="model-blocks-30">'))]
     # 3 partidos, 2 bloques; la celda del rango de cada fila lleva además la clase `l` de su columna
-    assert 'class="rng"' not in thirty and thirty.count('<td class="na">—</td>') == 3 * 2 + 2 * 3
+    assert 'class="rng"' not in thirty and thirty.count('<td class="na">—</td>') == 3 * 3 + 2 * 3
     assert thirty.count('<td class="na l">—</td>') == 3 + 2
 
 
@@ -4959,7 +4962,7 @@ def test_election_detail_and_home_have_no_lead_strip(events_site):
     home = html(call(events_site, '/')[2])
     assert 'lead-strip' not in home and 'Líder:' not in home and 'id="hemicycle-mini"' in home
     table = re.search(r'<table id="results-table">(.*?)</table>', page, re.S).group(1)
-    assert '<span class="bar"><i style="width: 100.0%;' in table
+    assert 'class="bar"' not in table  # sin la barra del voto (Luis, 2026-12-02)
 
 
 def test_method_nav_is_a_segmented_control(api):
@@ -8564,10 +8567,11 @@ def test_eleccion_detail_compares_the_results_with_the_election_before(events_si
     _, _, body = call(events_site, '/elecciones/es/generales/2023-07')
     page = html(body)
     table = re.search(r'<table id="results-table">(.*?)</table>', page, re.S).group(1)
-    assert '± Voto' in table and '± Esc.' in table and 'frente al 10 nov 2019' in table
-    assert 'href="/elecciones/es/generales/2019-11"' in page
+    heads = [re.sub(r'<.*?>', '', th) for th in re.findall(r'<th scope="col"[^>]*>(.*?)</th>', table)]
+    assert heads == ['Partido', '% Voto', 'vs 2019', 'Escaños', 'vs 2019'] and 'frente al 10 nov 2019' in table
+    assert 'href="/elecciones/es/generales/2019-11"' in page and 'class="bar"' not in table
     _, _, body = call(events_site, '/elecciones/es/generales/2019-11')
-    assert '± Voto' not in html(body)
+    assert 'vs 2015' not in html(body)  # the first election of the scope has nothing to compare with
 
 
 def test_eleccion_detail_has_the_participation_card(events_site):
@@ -8655,3 +8659,75 @@ def test_model_district_tables_count_the_misplaced_seats():
     assert table['rows'][1]['cells'][2] == {'model': 0, 'official': 0, 'miss': False}  # EHB not in Albacete
     assert pages.elecciones.model_district_tables(part, [30]) == []
     assert pages.elecciones.model_district_tables(None) == []
+
+
+def test_inherit_previous_follows_the_source_map_of_the_election():
+    """FA compara con SUMAR (agg de FA en el `smap` del 29-N) y PP con PP + UPN; un partido que se presenta en la
+    elección no se suma a otro (Cs en 2023, absorbido por PP en el `smap`); la fila del resto no hereda."""
+    previous = {'date': '2023-07-23', 'pct': {'PP': 33.05, 'SUMAR': 12.31, 'UPN': 0.15, 'Cs': 1.0, '-': 2.0},
+                'seats': {'PP': 137, 'SUMAR': 31, 'UPN': 1, 'Cs': 0, '-': 0}, 'participation': None}
+    params = {'smap': {'FA': [{'type': 'agg', 'names': ['SUMAR', 'FV']}], 'PP': {'type': 'agg', 'names': ['UPN', 'Cs']},
+                       'AA': {'type': 'sub', 'names': ['FA'], 'regions': ['4']}},
+              'parties': {'event': ['PP', 'PSOE', 'FA', 'AA']}}
+    out = pages.elecciones.inherit_previous(previous, params, ['PP', 'FA', 'Cs', '-'])
+    assert out['inherited'] == {'FA': ['SUMAR'], 'PP': ['PP', 'UPN']}
+    assert (out['pct']['FA'], out['seats']['FA']) == (12.31, 31) and (out['pct']['PP'], out['seats']['PP']) == (33.2, 138)
+    assert out['pct']['Cs'] == 1.0 and out['pct']['-'] == 2.0 and out['date'] == '2023-07-23'
+    rows = pages.elecciones.with_changes([{'party': 'FA', 'pct': 6.7, 'seats': 13}, {'party': '-', 'pct': 1.0, 'seats': 0},
+                                          {'party': 'SALF', 'pct': 1.6, 'seats': 0}], out)
+    assert rows[0]['seats_change'] == -18 and round(rows[0]['pct_change'], 2) == -5.61 and rows[0]['prev_from'] == ['SUMAR']
+    assert [rows[1]['pct_change'], rows[2]['pct_change'], rows[2]['prev_from']] == [None, None, None]
+    assert pages.elecciones.inherit_previous(None, params) is None
+
+
+def test_previous_label_names_the_month_when_both_elections_share_the_year():
+    assert pages.elecciones.previous_label({'date': '2023-07-23'}, '2026-11-29') == 'vs 2023'
+    assert pages.elecciones.previous_label({'date': '2019-04-28'}, '2019-11-10') == 'vs abr 2019'
+    assert pages.elecciones.previous_label(None, '2019-11-10') is None
+
+
+def test_eleccion_detail_names_the_rest_otros_without_a_change(events_site, fresh_app):
+    """La fila del resto de candidaturas se llama «Otros» y lleva guion en las dos columnas de cambio, como un
+    partido nuevo."""
+    from tests.test_pages_event_images import write_results
+    write_results(fresh_app.fs, '2023-07-23', [{'party': 'PP', 'pct': 33.1, 'seats': 137},
+                                               {'party': 'XX', 'pct': 2.0, 'seats': 0},
+                                               {'party': '-', 'pct': 1.0, 'seats': 0}])
+    page = html(call(events_site, '/elecciones/es/generales/2023-07')[2])
+    table = re.search(r'<table id="results-table">(.*?)</table>', page, re.S).group(1)
+    rows = re.findall(r'<tr(?: hidden)?>(.*?)</tr>', table, re.S)[1:]
+    cells = [re.findall(r'<td[^>]*>(.*?)</td>', row, re.S) for row in rows]
+    other = [row for row in cells if 'Otros' in row[0]][0]
+    assert 'Resto de candidaturas' in table and '>-<' not in table
+    assert other[2] == other[4] == '<span class="dlt flat">–</span>'
+    new = [row for row in cells if 'XX' in row[0]][0]
+    assert new[2] == new[4] == '<span class="dlt flat">–</span>' and 'nuevo' not in table
+
+
+def test_eleccion_detail_blocks_table_has_the_changes_and_the_parties_of_each_block(events_site):
+    """«Resultados por bloque» lleva las columnas de «Resultados por partido» (cambio frente a la anterior, con sus
+    partidos reagrupados en los bloques de esta) y, en la cabecera, los partidos de cada bloque, como Promedios."""
+    page = html(call(events_site, '/elecciones/es/generales/2023-07')[2])
+    table = re.search(r'<table id="blocks-result-table">(.*?)</table>', page, re.S).group(1)
+    heads = [re.sub(r'<.*?>', '', th) for th in re.findall(r'<th scope="col"[^>]*>(.*?)</th>', table)]
+    assert heads == ['Bloque', '% Voto', 'vs 2019', 'Escaños', 'vs 2019']
+    caption = re.search(r'<caption class="bm-caption">(.*?)</caption>', table, re.S).group(1)
+    # the parties of the fixture that stood, in the order of the results table; Otros is not named
+    assert [re.sub(r'<.*?>', '', span) for span in re.findall(r'<span>(.*?)</span>', caption)] == [
+        'Izquierda: PSOE', 'Derecha: PP + VOX + Cs']
+    assert table.count('class="dlt') == 6
+
+
+def test_with_block_changes_and_block_composition():
+    rows = [{'name': 'Derecha', 'pct': 50.8, 'seats': 186}, {'name': 'Izquierda', 'pct': 37.1, 'seats': 129},
+            {'name': 'Otros', 'pct': 12.1, 'seats': 35}]
+    previous = {'blocks': {'Derecha': {'pct': 45.1, 'seats': 171}, 'Izquierda': {'pct': 44.0, 'seats': 152},
+                           'Otros': {'pct': None, 'seats': None}}}
+    out = pages.elecciones.with_block_changes(rows, previous)
+    assert [(r['pct_change'], r['seats_change']) for r in out] == [(5.7, 15), (-6.9, -23), (None, None)]
+    assert [r['pct_change'] for r in pages.elecciones.with_block_changes(rows, None)] == [None] * 3
+    results = [{'party': 'PP', 'pct': 33.0}, {'party': 'PSOE', 'pct': 28.9}, {'party': 'FA', 'pct': 6.7},
+               {'party': 'UP', 'pct': 0.3}, {'party': 'SUMAR', 'pct': None}, {'party': 'ERC', 'pct': 3.0}]
+    blocks_of = {'PP': 'Derecha', 'PSOE': 'Izquierda', 'FA': 'Izquierda', 'UP': 'Izquierda', 'SUMAR': 'Izquierda',
+                 'ERC': 'Otros'}
+    assert pages.elecciones.block_composition(results, blocks_of) == {'Izquierda': 'PSOE + FA + UP', 'Derecha': 'PP'}

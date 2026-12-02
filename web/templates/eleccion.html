@@ -64,24 +64,28 @@
                 <tr>
                   <th scope="col">Partido</th>
                   <th scope="col">% Voto</th>
-                  <th scope="col"><span class="sr-only">Barra del voto</span></th>
+                  {% if has_changes %}
+                  <th scope="col" title="Cambio del voto, en puntos, frente al {{ previous.date|date }}">{{ previous.label }}</th>
+                  {% endif %}
                   <th scope="col">Escaños</th>
                   {% if has_changes %}
-                  <th scope="col" title="Cambio del voto, en puntos, frente al {{ previous.date|date }}">± Voto</th>
-                  <th scope="col" title="Cambio de escaños frente al {{ previous.date|date }}">± Esc.</th>
+                  <th scope="col" title="Cambio de escaños frente al {{ previous.date|date }}">{{ previous.label }}</th>
                   {% endif %}
                 </tr>
               </thead>
               <tbody>
                 {% for row in results_rows %}
+                {% set rest = row.party == '-' %}
+                {% set source = (' title="Frente a ' ~ row.prev_from|join(' + ') ~ ' el ' ~ previous.date|date ~ '"') if row.prev_from else '' %}
                 <tr{% if not row.shown %} hidden{% endif %}>
-                  <td title="{{ row.fullname }}"><span class="pn"><span class="dot" style="background-color: {{ row.color }}"></span>{{ row.party }}</span></td>
+                  <td title="{{ 'Resto de candidaturas' if rest else row.fullname }}"><span class="pn"><span class="dot" style="background-color: {{ row.color }}"></span>{{ 'Otros' if rest else row.party }}</span></td>
                   <td>{{ row.pct|pct }}</td>
-                  <td><span class="bar"><i style="width: {{ row.pct|bar(0, pct_max) }}%; background: {{ row.color }}"></i></span></td>
+                  {% if has_changes %}
+                  <td{{ source|safe }}>{{ m.badge(row.pct_change, 1) }}</td>
+                  {% endif %}
                   <td><strong>{{ row.seats|int }}</strong></td>
                   {% if has_changes %}
-                  <td>{% if row.pct_change is not none %}{{ m.badge(row.pct_change, 1) }}{% else %}<span class="mut" title="No se presentó con estas siglas el {{ previous.date|date }}">nuevo</span>{% endif %}</td>
-                  <td>{% if row.seats_change is not none %}{{ m.badge(row.seats_change) }}{% endif %}</td>
+                  <td{{ source|safe }}>{{ m.badge(row.seats_change) }}</td>
                   {% endif %}
                 </tr>
                 {% endfor %}
@@ -98,10 +102,11 @@
           </p>
           {% if has_changes %}
           <p>
-            Las dos últimas columnas comparan con la elección anterior del mismo ámbito, la del
+            Las columnas «{{ previous.label }}» comparan con la elección anterior del mismo ámbito, la del
             <a href="{{ previous.href }}">{{ previous.date|date }}</a>: el cambio del voto, en puntos, y el de los
-            escaños. Se compara cada partido con las mismas siglas; uno que entonces fue con otro nombre o dentro de
-            otra candidatura sale como nuevo.
+            escaños. Un partido que sucede a otro o que lo integra se compara con lo que sacaron entonces, como en
+            Promedios (FA con SUMAR, por ejemplo; pasa el ratón por la cifra para ver con quién). Un guion es un partido
+            que entonces no se presentó, o Otros, que cambia de una elección a otra.
           </p>
           {% endif %}
           <p>Es la referencia con la que se miden todos los errores de esta página: cada error es sondeo menos resultado.</p>
@@ -112,27 +117,49 @@
         {{ m.card_start('results-blocks', 'Resultados por bloque', 'El resultado oficial sumado por bloques: el voto en porcentaje y los escaños de cada bloque.', hidden=True) }}
           <div class="table-wrap">
             <table id="blocks-result-table">
-              <caption class="sr-only">Resultado oficial por bloque; {{ n_seats|int }} escaños.</caption>
+              {#- the parties of each block, as the caption of the table of blocks of Promedios (Luis, 2026-12-02):
+                  in the order of the map, Otros left out -#}
+              {% set named = block_result_rows|selectattr('name', 'in', block_members)|list %}
+              <caption{% if named %} class="bm-caption"{% endif %}>{% if named %}{% for block, members in block_members.items() %}{% set row = named|selectattr('name', 'equalto', block)|first %}{% if row %}<span><i class="dot" style="background-color: {{ row.color }}"></i><strong>{{ block }}:</strong> {{ members }}</span>{% endif %}{% endfor %}{% else %}Resultado oficial por bloque; {{ n_seats|int }} escaños.{% endif %}</caption>
               <thead>
                 <tr>
                   <th scope="col">Bloque</th>
                   <th scope="col">% Voto</th>
+                  {% if has_block_changes %}
+                  <th scope="col" title="Cambio del voto, en puntos, frente al {{ previous.date|date }}, con sus partidos agrupados en los bloques de esta elección">{{ previous.label }}</th>
+                  {% endif %}
                   <th scope="col">Escaños</th>
+                  {% if has_block_changes %}
+                  <th scope="col" title="Cambio de escaños frente al {{ previous.date|date }}, con sus partidos agrupados en los bloques de esta elección">{{ previous.label }}</th>
+                  {% endif %}
                 </tr>
               </thead>
               <tbody>
                 {% for row in block_result_rows %}
                 <tr>
-                  <td><span class="dot" style="background-color: {{ row.color }}"></span>{{ row.name }}</td>
+                  <td><span class="pn"><span class="dot" style="background-color: {{ row.color }}"></span>{{ row.name }}</span></td>
                   <td>{{ row.pct|pct }}</td>
+                  {% if has_block_changes %}
+                  <td>{{ m.badge(row.pct_change, 1) }}</td>
+                  {% endif %}
                   <td><strong>{{ row.seats|int }}</strong></td>
+                  {% if has_block_changes %}
+                  <td>{{ m.badge(row.seats_change) }}</td>
+                  {% endif %}
                 </tr>
                 {% endfor %}
               </tbody>
             </table>
           </div>
           {% call m.how() %}
-          <p>Izquierda y Derecha suman el voto y los escaños de sus partidos; Otros es el resto hasta 100 y hasta la cámara.</p>
+          <p>Izquierda y Derecha suman el voto y los escaños de sus partidos, los que nombra la cabecera de la tabla; Otros es el resto hasta 100 y hasta la cámara.</p>
+          {% if has_block_changes %}
+          <p>
+            Las columnas «{{ previous.label }}» comparan con la elección del <a href="{{ previous.href }}">{{ previous.date|date }}</a>,
+            con sus partidos agrupados en los bloques de esta: cada uno va al bloque del partido que lo sucede o lo
+            integra (SUMAR, con FA en la Izquierda), como en Promedios.
+          </p>
+          {% endif %}
           {% endcall %}
         {{ m.card_end() }}
         {% endif %}
@@ -301,12 +328,13 @@
               <thead>
                 <tr>
                   <th scope="col">Partido</th>
-                  <th scope="col">Promedio (%)</th>
                   <th scope="col">Resultado (%)</th>
+                  <th scope="col">Promedio (%)</th>
                   <th scope="col">Error</th>
-                  <th scope="col">Escaños modelo</th>
                   <th scope="col">Escaños reales</th>
-                  <th scope="col" class="l">Rango 95%</th>
+                  <th scope="col">Escaños modelo</th>
+                  <th scope="col" class="l">Rango modelo 95%</th>
+                  <th scope="col">P(mayoría)</th>
                 </tr>
               </thead>
               <tbody>
@@ -315,17 +343,19 @@
                 {% set r = row.seats_lo|rng(row.seats_hi, row.model_seats, n_seats, majority) %}
                 <tr>
                   <td>{{ row.name }}</td>
-                  <td>{{ row.model|num(1) }}</td>
                   <td>{{ row.official|num(1) }}</td>
+                  <td>{{ row.model|num(1) }}</td>
                   <td class="cell-shade" style="background-color: {{ row.error|shade_around(0, 8, '#d62728', '#2ca02c') }}">{{ row.error|num(1) }}</td>
                   {% if table.seats_valid %}
-                  <td><strong>{{ row.model_seats|int }}</strong></td>
                   <td>{{ row.official_seats|int }}</td>
+                  <td><strong>{{ row.model_seats|int }}</strong></td>
                   <td class="l">{% if r %}<span class="rng"><i style="left: {{ r.left }}%; width: {{ r.width }}%; background: {{ color }}"></i><b style="left: calc({{ r.mark }}% - 1px); background: {{ color }}"></b>{% if r.line is not none %}<u style="left: {{ r.line }}%"></u>{% endif %}</span> <span class="mut">{{ row.seats_lo|range(row.seats_hi, 0) }}</span>{% else %}–{% endif %}</td>
+                  <td class="na" title="El backtest guarda la probabilidad de mayoría de los bloques, no la de cada partido">—</td>
                   {% else %}
                   <td class="na">—</td>
                   <td class="na">—</td>
                   <td class="na l">—</td>
+                  <td class="na">—</td>
                   {% endif %}
                 </tr>
                 {% endfor %}
@@ -338,13 +368,13 @@
             <thead>
               <tr>
                 <th scope="col">Bloque</th>
-                <th scope="col">Promedio (%)</th>
                 <th scope="col">Resultado (%)</th>
+                <th scope="col">Promedio (%)</th>
                 <th scope="col">Error</th>
-                <th scope="col">Escaños modelo</th>
                 <th scope="col">Escaños reales</th>
-                <th scope="col" class="l">Rango 95%</th>
-                <th scope="col">Prob. de mayoría</th>
+                <th scope="col">Escaños modelo</th>
+                <th scope="col" class="l">Rango modelo 95%</th>
+                <th scope="col">P(mayoría)</th>
               </tr>
             </thead>
             <tbody>
@@ -353,12 +383,12 @@
               {% set r = row.seats_lo|rng(row.seats_hi, row.model_seats, n_seats, majority) %}
               <tr>
                 <td>{{ row.block }}</td>
-                <td>{{ row.model|num(1) }}</td>
                 <td>{{ row.official|num(1) }}</td>
+                <td>{{ row.model|num(1) }}</td>
                 <td class="cell-shade" style="background-color: {{ row.error|shade_around(0, 8, '#d62728', '#2ca02c') }}">{{ row.error|num(1) }}</td>
                 {% if table.seats_valid %}
-                <td><strong>{{ row.model_seats|int }}</strong></td>
                 <td>{{ row.official_seats|int }}</td>
+                <td><strong>{{ row.model_seats|int }}</strong></td>
                 <td class="l">{% if r %}<span class="rng"><i style="left: {{ r.left }}%; width: {{ r.width }}%; background: {{ color }}"></i><b style="left: calc({{ r.mark }}% - 1px); background: {{ color }}"></b>{% if r.line is not none %}<u style="left: {{ r.line }}%"></u>{% endif %}</span> <span class="mut">{{ row.seats_lo|range(row.seats_hi, 0) }}</span>{% else %}–{% endif %}</td>
                 <td>{{ row.p_majority|prob }}</td>
                 {% else %}
@@ -379,14 +409,14 @@
         {% endfor %}
         {% call m.how() %}
         <p>
-          Cada fila es un partido principal: el voto del promedio del modelo a esa distancia de la elección y el
-          oficial, su diferencia (promedio menos resultado, en puntos: rojo si el modelo se quedó corto y verde si se
-          pasó, más intenso cuanto mayor, hasta 8), los escaños que proyectaba frente a los reales y su rango del 95 %:
+          Cada fila es un partido principal: el voto oficial y el del promedio del modelo a esa distancia de la
+          elección, su diferencia (promedio menos resultado, en puntos: rojo si el modelo se quedó corto y verde si se
+          pasó, más intenso cuanto mayor, hasta 8), los escaños reales frente a los que proyectaba y su rango del 95 %:
           la banda es el tramo de la cámara donde el modelo situaba el 95 % de sus simulaciones, la marca son sus
           escaños y la línea discontinua, la mayoría absoluta; un resultado fuera de la banda es un fallo mayor del
           que el modelo esperaba. Debajo, lo mismo por bloque, con el voto sumado de sus partidos (su rango es el de
           la suma, simulación a simulación, no la suma de los rangos), y la probabilidad de mayoría absoluta que le
-          daba el modelo.
+          daba el modelo; la de cada partido no se guarda, y su columna va con guion.
         </p>
         <p>
           Encima de las tablas, el modelo medido como una encuestadora: su error medio (la distancia media, en puntos,
@@ -536,7 +566,7 @@
         {% endif %}
         {% call m.how() %}
         <p>
-          Cada fila es una encuestadora, en el mismo orden que las barras del error de bloques: la barra de la izquierda es el error de su
+          Cada fila es una encuestadora, de menor a mayor media de sus dos barras: la barra de la izquierda es el error de su
           último sondeo en {{ split_blocks.left if split_blocks else 'un bloque' }} y la de la derecha, en
           {{ split_blocks.right if split_blocks else 'el otro' }}, las dos sin signo.
         </p>

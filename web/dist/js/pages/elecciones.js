@@ -10,7 +10,7 @@ import {parseSeriesHash} from '../blocks.js';
 import {Catalog} from '../catalog.js';
 import {DASH, fmtDate, fmtInt, fmtNum} from '../format.js';
 import {
-  DEFAULT_MEASURE, MEASURES, complements, errorsHash, eventKey, eventsOf, filterRows, imageTexts, meanOf,
+  DEFAULT_MEASURE, MEASURES, bySplitError, complements, errorsHash, eventKey, eventsOf, filterRows, imageTexts, meanOf,
   parseErrorsHash, restPoints, trendPoints, weeksTable, yearsText,
 } from '../errors.js';
 import {THEME} from '../charts/base.js';
@@ -724,7 +724,9 @@ function drawLastErrors(initial) {
   if (el && split && blocks.length >= 2) {
     el.style.height = `${rows.length * BAR_ROW_HEIGHT + SPLIT_EXTRA_HEIGHT}px`;
     const side = (block) => ({key: block, name: block, color: colors[block] || THEME.barColor});
-    tryDraw(() => renderDiverging(el, rows.map((row) => ({name: row.pollster, [split.left]: row[split.left], [split.right]: row[split.right]})),
+    // from the smallest mean of the two block errors (Luis, 2026-12-02)
+    const ordered = bySplitError(rows, split.left, split.right);
+    tryDraw(() => renderDiverging(el, ordered.map((row) => ({name: row.pollster, [split.left]: row[split.left], [split.right]: row[split.right]})),
       {left: side(split.left), right: side(split.right), formatter: (x) => fmtNum(x, 1)}), 'the block errors');
   }
 }

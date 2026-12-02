@@ -11,10 +11,10 @@ from ..webapi import check_date, event_params, site
 from .common import (NATIONAL_SCOPE, OTHERS_COLOR, REST_BLOCK, Catalog, analysis_part, api_url, block_color,
                      bundle_part, common_context, ink_color, key_dates, parse_state)
 from .escanos import _sort_name, has_communities
-from .filters import _is_missing, _madrid_tz, delta_text, fmt_date, fmt_int, fmt_num, fmt_pct
+from .filters import MONTHS, _is_missing, _madrid_tz, delta_text, fmt_date, fmt_int, fmt_num, fmt_pct
 from .previews import PREVIEW_ROWS, preview_change, preview_version, with_figures
-from .promedios import (BLOCK_ORDER, _leaders, chart_polls, fitted_blocks, poll_months, polls_table,
-                        pollster_options, round_series)
+from .promedios import (BLOCK_ORDER, _leaders, chart_polls, fitted_blocks, inherited_results, poll_months,
+                        polls_table, pollster_options, round_series)
 from .slugs import event_href
 
 SUMMARY_KEYS = ('n_polls', 'n_pollsters', 'error_avg', 'error_blocks', 'bias_blocks', 'bias')
@@ -720,14 +720,35 @@ def party_blocks(names: list, params: dict, event_blocks: Optional[dict]) -> dic
         neither source has both blocks, the parties of the blocks that exist keep theirs and the rest go to
         Otros (``event_block_rows`` then gives Otros no value).
     """
-    vs = (params.get('bmaps') or {}).get('vs') if isinstance(params, dict) else None
-    sources = [source for source in (vs, event_blocks) if isinstance(source, dict)]
-    chosen = next((source for source in sources if all(source.get(side) for side in ('Izquierda', 'Derecha'))),
-                  sources[0] if sources else {})
+    chosen = block_map(params, event_blocks)
     owner = {party: block for block, parties in chosen.items() if block in ('Izquierda', 'Derecha')
              for party in (parties or [])}
 
     return {name: owner.get(name, REST_BLOCK) for name in names}
+
+
+def block_map(params: dict, event_blocks: Optional[dict]) -> dict:
+    """
+    The map of blocks of a past election: the ``bmaps.vs`` of its parameters when it has both Izquierda and Derecha,
+    else the ``blocks`` of the event meta (the rule of ``party_blocks``).
+
+    Parameters
+    ----------
+    params : dict
+        Parameters of the election (``webapi.event_params``).
+    event_blocks : dict or None
+        ``blocks`` of the event meta.
+
+    Returns
+    -------
+    dict
+        ``{block: [parties]}``; empty without either source.
+    """
+    vs = (params.get('bmaps') or {}).get('vs') if isinstance(params, dict) else None
+    sources = [source for source in (vs, event_blocks) if isinstance(source, dict)]
+
+    return next((source for source in sources if all(source.get(side) for side in ('Izquierda', 'Derecha'))),
+                sources[0] if sources else {})
 
 
 def event_block_rows(rows: list, blocks: dict, color: Callable) -> list:
@@ -1129,6 +1150,77 @@ def previous_result(scope: str, date: str) -> Optional[dict]:
             'participation': results.get('participation')}
 
 
+def inherit_previous(previous: Optional[dict], params: dict, standing: Sequence[str] = (),
+                     blocks: Optional[dict] = None) -> Optional[dict]:
+    """
+    The result of the election before with the lineage of the source map of this one, as the cards of Promedios
+    compare (``inherited_results``): a party that absorbs others through a nationwide ``agg`` rule of its ``smap``
+    compares with its own result plus theirs (FA with SUMAR, PP with UPN), unless a source stands on its own in this
+    election (``parties.event`` or ``standing``: Cs in 2023, absorbed by PP in the source map, still had its list).
+
+    Parameters
+    ----------
+    previous : dict or None
+        ``previous_result`` of the election.
+    params : dict
+        Parameters of the election (``event_params``: ``smap``, ``parties``).
+    standing : sequence of str, optional
+        Parties with a result in the election: never summed into another.
+    blocks : dict, optional
+        The map of blocks of the election (``block_map``): with both Izquierda and Derecha, ``blocks`` of the
+        result is the election before regrouped by it (``lineage_blocks``, as Promedios: a previous party goes to
+        the block of the party that inherits it).
+
+    Returns
+    -------
+    dict or None
+        A copy of ``previous`` whose ``pct`` and ``seats`` carry the sums of the parties that inherit, plus
+        ``inherited`` (``{party: [the parties summed]}``, only for those that inherit) and ``blocks``
+        (``{block: {'pct', 'seats'}}``, empty without both sides in ``blocks``); ``None`` without an election
+        before.
+    """
+    if not previous:
+        return previous
+
+    names = [name for name in previous.get('pct') or {} if name != REST_PARTY]
+    results = {'parties': {name: {'pct': previous['pct'].get(name), 'seats': (previous.get('seats') or {}).get(name)}
+                           for name in names}}
+    simulated = list((params.get('parties') or {}).get('event') or []) + [name for name in standing if name != REST_PARTY]
+    meta = {'parties': [{'name': name} for name in dict.fromkeys(simulated)],
+            'smap': params.get('smap') or {}, 'bmaps': {'vs': dict(blocks or {})}}
+    lineage = inherited_results(results, meta)
+    parties = lineage['parties']
+    inherited = {name: list(value['inherited']) for name, value in parties.items() if value.get('inherited')}
+
+    return dict(previous, pct=dict(previous['pct'], **{name: parties[name]['pct'] for name in inherited}),
+                seats=dict(previous.get('seats') or {}, **{name: parties[name]['seats'] for name in inherited}),
+                inherited=inherited, blocks=dict(lineage.get('blocks') or {}))
+
+
+def previous_label(previous: Optional[dict], date: str) -> Optional[str]:
+    """
+    The header of the columns of change: ``'vs 2023'``, or ``'vs abr 2019'`` when both elections are of the same year.
+
+    Parameters
+    ----------
+    previous : dict or None
+        ``previous_result`` of the election.
+    date : str
+        Date of the election, ``YYYY-MM-DD``.
+
+    Returns
+    -------
+    str or None
+        The label; ``None`` without an election before.
+    """
+    if not previous:
+        return None
+
+    year, month = previous['date'][:4], int(previous['date'][5:7])
+
+    return 'vs {}'.format(year if year != date[:4] else '{} {}'.format(MONTHS[month - 1], year))
+
+
 def with_changes(rows: list, previous: Optional[dict]) -> list:
     """
     The results of an election with their change against the election before.
@@ -1138,18 +1230,19 @@ def with_changes(rows: list, previous: Optional[dict]) -> list:
     rows : list of dict
         Rows of the results table (``party``, ``pct``, ``seats``).
     previous : dict or None
-        ``previous_result`` of the election.
+        ``previous_result`` of the election, after ``inherit_previous``.
 
     Returns
     -------
     list of dict
-        Copies of ``rows`` with ``pct_change`` (points) and ``seats_change``: the difference with the party of the
-        same name in the election before, as the image of the link compares them (no inherited coalitions);
-        ``None`` for a party that did not stand then, for the rest of the candidacies and without an election
-        before.
+        Copies of ``rows`` with ``pct_change`` (points), ``seats_change`` and ``prev_from`` (the parties of the
+        election before the change sums, when it is not the party's own result): the difference with the party of
+        the same name or with what it inherits; ``None`` for a party new in this election, for the rest of the
+        candidacies (its make-up changes from one election to the next) and without an election before.
     """
     pct = (previous or {}).get('pct') or {}
     seats = (previous or {}).get('seats') or {}
+    inherited = (previous or {}).get('inherited') or {}
     out = []
 
     for row in rows:
@@ -1158,9 +1251,71 @@ def with_changes(rows: list, previous: Optional[dict]) -> list:
         out.append(dict(row,
                         pct_change=row['pct'] - pct[name] if known and row.get('pct') is not None else None,
                         seats_change=(row['seats'] - seats[name] if known and row.get('seats') is not None
-                                      and seats.get(name) is not None else None)))
+                                      and seats.get(name) is not None else None),
+                        prev_from=inherited.get(name) if known else None))
 
     return out
+
+
+def with_block_changes(rows: list, previous: Optional[dict]) -> list:
+    """
+    The results by block of an election with their change against the election before, regrouped by this one's
+    blocks (``inherit_previous``).
+
+    Parameters
+    ----------
+    rows : list of dict
+        ``event_block_rows`` (``name``, ``pct``, ``seats``).
+    previous : dict or None
+        ``inherit_previous`` of the election, with its ``blocks``.
+
+    Returns
+    -------
+    list of dict
+        Copies of ``rows`` with ``pct_change`` and ``seats_change`` (``None`` where either side has no value).
+    """
+    before = (previous or {}).get('blocks') or {}
+    out = []
+
+    for row in rows:
+        prev = before.get(row['name']) or {}
+        out.append(dict(row,
+                        pct_change=None if row.get('pct') is None or prev.get('pct') is None
+                        else round(row['pct'] - prev['pct'], 2),
+                        seats_change=None if row.get('seats') is None or prev.get('seats') is None
+                        else row['seats'] - prev['seats']))
+
+    return out
+
+
+def block_composition(results_rows: list, blocks_of: dict) -> dict:
+    """
+    The parties of each block in the election, for the caption of the table of results by block: the text of the
+    line Promedios writes under it (``promedios.block_members``).
+
+    Parameters
+    ----------
+    results_rows : list of dict
+        Rows of the results table, in its order (``party``, ``pct``).
+    blocks_of : dict
+        ``party_blocks`` of the election.
+
+    Returns
+    -------
+    dict
+        ``{'Izquierda': 'PSOE + FA + UP', 'Derecha': …}``: the parties of the block that stood (with a vote), in
+        the order of the table, joined with « + »; Otros is left out, as in Promedios (it goes without saying),
+        and so is a block without parties.
+    """
+    members = {}
+
+    for row in results_rows:
+        block = blocks_of.get(row['party'])
+
+        if block in ('Izquierda', 'Derecha') and row.get('pct'):
+            members.setdefault(block, []).append(row['party'])
+
+    return {block: ' + '.join(members[block]) for block in ('Izquierda', 'Derecha') if block in members}
 
 
 def participation_kpis(current: Optional[dict], previous: Optional[dict] = None) -> list:
@@ -1522,7 +1677,10 @@ def event_preview(state: dict, date: str) -> dict:
     rows = [{'party': row['party'], 'pct': row.get('pct'), 'seats': row.get('seats'),
              'color': catalog[row['party']]['color']} for row in results.get('rows') or []]
 
-    return result_preview(result_title(meta, date), date, rows, previous_result(scope, date), context['site_host'])
+    # the change against the election before with the lineage of this one, as the results table of the page
+    previous = inherit_previous(previous_result(scope, date), event_params(scope, date), [row['party'] for row in rows])
+
+    return result_preview(result_title(meta, date), date, rows, previous, context['site_host'])
 
 
 def latest_event_preview(scope: str, date: str) -> Optional[dict]:
@@ -1653,7 +1811,10 @@ def eleccion_context(state: dict, date: str, active: str = '/elecciones') -> dic
     series = event_part(scope, date, 'series')
     districts = event_part(scope, date, 'districts')
     model_districts = event_part(scope, date, 'model-districts')
-    previous = previous_result(scope, date)
+    params = event_params(scope, date)
+    # the election before, with the lineage of this one's source map (FA with SUMAR), as Promedios compares
+    previous = inherit_previous(previous_result(scope, date), params,
+                                [row['party'] for row in results.get('rows') or []], block_map(params, meta.get('blocks')))
     has_model = bool(meta.get('has_model'))
     has_series = series is not None
     last = model_last(model, date) if has_model else None
@@ -1663,7 +1824,6 @@ def eleccion_context(state: dict, date: str, active: str = '/elecciones') -> dic
     poll_rows = final_stretch_rows(with_abs(polls.get('rows') or []))
     last_rows = last_poll_rows(poll_rows)
     catalog = context['catalog']
-    params = event_params(scope, date)
     results_rows = with_changes(mark_shown(ranked_results([
         {'party': row['party'], 'fullname': catalog[row['party']]['fullname'],
          'color': catalog[row['party']]['color'], 'pct': row.get('pct'), 'seats': row.get('seats')}
@@ -1671,7 +1831,8 @@ def eleccion_context(state: dict, date: str, active: str = '/elecciones') -> dic
     ]), shown_parties(params)), previous)
     blocks_of = party_blocks([row['party'] for row in results_rows], params, meta.get('blocks'))
     colour_meta = context['meta'] if has_run else run_less_colours(meta)
-    block_rows = event_block_rows(results_rows, blocks_of, lambda block: block_color(block, colour_meta, catalog))
+    block_rows = with_block_changes(
+        event_block_rows(results_rows, blocks_of, lambda block: block_color(block, colour_meta, catalog)), previous)
     links = [
         {'label': label.format(h=series_horizon), 'href': api_url(scope, name, fmt='csv', kind='event', date=date, table=table)}
         for name, table, label, needs in EVENT_CSV
@@ -1704,9 +1865,10 @@ def eleccion_context(state: dict, date: str, active: str = '/elecciones') -> dic
     context['event'] = dict(meta, summary=summary)
     context['results_rows'] = results_rows
     context['results_hidden'] = sum(1 for row in results_rows if not row['shown'])
-    context['pct_max'] = max((row['pct'] for row in results_rows if row.get('pct') is not None), default=0)
     context['majority'] = majority_of(n_seats)
     context['block_result_rows'] = block_rows
+    context['block_members'] = block_composition(results_rows, blocks_of)
+    context['has_block_changes'] = any(row['pct_change'] is not None for row in block_rows)
     context['n_seats'] = n_seats
     context['last_rows'] = last_rows
     context['poll_rows'] = poll_rows
@@ -1744,7 +1906,8 @@ def eleccion_context(state: dict, date: str, active: str = '/elecciones') -> dic
     context['key_dates'] = key_dates(params)
     context['preview'] = result_preview(result_title(meta, date), date, results_rows, previous, context['site_host'])
     # the election before, the reference of the changes of the results and of the participation
-    context['previous'] = {'date': previous['date'], 'href': event_href(scope, previous['date'])} if previous else None
+    context['previous'] = ({'date': previous['date'], 'href': event_href(scope, previous['date']),
+                            'label': previous_label(previous, date)} if previous else None)
     context['has_changes'] = any(row['pct_change'] is not None for row in results_rows)
     context['participation'] = participation_kpis(results.get('participation'), previous)
     # the changes of the participation need the participation of the election before, published since 2026-12-02
