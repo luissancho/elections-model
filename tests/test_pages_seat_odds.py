@@ -720,7 +720,7 @@ def test_the_card_is_wired_before_the_page_scrolls_to_its_section():
     script = open(os.path.join(os.path.dirname(__file__), '..', 'web', 'dist', 'js', 'pages', 'promedios.js'),
                   encoding='utf-8').read()
     paint = script[script.index('function paint()'):]
-    assert -1 < paint.index('tryDraw(wireSeatOdds') < paint.index('tryDraw(scrollToSection')
+    assert -1 < paint.index('tryDraw(wireSeatOdds') < paint.index('tryDraw(() => scrollToSection(landingIds())')
 
 
 def test_the_page_lands_on_the_card_when_the_address_asks_for_it():
@@ -733,5 +733,9 @@ def test_the_page_lands_on_the_card_when_the_address_asks_for_it():
     assert 'const landingIds' in script and 'sectionLanding' not in script
     landing = script[script.index('const landingIds'):]
     assert "'seat-odds'" in landing[:landing.index(';')]
-    scroll = script[script.index('function scrollToSection()'):]
-    assert 'sectionTarget(search, hash, landingIds())' in scroll[:scroll.index('\n}')]
+    # the landing itself is shared with the detail of a past election (`event-top.js`): Promedios gives it its ids
+    assert 'scrollToSection(landingIds())' in script
+    shared = open(os.path.join(os.path.dirname(__file__), '..', 'web', 'dist', 'js', 'pages', 'event-top.js'),
+                  encoding='utf-8').read()
+    scroll = shared[shared.index('export function scrollToSection(ids)'):]
+    assert 'sectionTarget(search, hash, ids)' in scroll[:scroll.index('\n}')]

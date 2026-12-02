@@ -2537,10 +2537,17 @@ def test_eleccion_detail_renders_results_last_polls_bullseye_and_model(events_si
     assert pairs[:2] == [['last-avg', 'last-errors'], ['last-split', 'bullseye']]
     # el error medio: los partidos principales de la elección, pesados por su voto
     assert re.search(r'cada partido principal \(PP, PSOE[^)]* y \w+\) y su resultado', ' '.join(page.split()))
-    assert page.index('id="event"') < page.index('class="hemi-grid"') < page.index('id="hemicycle-card"') < page.index('id="results"') \
-        < page.index('id="series"') < page.index('id="model"') < page.index('class="split"') < page.index('id="last-avg"') < page.index('id="last-errors"') \
-        < page.index('id="last-split"') < page.index('id="bullseye"') < page.index('id="last"') < page.index('id="glosario"') \
-        < page.index('id="poll-histogram"') < page.index('id="polls"') < page.index('id="downloads"')
+    # arriba, como en Promedios (Luis, 2026-12-02): la barra con el índice de las secciones, las cajas de los sondeos y
+    # las tarjetas de los partidos; después, cada sección con sus tarjetas
+    assert page.index('id="event-bar"') < page.index('class="seg lg event-index"') < page.index('id="kpis"') \
+        < page.index('id="pcards"') < page.index('id="resultados"') < page.index('class="hemi-grid"') \
+        < page.index('id="hemicycle-card"') < page.index('id="results"') < page.index('id="promedio"') \
+        < page.index('id="kpis-polls"') < page.index('id="series"') \
+        < page.index('id="modelo"') < page.index('id="model"') < page.index('id="encuestadoras"') < page.index('class="split"') \
+        < page.index('id="last-avg"') < page.index('id="last-errors"') < page.index('id="last-split"') < page.index('id="bullseye"') \
+        < page.index('id="last"') < page.index('id="glosario"') < page.index('id="poll-histogram"') < page.index('id="tabla"') \
+        < page.index('id="polls"') < page.index('id="downloads"')
+    assert 'id="event"' not in page
 
 
 def test_catalog_adds_the_published_parties_behind_the_run():
@@ -2624,7 +2631,7 @@ def test_eleccion_detail_draws_the_average_with_the_result_and_what_the_model_sa
     table = re.search(r'<table id="model-table-6">(.*?)</table>', page, re.S).group(1)
     assert re.findall(r'<th scope="col"[^>]*>(.*?)</th>', table) == [
         'Partido', 'Resultado (%)', 'Promedio (%)', 'Error', 'Escaños reales', 'Escaños modelo', 'Rango modelo 95%',
-        'P(escaño)', 'P(primero)', 'P(mayoría)']  # Luis, 2026-12-02
+        'P(primero)', 'P(mayoría)']  # Luis, 2026-12-02: sin P(escaño)
     assert table.index('<td>PP</td>') < table.index('<td>32,4</td>') < table.index('<td><strong>140</strong></td>')
     # la horquilla del 95 % como en Promedios: banda sobre los 350, marca en los escaños del modelo, línea en la mayoría
     pp = table[table.index('<td>PP</td>'):table.index('</tr>', table.index('<td>PP</td>'))]
@@ -3108,7 +3115,7 @@ def test_eleccion_detail_replaces_the_seats_of_an_invalid_horizon_by_a_notice(ev
     assert 'id="model-blocks-6"' in page and 'id="model-blocks-30"' in page
     thirty = page[page.index('<table id="model-table-30">'):page.index('</table>', page.index('<table id="model-blocks-30">'))]
     # 3 partidos, 2 bloques; la celda del rango de cada fila lleva además la clase `l` de su columna
-    assert 'class="rng"' not in thirty and thirty.count('<td class="na">—</td>') == 3 * 5 + 2 * 3
+    assert 'class="rng"' not in thirty and thirty.count('<td class="na">—</td>') == 3 * 4 + 2 * 3  # sin P(escaño)
     assert thirty.count('<td class="na l">—</td>') == 3 + 2
 
 
@@ -3149,7 +3156,9 @@ def test_eleccion_detail_orders_houses_by_the_absolute_block_error_of_their_last
     page = html(body)
     table = re.search(r'<table id="last-table">(.*?)</table>', page, re.S).group(1)
     assert status == 200 and '-3,0' in table  # el sesgo bloques de la tabla va con signo (2026-10-17)
-    assert 'Error de bloques: 2,5 · Sesgo bloques: -2,5' in page
+    # las cajas de los sondeos, encima del promedio (Luis, 2026-12-02)
+    assert '<div class="l">Error de bloques</div><div class="v">2,5<small></small></div>' in page
+    assert '<div class="l">Sesgo bloques</div><div class="v">-2,5<small></small></div>' in page
     shown = [re.sub(r'<.*?>', '', cell) for cell in re.findall(r'<tr>\s*<td>(.*?)</td>', table, re.S)]
     assert shown == [names[1], names[2], names[0]]
     data = initial(body)
@@ -5656,7 +5665,7 @@ def test_eleccion_last_table_shows_the_signed_bias_and_the_blocks_left_first(eve
     assert table.index('GAD3') < table.index('40dB') < table.index('CIS')  # el orden sigue siendo el error de bloques sin signo
     card = re.sub(r'\s+', ' ', page[page.index('id="last"'):page.index('id="poll-histogram"')])
     assert 'Error de bloques' not in table and 'rojo si se quedó corto y verde si se pasó' in card and 'hasta 8 puntos de margen' in card
-    assert 'Error de bloques: ' in page  # la línea resumen de la cabecera sigue dando la magnitud
+    assert '<div class="l">Error de bloques</div>' in page  # las cajas de arriba siguen dando la magnitud
 
 
 def test_casa_profile_tables_shade_both_ways_and_the_bullseye_years_run_to_today(houses):
@@ -8575,17 +8584,26 @@ def test_eleccion_detail_compares_the_results_with_the_election_before(events_si
     assert 'vs 2015' not in html(body)  # the first election of the scope has nothing to compare with
 
 
-def test_eleccion_detail_has_the_participation_card(events_site):
-    """La tarjeta «Participación» da la participación, los votantes, la abstención, el censo y los votos en blanco y
-    nulos de la parte `results`, con el cambio frente a la elección anterior."""
+def test_eleccion_detail_has_the_participation_boxes(events_site):
+    """Las cajas de arriba (Luis, 2026-12-02: antes, la tarjeta «Participación») dan la participación, los votantes, la
+    abstención, el censo y los votos en blanco y nulos de la parte `results`, con el cambio frente a la elección
+    anterior, que nombra «Cómo leerlo»; las de los sondeos van encima del promedio."""
     _, _, body = call(events_site, '/elecciones/es/generales/2023-07')
     page = html(body)
-    card = re.search(r'id="participation"(.*?)</section>', page, re.S).group(1)
-    labels = re.findall(r'<div class="l">(.*?)</div>', card)
+    assert 'id="participation"' not in page
+    boxes = page[page.index('id="kpis"'):page.index('id="pcards"')]
+    labels = re.findall(r'<div class="l">(.*?)</div>', boxes)
     assert labels == ['Participación', 'Votantes', 'Abstención', 'Censo', 'En blanco', 'Nulos']
-    assert '66,59<small>%</small>' in card and '24.952.447' in card and 'de 37.469.458 electores' in card
-    assert '+0,00 puntos' in card and 'frente a la elección del 10 nov 2019' in card and '0,81% de los votos válidos' in card
-    assert '1,06% de los votantes' in card and '33,41% del censo' in card
+    assert '66,59<small>%</small>' in boxes and '24.952.447' in boxes and 'de 37.469.458 electores' in boxes
+    assert '+0,00 puntos' in boxes and '0,81% de los votos válidos' in boxes
+    assert '1,06% de los votantes' in boxes and '33,41% del censo' in boxes
+    # las de los sondeos abren la sección del promedio, justo encima de él (Luis, 2026-12-02)
+    polls = page[page.index('id="kpis-polls"'):page.index('id="series"')]
+    assert page.index('<section class="event-section" id="promedio">') < page.index('id="kpis-polls"')
+    assert re.findall(r'<div class="l">(.*?)</div>', polls) == [
+        'Sondeos', 'Encuestadoras', 'Error medio', 'Error de bloques', 'Sesgo bloques']
+    how = ' '.join(page[page.index('id="pcards"'):page.index('id="resultados"')].split())
+    assert 'frente a la elección anterior del mismo ámbito, la del <a href="/elecciones/es/generales/2019-11">10 nov 2019</a>' in how
 
 
 def test_participation_kpis_without_a_participation_or_an_election_before():
@@ -8750,4 +8768,62 @@ def test_horizon_tables_carry_the_three_seat_probabilities_of_the_horizon_run(ev
     page = html(call(events_site, '/elecciones/es/generales/2023-07')[2])
     six = re.search(r'<table id="model-table-6">(.*?)</table>', page, re.S).group(1)
     row = re.search(r'<td>PP</td>(.*?)</tr>', six, re.S).group(1)
-    assert row.count('<td class="na">—</td>') == 3  # the fixture backtest predates the three columns
+    assert row.count('<td class="na">—</td>') == 2  # the fixture backtest predates the two columns
+
+
+# --- La parte de arriba de la página de una elección, como Promedios (Luis, 2026-12-02) ---
+
+def test_eleccion_detail_has_the_event_bar_with_its_sections(events_site):
+    """La barra de la elección, como la de Promedios: el nombre, la fecha y la cámara, y el índice de las secciones que
+    la página dibuja (sin la línea del run: una elección pasada no tiene); cada entrada lleva a su sección."""
+    page = html(call(events_site, '/elecciones/es/generales/2023-07')[2])
+    bar = page[page.index('id="event-bar"'):page.index('<main')]
+    assert '<h2>Elecciones generales<small>23 jul 2023 · Congreso, 350 escaños</small></h2>' in bar
+    assert 'class="run"' not in bar and 'Actualizado' not in bar
+    links = re.findall(r'<a href="#([\w-]+)">([^<]*)</a>', bar)
+    assert [label for _, label in links] == ['Resultados', 'Territorio', 'Promedio', 'Modelo', 'Encuestadoras', 'Tabla']
+    for anchor, _ in links:
+        assert '<section class="event-section" id="{}">'.format(anchor) in page
+
+
+def test_election_bar_lists_only_the_sections_rendered():
+    bar = pages.elecciones.election_bar('es', '2023-07-23', None, ['resultados', 'encuestadoras', 'tabla'], [])
+    assert [section['href'] for section in bar['sections']] == ['#resultados', '#encuestadoras', '#tabla']
+    assert bar['chamber'] is None and bar['run_at'] is None and bar['days_text'] is None
+
+
+def test_summary_kpis_give_the_errors_and_the_lean_of_the_margin():
+    event = {'n_polls': 370, 'n_pollsters': 28, 'summary': {'error_avg': 1.284, 'error_blocks': -1.46, 'error_blocks_abs': 1.46}}
+    rows = pages.elecciones.summary_kpis(event, ['Derecha', 'Izquierda'])
+    assert [(row['label'], row['value']) for row in rows] == [
+        ('Sondeos', '370'), ('Encuestadoras', '28'), ('Error medio', '1,3'), ('Error de bloques', '1,5'),
+        ('Sesgo bloques', '-1,5')]
+    assert rows[-1]['support'] == 'más margen a Izquierda del que hubo'
+    rows = pages.elecciones.summary_kpis(dict(event, summary={'error_blocks': None}), [])
+    assert rows[2]['value'] == rows[4]['value'] == '–' and rows[4]['support'] is None
+
+
+def test_election_cards_follow_the_results_table():
+    rows = [{'party': 'PP', 'fullname': 'Partido Popular', 'color': '#1d84ce', 'pct': 33.06, 'seats': 137, 'shown': True,
+             'pct_change': 12.2, 'seats_change': 48, 'prev_from': None},
+            {'party': 'FA', 'fullname': 'Frente Amplio', 'color': '#f03c00', 'pct': 6.74, 'seats': 13, 'shown': True,
+             'pct_change': -5.6, 'seats_change': -18, 'prev_from': ['SUMAR']},
+            {'party': 'PACMA', 'fullname': 'PACMA', 'color': '#999999', 'pct': 0.3, 'seats': 0, 'shown': False,
+             'pct_change': None, 'seats_change': None, 'prev_from': None},
+            {'party': '-', 'fullname': '-', 'color': '#999999', 'pct': 1.0, 'seats': 0, 'shown': True,
+             'pct_change': None, 'seats_change': None, 'prev_from': None}]
+    cards = pages.elecciones.election_cards(rows)
+    assert [(card['rank'], card['name'], card['delta_seats'], card['prev_from']) for card in cards] == [
+        (1, 'PP', 48, None), (2, 'FA', -18, ['SUMAR'])]
+
+
+def test_eleccion_detail_draws_a_card_per_party_with_its_result_and_trend(events_site):
+    page = html(call(events_site, '/elecciones/es/generales/2023-07')[2])
+    strip = page[page.index('id="pcards"'):page.index('id="resultados"')]
+    names = re.findall(r'<article class="pc" style="--c: [^"]*" data-name="([^"]*)">', strip)
+    table = re.search(r'<table id="results-table">(.*?)</table>', page, re.S).group(1)
+    shown = [name for name in re.findall(r'<tr>\s*<td[^>]*><span class="pn"><span class="dot"[^>]*></span>([^<]*)</span>', table)
+             if name != 'Otros']
+    assert names and names == shown
+    assert strip.count('<svg class="spark"') == len(names) and 'Último año' in strip
+    assert 'title="Flechas: frente al resultado' in strip
