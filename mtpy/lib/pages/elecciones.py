@@ -951,7 +951,8 @@ def horizon_tables(model: dict, margin: Optional[Sequence[str]] = None) -> list:
         ``seats_valid`` is ``False`` when any seats or blocks row of the horizon has it ``False`` (a case whose
         seats could not be projected). ``rows`` has the ``main`` parties of ``shares``: ``name``, ``official``,
         ``model``, ``error = model - official`` (2 decimals), ``official_seats``, ``model_seats`` (the seats
-        row of the party, ``None`` without one) and ``seats_lo``, ``seats_hi``, the bounds of the 95 % interval of
+        row of the party, ``None`` without one), ``p_seats``, ``p_first`` and ``p_majority`` (the probabilities of the
+        seats table of Promedios, ``None`` in a backtest written before 2026-12-02) and ``seats_lo``, ``seats_hi``, the bounds of the 95 % interval of
         the seats (``None`` when the row lacks them); ``blocks`` the ``block``, its vote ``official`` and
         ``model`` (the sum of its parties with a value, ``_block_share``) and their ``error``, ``official_seats``,
         ``model_seats``, ``seats_lo``, ``seats_hi`` (``None`` in a part published before the backtest wrote the
@@ -975,7 +976,9 @@ def horizon_tables(model: dict, margin: Optional[Sequence[str]] = None) -> list:
              'official_seats': seats.get(row['party'], {}).get('official'),
              'model_seats': _horizon_value(seats.get(row['party'], {}), 'model'),
              'seats_lo': _horizon_value(seats.get(row['party'], {}), 'lo95'),
-             'seats_hi': _horizon_value(seats.get(row['party'], {}), 'hi95')}
+             'seats_hi': _horizon_value(seats.get(row['party'], {}), 'hi95'),
+             # the probabilities of the seats table of Promedios; a backtest before 2026-12-02 has none
+             **{key: _horizon_value(seats.get(row['party'], {}), key) for key in ('p_seats', 'p_first', 'p_majority')}}
             for row in model.get('shares') or [] if row['horizon'] == horizon and row.get('main')
         ]
         blocks = []

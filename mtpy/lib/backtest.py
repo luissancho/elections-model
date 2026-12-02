@@ -37,6 +37,8 @@ HORIZON_GROUPS = {'6-14': (6, 14), '30-60': (30, 60), '90-180': (90, 180)}
 # `es` at its root, the other scopes in a subfolder each (see `results_fs`)
 RESULTS_PREFIX = 'backtest/results'
 
+# Probabilities of each party in the seats of a case (`seats.csv`), with their `_h` from the horizon run
+SEAT_PROBS = ('p_seats', 'p_first', 'p_majority')
 # Files of the results of a scope in its folder
 RESULT_FILES = ('shares.csv', 'seats.csv', 'blocks.csv', 'provinces.csv', 'series.csv', 'meta.csv', 'metrics.csv',
                 'by_horizon.csv', 'calibration.csv', 'ban.csv', 'run.json')
@@ -571,11 +573,15 @@ def run_case(
             'crps': crps_from_samples(x, y) if np.isfinite(y) else np.nan,
             'seats_valid': len(orphans) == 0
         }
+        # the probabilities of the seats table of Promedios (`Simulator.summarize_seats`), shown on the detail of
+        # the election: at least one seat, the most seats and an absolute majority
+        row.update({col: float(summary.loc[n, col]) for col in SEAT_PROBS})
         row.update(_quantile_cols(x))
         if fwd is not None:
             xh = fwd['dist'][n].to_numpy(dtype=float)
             row['model_h'] = fwd['summary'].loc[n, 'seats']
             row['mean_h'] = fwd['summary'].loc[n, 'seats_mean']
+            row.update({col + '_h': float(fwd['summary'].loc[n, col]) for col in SEAT_PROBS})
             row['crps_h'] = crps_from_samples(xh, y) if np.isfinite(y) else np.nan
             row.update(_quantile_cols(xh, suffix='_h'))
         rows.append(row)

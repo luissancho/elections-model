@@ -334,6 +334,8 @@
                   <th scope="col">Escaños reales</th>
                   <th scope="col">Escaños modelo</th>
                   <th scope="col" class="l">Rango modelo 95%</th>
+                  <th scope="col">P(escaño)</th>
+                  <th scope="col">P(primero)</th>
                   <th scope="col">P(mayoría)</th>
                 </tr>
               </thead>
@@ -350,11 +352,15 @@
                   <td>{{ row.official_seats|int }}</td>
                   <td><strong>{{ row.model_seats|int }}</strong></td>
                   <td class="l">{% if r %}<span class="rng"><i style="left: {{ r.left }}%; width: {{ r.width }}%; background: {{ color }}"></i><b style="left: calc({{ r.mark }}% - 1px); background: {{ color }}"></b>{% if r.line is not none %}<u style="left: {{ r.line }}%"></u>{% endif %}</span> <span class="mut">{{ row.seats_lo|range(row.seats_hi, 0) }}</span>{% else %}–{% endif %}</td>
-                  <td class="na" title="El backtest guarda la probabilidad de mayoría de los bloques, no la de cada partido">—</td>
+                  {% for key in ('p_seats', 'p_first', 'p_majority') %}
+                  {% if row[key] is none %}<td class="na">—</td>{% else %}<td>{{ row[key]|prob }}</td>{% endif %}
+                  {% endfor %}
                   {% else %}
                   <td class="na">—</td>
                   <td class="na">—</td>
                   <td class="na l">—</td>
+                  <td class="na">—</td>
+                  <td class="na">—</td>
                   <td class="na">—</td>
                   {% endif %}
                 </tr>
@@ -416,7 +422,8 @@
           escaños y la línea discontinua, la mayoría absoluta; un resultado fuera de la banda es un fallo mayor del
           que el modelo esperaba. Debajo, lo mismo por bloque, con el voto sumado de sus partidos (su rango es el de
           la suma, simulación a simulación, no la suma de los rangos), y la probabilidad de mayoría absoluta que le
-          daba el modelo; la de cada partido no se guarda, y su columna va con guion.
+          daba el modelo. En los partidos, como en Promedios, P(escaño) es la probabilidad de sacar al menos uno;
+          P(primero), la de ser el partido con más escaños, y P(mayoría), la de llegar a la mayoría absoluta.
         </p>
         <p>
           Encima de las tablas, el modelo medido como una encuestadora: su error medio (la distancia media, en puntos,

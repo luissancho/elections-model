@@ -2077,3 +2077,12 @@ def test_fitted_simulator_and_run_mode_are_the_recipe_of_publish_forecast():
     assert init['today'] == '2026-11-23' and init['mode'] == 'nowcast' and init['house_effects'] is True
     assert 'limit_date' not in init and factory.calls[1][1] == {'names': NAMES, 'max_fc': 10, 'fillna': True}
     assert factory.calls[2][1:] == ('forecast', {'split': True, 'random': True, 'n_sim': 50, 'horizon': 'deadline'})
+
+
+def test_export_backtest_table_rounds_the_seat_probabilities_as_probabilities():
+    """`p_seats` y `p_first` (y sus `_h`) son probabilidades: nunca pasan a entero aunque todas valgan 0 ó 1."""
+    frame = pd.DataFrame({'party': ['PP', 'PSOE'], 'p_seats': [1.0, 1.0], 'p_first': [0.123456, 0.876544],
+                          'p_majority_h': [0.0, 0.0], 'p_seats_h': [1.0, 0.0]})
+    data, table = publish.export_backtest_table(frame)
+    assert table['p_seats'].dtype == float and table['p_seats_h'].dtype == float
+    assert table['p_first'].tolist() == [round(0.123456, publish.PROB_DECIMALS), round(0.876544, publish.PROB_DECIMALS)]

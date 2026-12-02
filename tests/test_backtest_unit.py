@@ -1066,3 +1066,15 @@ def test_backtest_scope_writes_ban_csv_and_removes_a_stale_one(tmp_path):
     backtest.backtest_scope('es-md', runner=lambda **kw: fake_results(), **common)
     assert not (tmp_path / 'es-md' / 'ban.csv').exists()
     assert json.load(open(tmp_path / 'es-md' / 'run.json'))['ban'] is False
+
+
+def test_seat_probs_are_columns_of_the_summary_of_the_simulator():
+    """Las tres probabilidades que `run_case` copia a `seats.csv` son las del resumen de escaños del simulador, las de
+    la tabla de Promedios: al menos un escaño, el partido con más y la mayoría absoluta."""
+    from mtpy.lib import backtest
+    from mtpy.lib.simulator import Simulator
+    dist = pd.DataFrame({'A': [6, 4, 6, 2], 'B': [3, 5, 3, 7], 'C': [1, 1, 1, 1]})
+    summary = Simulator.summarize_seats(dist, 10)
+    assert set(backtest.SEAT_PROBS) <= set(summary.columns)
+    assert summary.loc['A', ['p_seats', 'p_first', 'p_majority']].tolist() == [1.0, 0.5, 0.5]
+    assert summary.loc['C', ['p_seats', 'p_first', 'p_majority']].tolist() == [1.0, 0.0, 0.0]
