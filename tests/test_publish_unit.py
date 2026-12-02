@@ -13,7 +13,7 @@ import pytest
 from mtpy.core.io import FileSystem
 from mtpy.lib import bundle, data, publish
 from mtpy.lib.forecaster import NoPollsError
-from tests.fakes import (BACKTEST_HORIZONS, BMAPS, NAMES, REGIONS, FakeComputer, FakePollSeries, FakeSimulator, RecordingFileSystem, synthetic_analysis,
+from tests.fakes import (BACKTEST_HORIZONS, BMAPS, NAMES, REGIONS, FakeComputer, FakePollSeries, FakeSimulator, RecordingFileSystem, synthetic_analysis, synthetic_provinces,
                          synthetic_backtest, synthetic_ban, synthetic_cycle, synthetic_legal, synthetic_event, synthetic_simulator, write_backtest_source, CYCLE_SEATS,
                          synthetic_rating_check)
 
@@ -1613,6 +1613,15 @@ def test_export_event_model_districts_slices_the_provinces_of_the_backtest(tmp_p
     vox = [r for r in data['rows'] if r['horizon'] == 6 and r['region'] == 42 and r['party'] == 'VOX'][0]
     assert vox['official_seats'] == 0 and vox['lo95_seats'] == 0
     assert publish.export_event_model_districts(folder, '2019-11-10') == (None, None)
+    # a party that did not stand in a district has no official seats in the table (Canarias 2023): 0
+    table = synthetic_provinces()
+    table.loc[0, 'official_seats'] = float('nan')
+    table.loc[1, ['model_seats', 'lo95_seats']] = float('nan')
+    table.to_csv(os.path.join(folder, publish.EVENT_PROVINCES_FILE), index=False)
+    rows = publish.export_event_model_districts(folder, '2023-07-23')[0]['rows']
+    pp = next(r for r in rows if (r['horizon'], r['region'], r['party']) == (6, 28, 'PP'))
+    psoe = next(r for r in rows if (r['horizon'], r['region'], r['party']) == (6, 28, 'PSOE'))
+    assert pp['official_seats'] == 0 and psoe['model_seats'] is None and psoe['lo95_seats'] is None
     assert publish.export_event_model_districts(write_backtest_source(str(tmp_path / 'np')), '2023-07-23') == (None, None)
     assert publish.export_event_model_districts(None, '2023-07-23') == (None, None)
 
