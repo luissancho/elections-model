@@ -1561,3 +1561,30 @@ def test_get_polls_metric_sums_each_block_with_the_map_of_its_election():
                              'UP': [0.78], 'PACMA': [-0.3]}, index=c.polls.index).reindex(columns=GAD3_PARTIES)
     df = c.get_polls_metric('error', bmap='vs', featured=False)
     assert df['Izquierda'].iloc[0] == pytest.approx(1.56) and df['Derecha'].iloc[0] == pytest.approx(-0.19)
+
+
+def test_compute_errors_saves_party_errors_only_on_the_rows_the_poll_published(monkeypatch):
+    """`polls_results` guarda una fila por partido publicado (con su nombre y su cifra): el error de FA con el FV
+    sumado va a la fila de FA de un sondeo que publicó FA, pero un sondeo que sólo publicó FV no gana una fila de
+    FA sin cifra ni nombre (dos de esas en un sondeo, CDC y EHB en 2015, rompían la lectura de la serie)."""
+    import mtpy.lib.computer as computer_module
+    c = gad3_29n_computer()
+    event = pd.Timestamp('2026-11-29')
+    extra = pd.MultiIndex.from_tuples([(event, pd.Timestamp('2026-10-01'), 3, 0)], names=c.keys)
+    only_fv = pd.DataFrame({'pollster': ['X'], 'PP': [33.], 'PSOE': [28.], 'VOX': [16.], 'SALF': [1.5],
+                            'FV': [7.0], 'UP': [0.5]}, index=extra).reindex(columns=c.series.columns)
+    c.series = pd.concat([c.series, only_fv]).sort_index()
+    saved = {}
+    monkeypatch.setattr(computer_module, 'save_model_data', lambda name, data: saved.setdefault(name, data).shape[0])
+    c.compute_errors(save=True)
+    rows = saved['PollsResults'].reset_index()
+    fa = c.parties.set_index('name').loc['FA', 'id']
+    by_poll = rows.loc[rows.party_id == fa].set_index('pollster_id')['error']
+    assert list(by_poll.index) == [2] and by_poll.loc[2] == pytest.approx(1.26)
+    # Toda fila guardada es de un partido que el sondeo publicó (el FV, sumado a FA, se queda sin error: no se
+    # guarda y sigue vacío, como estaba, porque FV no tiene resultado)
+    pmap = c.parties.set_index('name')['id']
+    published = {(d, pid, party_id) for (_, d, pid, _), row in c.polls[GAD3_PARTIES].iterrows()
+                 for party_id in pmap[row.dropna().index]}
+    assert {(r.date, r.pollster_id, r.party_id) for r in rows.itertuples()} <= published
+    assert len(rows) == len(published) - 2

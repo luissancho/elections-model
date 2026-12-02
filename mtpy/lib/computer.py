@@ -1513,6 +1513,10 @@ class Computer(Core):
         bias = errors_lor['error'].rename(columns=pmap).stack().rename_axis(rkeys).rename('bias').apply(self.lor_to_bias)
 
         dr = pd.concat([error, bias], axis=1).sort_index().round(2).astype(float)
+        # Only on the rows the poll published (`polls_results` keeps one per published party, with its name and
+        # figure): a party that only gets a figure by folding its sources (FA from FV) gains no row of its own
+        published = self.polls[[n for n in self.names if n in self.polls.columns]].rename(columns=pmap).stack()
+        dr = dr.loc[dr.index.isin(published.index.set_names(rkeys))]
 
         if self.verbose > 0:
             print('Build aggregated biases...')
