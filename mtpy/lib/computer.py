@@ -797,6 +797,92 @@ class Computer(Core):
 
         return bm
 
+    @staticmethod
+    def fold_agg_sources(
+        polls: pd.DataFrame,
+        event_params: dict[str, dict]
+    ) -> pd.DataFrame:
+        """
+        Polls with the figures of the names a party absorbs nationwide added to that party, as the result of the
+        election counts them: the nationwide `agg` rules of the `smap` of each election, read as the poll average
+        reads them (`Simulator.poll_blocks`). In 2026 the result of FA has the Valencian list inside, so the FV
+        (and SUMAR) of a poll adds to its FA before comparing; the absorbed names are left null. A party with no
+        figure in the poll and none of its sources stays null, and an election without `smap` is left as it is.
+
+        Parameters
+        ----------
+        polls : pd.DataFrame
+            Percentages per party (0-100), one row per poll, with an `event_date` index level.
+        event_params : dict
+            Parameters of each election, by ISO date (`smap` and `parties.event`).
+
+        Returns
+        -------
+        pd.DataFrame
+            A copy of `polls` with the sources folded into their parties.
+        """
+        # Local import: the simulator imports this module (circular at module level)
+        from .simulator import Simulator
+
+        out = polls.copy()
+        dates = pd.DatetimeIndex(out.index.get_level_values('event_date'))
+        for event_date in dates.unique():
+            params = event_params.get(event_date.strftime('%Y-%m-%d')) or {}
+            smap = params.get('smap') or {}
+            if not smap:
+                continue
+            names = list((params.get('parties') or {}).get('event') or smap)
+            rows = np.asarray(dates == event_date)
+            for party, members in Simulator.poll_blocks(names, smap).items():
+                sources = [n for n in members[1:] if n in out.columns]
+                if not sources:
+                    continue
+                if party not in out.columns:
+                    out[party] = np.nan
+                out.loc[rows, party] = out.loc[rows, [party] + sources].sum(axis=1, min_count=1)
+                out.loc[rows, sources] = np.nan
+
+        return out
+
+    def event_bmap_only(
+        self,
+        frame: pd.DataFrame,
+        name: str
+    ) -> pd.DataFrame:
+        """
+        A frame of figures per party with the parties that the `name` map of its own election leaves out set to
+        null: `merge_bmaps` joins the maps of every election (PACMA is in the `vs` Izquierda of 2016), and a
+        party that is not in the blocks of an election must not count in them, neither in its polls nor in its
+        result (it stays among the rest). The rows of an election without that map are left as they are.
+
+        Parameters
+        ----------
+        frame : pd.DataFrame
+            One column per party, the election date in the first index level (polls or results).
+        name : str
+            Name of the map (`vs`, `main`...).
+
+        Returns
+        -------
+        pd.DataFrame
+            A copy of `frame`.
+        """
+        merged = self.merge_bmaps(name)
+        members = [p for block in merged.values() for p in block if p in frame.columns]
+        out = frame.copy()
+        dates = pd.DatetimeIndex(out.index.get_level_values(0))
+        for event_date in dates.unique():
+            bmap = (self.event_params.get(event_date.strftime('%Y-%m-%d')) or {}).get('bmaps', {}).get(name)
+            if bmap is None:
+                continue
+            blocks = bmap.values() if isinstance(bmap, dict) else bmap
+            own = {p for block in blocks for p in ([block] if isinstance(block, str) else block)}
+            outside = [p for p in dict.fromkeys(members) if p not in own]
+            if outside:
+                out.loc[np.asarray(dates == event_date), outside] = np.nan
+
+        return out
+
     def set_reg_params(
         self,
         reg_params: Optional[dict[str, Any]] = None
@@ -1383,7 +1469,8 @@ class Computer(Core):
             A table containing the computed values of each poll.
         """
         columns = ['error_avg', 'error_blocks', 'error_within', 'bias_avg', 'bias_blocks', 'bias_within', 'bias']
-        df = self.polls.drop(columns=columns)
+        # Each poll with the candidacies of the result: what the result counts inside a party adds to it
+        df = self.fold_agg_sources(self.polls.drop(columns=columns), self.event_params)
         results = self.events.drop(columns=columns)
 
         if self.verbose > 0:
@@ -1443,11 +1530,16 @@ class Computer(Core):
 
         # Bias in the split of each `vs` block between its parties (log-odds, see `within_block_bias`), so
         # that a poll that gets the blocks right but swaps votes between allies is told apart
+        # (each election with the parties of its own `vs` map)
         bias_within = self.within_block_bias(
-            errors_pct['poll'].mul(100), errors_pct['event'].mul(100), self.merge_bmaps('vs')
+            self.event_bmap_only(errors_pct['poll'].mul(100), 'vs'),
+            self.event_bmap_only(errors_pct['event'].mul(100), 'vs'),
+            self.merge_bmaps('vs')
         )
         # The same split in percentage points: the error that redistributes votes within a block
-        error_within = self.block_error_decomposition(errors_pct['error'].mul(100), self.merge_bmaps('vs'))['error_within']
+        error_within = self.block_error_decomposition(
+            self.event_bmap_only(errors_pct['error'].mul(100), 'vs'), self.merge_bmaps('vs')
+        )['error_within']
 
         dp = pd.concat([error_avg, error_blocks, error_within, bias_avg, bias_blocks, bias_within], axis=1)
 
@@ -2296,6 +2388,11 @@ class Computer(Core):
             bmap = self.merge_bmaps(bname)
         parties = self.parties['name'].tolist()
 
+        # A named map counts in each election only the parties of its own map (see `event_bmap_only`)
+        if bname is not None:
+            polls = self.event_bmap_only(polls, bname)
+            events = self.event_bmap_only(events, bname)
+
         # In case we are evaluating the error over grouped blocks of parties, we need to build the blocks properly
         blocks = build_blocks(bmap, parties)
         names = blocks.index.tolist()
@@ -2871,6 +2968,8 @@ class Computer(Core):
         if bmap is None:
             bmap = names
         elif isinstance(bmap, str):
+            # Each election sums only the parties of its own map (see `event_bmap_only`)
+            df = self.event_bmap_only(df, bmap)
             bmap = self.merge_bmaps(bmap)
 
         block_results = group_results(df, bmap=bmap)

@@ -385,7 +385,8 @@ def export_event_model_districts(source, event_date: str) -> tuple:
         ``(data, frame)``: ``horizons`` (ascending) and ``rows`` (``MODEL_DISTRICT_COLUMNS``, by horizon, region
         and then official seats and share, descending; shares rounded to ``PCT_DECIMALS``, seats to integers: the
         model seats are the central allocation of the nowcast run of the case, the one its national seats add
-        up to) and its CSV twin; ``(None, None)`` without a source, a file or rows of the election. The backtest
+        up to; a missing official seat count is 0, a missing model one ``None``) and its CSV twin; ``(None, None)``
+        without a source, a file or rows of the election. The backtest
         keeps only the cells with an official or simulated share of at least 1%: a party missing from a
         district there got neither a seat nor 1% in it.
     """
@@ -400,12 +401,15 @@ def export_event_model_districts(source, event_date: str) -> tuple:
 
     table = table.reindex(columns=MODEL_DISTRICT_COLUMNS).copy()
     table = round_cols(table, pct=[col for col in MODEL_DISTRICT_COLUMNS if col.endswith('_pct')])
+    # a party that did not stand in a district has no official seats there in the table (Canarias 2023, Castilla y
+    # León 2026): none, as the backtest counts it
+    table['official_seats'] = table['official_seats'].fillna(0)
     for col in MODEL_DISTRICT_SEATS:
         table[col] = table[col].round().astype('Int64')
     table[['horizon', 'region']] = table[['horizon', 'region']].astype(int)
     table = table.sort_values(['horizon', 'region', 'official_seats', 'official_pct'],
                               ascending=[True, True, False, False], kind='stable', ignore_index=True)
-    rows = [{key: (None if value is pd.NA or (isinstance(value, float) and pd.isna(value))
+    rows = [{key: (None if value is None or value is pd.NA or (isinstance(value, float) and pd.isna(value))
                    else int(value) if key in MODEL_DISTRICT_SEATS or key in ('horizon', 'region') else value)
              for key, value in row.items()} for row in table.to_dict(orient='records')]
 
