@@ -1459,3 +1459,105 @@ def test_weighted_mean_weighs_the_values_it_has():
     """Con datos, la media ponderada de siempre: los valores nulos no cuentan y su peso tampoco."""
     assert Computer.weighted_mean(pd.Series([1., 3.]), pd.Series([3., 1.])) == pytest.approx(1.5)
     assert Computer.weighted_mean(pd.Series([2., np.nan]), pd.Series([.7, .3])) == pytest.approx(2.)
+
+
+# --- 2026-12-02: sondeo y resultado con las mismas candidaturas y los mismos bloques ---
+
+GAD3_29N = {
+    'parties': {'event': ['PP', 'PSOE', 'VOX', 'FA', 'UP', 'SALF'],
+                'polls': ['PP', 'PSOE', 'VOX', 'FA', 'UP', 'SALF', 'SUMAR', 'FV', 'UPN']},
+    'bmaps': {'main': ['PP', 'PSOE', 'VOX', 'FA', 'UP'],
+              'vs': {'Derecha': ['PP', 'VOX', 'SALF'], 'Izquierda': ['PSOE', 'SUMAR', 'FA', 'FV', 'UP']}},
+    'smap': {'FA': [{'type': 'agg', 'names': ['SUMAR', 'FV']},
+                    {'type': 'geo', 'names': ['FV'], 'regions': ['3', '12', '46']}],
+             'UP': {'type': 'sub', 'names': ['FA'], 'regions': {'exclude': ['8']}},
+             'PP': {'type': 'agg', 'names': ['UPN']}, 'SALF': {'type': 'sub', 'names': ['VOX']}},
+}
+# Una elección anterior en la que PACMA sí estaba en la Izquierda (los `vs` de 2016 y abril de 2019)
+OLD_VS = {'bmaps': {'main': ['PP', 'PSOE'], 'vs': {'Derecha': ['PP'], 'Izquierda': ['PSOE', 'PACMA']}}}
+GAD3_PARTIES = ['PP', 'PSOE', 'VOX', 'SALF', 'FA', 'FV', 'SUMAR', 'UP', 'UPN', 'PACMA']
+
+
+def gad3_29n_computer():
+    """Computer sin base de datos con el último sondeo de GAD3 para el 29-N (16-19 de noviembre) y el resultado
+    provisional: FV va aparte en el sondeo y dentro de FA en el resultado, y GAD3 no publica PACMA."""
+    c = bare_computer()
+    c.names = list(GAD3_PARTIES)
+    c.parties = pd.DataFrame({'name': GAD3_PARTIES, 'id': range(1, len(GAD3_PARTIES) + 1)})
+    c.event_params = {'2026-11-29': GAD3_29N, '2016-06-26': OLD_VS}
+    c.error_weights = {'blocks': .7, 'within': .3}
+    event = pd.Timestamp('2026-11-29')
+    index = pd.MultiIndex.from_tuples([(event, pd.Timestamp('2026-11-19'), 2, 62), (event, event, np.nan, np.nan)],
+                                      names=c.keys)
+    figures = {'PP': [31.1, 32.95], 'PSOE': [28.4, 28.88], 'VOX': [18.1, 16.10], 'SALF': [1.3, 1.64],
+               'FA': [6.5, 6.74], 'FV': [1.5, np.nan], 'SUMAR': [np.nan, np.nan], 'UP': [1.1, 0.32],
+               'UPN': [np.nan, np.nan], 'PACMA': [np.nan, 0.30]}
+    c.series = pd.DataFrame({
+        'pollster': ['GAD3', None], 'error_avg': np.nan, 'error_blocks': np.nan, 'error_within': np.nan,
+        'bias_avg': np.nan, 'bias_blocks': np.nan, 'bias_within': np.nan, 'bias': np.nan, **figures
+    }, index=index)
+    return c
+
+
+def test_fold_agg_sources_adds_to_a_party_the_names_its_result_counts():
+    """El resultado del 29-N cuenta la lista valenciana dentro de FA: el FV del sondeo se suma a su FA antes de
+    comparar, como hace el promedio (`Simulator.poll_blocks`). Las reglas con provincias o de otro tipo no suman,
+    un partido sin cifra no pasa a tener 0 y una elección sin `smap` queda como estaba."""
+    keys = ['event_date', 'date', 'pollster_id', 'sponsor_id']
+    index = pd.MultiIndex.from_tuples([
+        (pd.Timestamp('2026-11-29'), pd.Timestamp('2026-11-19'), 2, 62),
+        (pd.Timestamp('2026-11-29'), pd.Timestamp('2026-11-20'), 3, 0),
+        (pd.Timestamp('2016-06-26'), pd.Timestamp('2016-06-16'), 2, 0),
+    ], names=keys)
+    polls = pd.DataFrame({'FA': [6.5, np.nan, np.nan], 'FV': [1.5, np.nan, 2.0], 'SUMAR': [np.nan, np.nan, np.nan],
+                          'PP': [31.1, 30.0, 33.0], 'UPN': [np.nan, 0.2, np.nan], 'UP': [1.1, 1.0, 20.0]}, index=index)
+    out = Computer.fold_agg_sources(polls, {'2026-11-29': GAD3_29N, '2016-06-26': OLD_VS})
+    first, second, old = out.iloc[0], out.iloc[1], out.iloc[2]
+    assert first['FA'] == pytest.approx(8.0) and np.isnan(first['FV']) and np.isnan(first['SUMAR'])
+    assert first['PP'] == pytest.approx(31.1) and first['UP'] == pytest.approx(1.1)  # UP es `sub`, no `agg`
+    assert np.isnan(second['FA']) and second['PP'] == pytest.approx(30.2) and np.isnan(second['UPN'])
+    assert old.tolist() == pytest.approx(polls.iloc[2].tolist(), nan_ok=True)  # 2016 no tiene `smap`
+    assert polls.iloc[0]['FV'] == 1.5  # sin efectos sobre la tabla de entrada
+
+
+def test_event_bmap_only_leaves_out_the_parties_outside_the_map_of_the_election():
+    """El `vs` fusionado de todas las elecciones pone a PACMA en la Izquierda (2016); en el 29-N no está en
+    ningún bloque, así que no cuenta ni en el sondeo ni en el resultado: queda en «otros»."""
+    c = gad3_29n_computer()
+    out = c.event_bmap_only(c.events, 'vs')
+    assert np.isnan(out.loc[pd.Timestamp('2026-11-29'), 'PACMA'])
+    assert out.loc[pd.Timestamp('2026-11-29'), 'PSOE'] == pytest.approx(28.88)
+    index = pd.Index([pd.Timestamp('2016-06-26')], name='date')
+    old = c.event_bmap_only(pd.DataFrame({'PSOE': [22.6], 'PACMA': [1.2]}, index=index), 'vs')
+    assert old.iloc[0].tolist() == pytest.approx([22.6, 1.2])  # en 2016 sí era de la Izquierda
+
+
+def test_compute_errors_compares_the_29n_gad3_poll_with_the_same_candidacies_and_blocks():
+    """GAD3, 16-19 de noviembre: FA+FV 8,0 frente al 6,74 de FA (que lleva dentro la lista valenciana), y el
+    margen sin PACMA. Error medio (|e| de PP, PSOE, VOX, FA y UP pesado por su voto) 1,36, no 1,28; error de
+    bloques (Derecha − Izquierda, sondeo menos resultado) 13,0 − 14,75 = −1,75, no −1,45; y el reparto dentro
+    de los bloques se mide con FA+FV."""
+    c = gad3_29n_computer()
+    out = c.compute_errors(save=False).iloc[0]
+    assert out['error_avg'] == pytest.approx(1.36, abs=.005)
+    assert out['error_blocks'] == pytest.approx(-1.75, abs=.005)
+    errors = (c.polls[GAD3_PARTIES].pipe(Computer.fold_agg_sources, c.event_params).iloc[0]
+              - c.events[GAD3_PARTIES].iloc[0])
+    split = Computer.block_error_decomposition(errors.to_frame().T, {k: v for k, v in GAD3_29N['bmaps']['vs'].items()})
+    assert out['error_within'] == pytest.approx(split['error_within'].iloc[0], abs=.01)
+
+
+def test_get_polls_metric_sums_each_block_with_the_map_of_its_election():
+    """Las columnas de bloque de la parte `poll-errors` suman los errores de los partidos del `vs` de la propia
+    elección: el error de PACMA de un sondeo del 29-N que lo publica no entra en la Izquierda."""
+    c = gad3_29n_computer()
+    c.series['featured'], c.series['computed'] = True, True
+    c.series['days'], c.series['sample_size'], c.series['proc_sample'] = [10, 0], [1501, 0], [1501, 0]
+    c.series['weight_over'], c.series['weight_sample'] = [1., np.nan], [1.12, np.nan]
+    c.series['mtype'], c.series['ctype'], c.series['error_avg'] = None, None, 1.36
+    c.drange, c.n_last, c.drop_ctypes = (0, 60), None, None
+    c.series.loc[c.polls.index, 'PACMA'] = 0.0  # un sondeo que sí publica PACMA
+    c.errors = pd.DataFrame({'PP': [-1.85], 'PSOE': [-0.48], 'VOX': [2.0], 'SALF': [-0.34], 'FA': [1.26],
+                             'UP': [0.78], 'PACMA': [-0.3]}, index=c.polls.index).reindex(columns=GAD3_PARTIES)
+    df = c.get_polls_metric('error', bmap='vs', featured=False)
+    assert df['Izquierda'].iloc[0] == pytest.approx(1.56) and df['Derecha'].iloc[0] == pytest.approx(-0.19)
