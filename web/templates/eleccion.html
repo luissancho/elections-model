@@ -66,6 +66,10 @@
                   <th scope="col">% Voto</th>
                   <th scope="col"><span class="sr-only">Barra del voto</span></th>
                   <th scope="col">Escaños</th>
+                  {% if has_changes %}
+                  <th scope="col" title="Cambio del voto, en puntos, frente al {{ previous.date|date }}">± Voto</th>
+                  <th scope="col" title="Cambio de escaños frente al {{ previous.date|date }}">± Esc.</th>
+                  {% endif %}
                 </tr>
               </thead>
               <tbody>
@@ -75,6 +79,10 @@
                   <td>{{ row.pct|pct }}</td>
                   <td><span class="bar"><i style="width: {{ row.pct|bar(0, pct_max) }}%; background: {{ row.color }}"></i></span></td>
                   <td><strong>{{ row.seats|int }}</strong></td>
+                  {% if has_changes %}
+                  <td>{% if row.pct_change is not none %}{{ m.badge(row.pct_change, 1) }}{% else %}<span class="mut" title="No se presentó con estas siglas el {{ previous.date|date }}">nuevo</span>{% endif %}</td>
+                  <td>{% if row.seats_change is not none %}{{ m.badge(row.seats_change) }}{% endif %}</td>
+                  {% endif %}
                 </tr>
                 {% endfor %}
               </tbody>
@@ -88,8 +96,16 @@
             Cada fila es un partido, con su voto en porcentaje y sus escaños según el resultado oficial. La tabla
             enseña los partidos principales de la elección; «Ver más» destapa el resto.
           </p>
+          {% if has_changes %}
+          <p>
+            Las dos últimas columnas comparan con la elección anterior del mismo ámbito, la del
+            <a href="{{ previous.href }}">{{ previous.date|date }}</a>: el cambio del voto, en puntos, y el de los
+            escaños. Se compara cada partido con las mismas siglas; uno que entonces fue con otro nombre o dentro de
+            otra candidatura sale como nuevo.
+          </p>
+          {% endif %}
           <p>Es la referencia con la que se miden todos los errores de esta página: cada error es sondeo menos resultado.</p>
-          <p>No dice cómo se repartió el voto en cada circunscripción: es el total del ámbito.</p>
+          <p>Es el total del ámbito{% if territory %}; el reparto de cada circunscripción está en «Resultado por territorio»{% endif %}.</p>
           {% endcall %}
         {{ m.card_end() }}
         {% if block_result_rows %}
@@ -121,6 +137,86 @@
         {{ m.card_end() }}
         {% endif %}
       </div>
+      {% if participation %}
+      {{ m.card_start('participation', 'Participación', 'Cuántos electores votaron y cómo: la participación, la abstención, el censo y los votos en blanco y nulos' ~ (', con el cambio frente a la elección del ' ~ previous.date|date ~ '.' if participation_compared else '.')) }}
+        {{ m.kpis(participation) }}
+        {% call m.how() %}
+        <p>
+          La participación es la parte del censo que votó; la abstención, la que no. Los votos válidos son los de las
+          candidaturas más los blancos; los nulos no cuentan para el reparto. El voto en blanco se da sobre los votos
+          válidos y el nulo, sobre los votantes, como en el escrutinio oficial.
+        </p>
+        {% if participation_compared %}
+        <p>Los cambios comparan con la elección anterior del mismo ámbito, la del <a href="{{ previous.href }}">{{ previous.date|date }}</a>.</p>
+        {% endif %}
+        {% endcall %}
+      {{ m.card_end() }}
+      {% endif %}
+      {% if territory %}
+      {{ m.card_start('territory', 'Resultado por territorio', 'Los escaños, el voto y la participación de cada circunscripción en el resultado oficial.') }}
+        <div class="series-controls" id="territory-controls" hidden>
+          {% if territory_levels %}
+          <fieldset id="territory-level" class="seg">
+            <legend>Nivel</legend>
+            <label><input type="radio" name="level" value="ccaa" checked> CCAA</label>
+            <label><input type="radio" name="level" value="prov"> Provincia</label>
+          </fieldset>
+          {% endif %}
+          <fieldset id="territory-mode" class="seg">
+            <legend>Mostrar</legend>
+            <label><input type="radio" name="tmode" value="esc" checked> Escaños</label>
+            <label><input type="radio" name="tmode" value="pct"> % Voto</label>
+            <label><input type="radio" name="tmode" value="turnout"> Participación</label>
+          </fieldset>
+        </div>
+        <div class="et-wrap">
+          <table id="district-table" class="geo">
+            <caption>Escaños de cada partido en cada circunscripción; cada fila suma los de la suya.</caption>
+            <thead>
+              <tr>
+                <th scope="col" data-key="name" aria-sort="ascending">Circunscripción</th>
+                {% for name in territory.parties %}
+                <th scope="col" class="p" data-key="{{ name }}" title="{{ catalog[name].fullname }}"><span class="dot" style="background-color: {{ catalog[name].color }}"></span>{{ name }}</th>
+                {% endfor %}
+                <th scope="col" data-key="total">Total</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for row in territory.rows %}
+              <tr>
+                <td>{{ row.name }}</td>
+                {% for seats in row.cells %}
+                <td>{{ seats|int if seats else '—' }}</td>
+                {% endfor %}
+                <td>{{ row.seats|int }}</td>
+              </tr>
+              {% endfor %}
+              <tr class="total">
+                <td>TOTAL</td>
+                {% for seats in territory.total.cells %}
+                <td>{{ seats|int if seats else '—' }}</td>
+                {% endfor %}
+                <td>{{ territory.total.seats|int }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        {% call m.how() %}
+        <p>
+          Cada fila es una circunscripción{% if territory_levels %} o, con el nivel CCAA, una comunidad autónoma, que
+          suma los escaños de sus provincias{% endif %}. Cada columna es un partido con escaño o con al menos el 1 % del
+          voto del ámbito; un guion es que no sacó escaño (o, en el voto, que no se presentó). El color de cada celda se
+          intensifica con el valor dentro de su columna y el punto junto al nombre marca al partido ganador.
+        </p>
+        <p>
+          «% Voto» da el voto de cada partido sobre los votos válidos{% if territory_levels %}; en una comunidad, la
+          media de sus provincias pesada por sus votos válidos{% endif %}. «Participación» da el censo, los votantes, la
+          participación y los votos en blanco y nulos de cada territorio.
+        </p>
+        <p>Los encabezados ordenan la tabla.</p>
+        {% endcall %}
+      {{ m.card_end() }}
+      {% endif %}
       {% if has_model %}
       {{ m.card_start('series', 'Promedio de sondeos', 'La intención de voto de cada partido a lo largo del ciclo según el promedio ponderado del modelo, congelado a ' ~ series_horizon|int ~ ' días de la elección, y el resultado oficial al final.',
                       tools=m.download_button('series-download', (event.name ~ ' · ' if event.name else '') ~ event.event_date|date,
@@ -307,6 +403,81 @@
           de la elección.
         </p>
         <p>Una probabilidad no se acierta ni se falla en una sola elección: una baja que se cumple no es por sí sola un error.</p>
+        {% endcall %}
+      {{ m.card_end() }}
+      {% endif %}
+      {% if model_districts %}
+      {{ m.card_start('model-districts', 'El modelo, provincia a provincia', 'Dónde acertó y dónde falló el reparto de escaños del modelo en cada circunscripción; de entrada, a ' ~ model_districts[0].horizon|int ~ ' días.') }}
+        {% if model_districts|length > 1 %}
+        <fieldset id="districts-horizon" class="seg" hidden>
+          <legend>Horizonte</legend>
+          {% for table in model_districts %}
+          <label><input type="radio" name="dhorizon" value="{{ table.horizon|int }}"{% if loop.first %} checked{% endif %}> A {{ table.horizon|int }} días</label>
+          {% endfor %}
+        </fieldset>
+        {% endif %}
+        {% for table in model_districts %}
+        <div class="horizon" data-horizon="{{ table.horizon|int }}"{% if not loop.first %} hidden{% endif %}>
+          {% set rest = table.n_regions - table.exact %}
+          {% set wrong = 'dio a otro partido ' ~ table.misplaced ~ ' de los ' ~ table.n_seats ~ ' escaños' %}
+          <p class="muted">
+            A {{ table.horizon|int }} días, el modelo
+            {% if not rest %}clavó el reparto de todas las circunscripciones.
+            {% elif not table.exact %}no clavó el reparto de ninguna de las {{ table.n_regions }} circunscripciones: {{ wrong }}.
+            {% else %}clavó el reparto de {{ table.exact }} de las {{ table.n_regions }} circunscripciones; en
+            {{ 'la otra' if rest == 1 else 'las otras ' ~ rest }} {{ wrong }}.{% endif %}
+          </p>
+          <div class="et-wrap">
+            <table class="geo md-table" id="md-table-{{ table.horizon|int }}">
+              <caption>Escaños que dio el modelo en cada circunscripción; donde falló, la flecha lleva a los que salieron.</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Circunscripción</th>
+                  {% for name in table.parties %}
+                  <th scope="col" class="p" title="{{ catalog[name].fullname }}"><span class="dot" style="background-color: {{ catalog[name].color }}"></span>{{ name }}</th>
+                  {% endfor %}
+                  <th scope="col" title="Escaños que el modelo dio a otro partido">Fallos</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for row in table.rows %}
+                <tr{% if not row.misses %} hidden{% endif %}>
+                  <td>{{ row.name }}</td>
+                  {% for cell in row.cells %}
+                  {% if cell.miss %}
+                  <td class="miss" title="{{ table.parties[loop.index0] }}: el modelo dio {{ cell.model }}, salieron {{ cell.official }}">{{ cell.model }} → {{ cell.official }}</td>
+                  {% else %}
+                  <td>{{ cell.official if cell.official else '—' }}</td>
+                  {% endif %}
+                  {% endfor %}
+                  <td>{{ row.misses if row.misses else '—' }}</td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+          {% if table.exact %}
+          <button type="button" class="more" id="md-more-{{ table.horizon|int }}" hidden>Ver {{ 'la circunscripción' if table.exact == 1 else 'las ' ~ table.exact ~ ' circunscripciones' }} donde acertó</button>
+          {% endif %}
+        </div>
+        {% endfor %}
+        {% call m.how() %}
+        <p>
+          El modelo no sólo proyecta escaños para todo el ámbito: reparte los de cada circunscripción con la ley
+          D'Hondt sobre el voto que calcula para ella. Esta tabla compara ese reparto con el oficial. Cada fila es una
+          circunscripción en la que el modelo falló algún escaño: una celda con flecha dice cuántos dio el modelo a ese
+          partido y cuántos sacó; las demás celdas acertaron. El botón de abajo enseña también las que acertó enteras.
+        </p>
+        <p>
+          «Fallos» cuenta los escaños que el modelo dio a otro partido en esa circunscripción: si dio uno de más a
+          un partido, se lo quitó a otro, así que es la mitad de la suma de las diferencias. Sumados, son los escaños
+          mal colocados, que pueden ser más que los que separan el total del modelo del oficial: un escaño de más en
+          una provincia y uno de menos en otra se compensan en el total, pero aquí cuentan los dos.
+        </p>
+        <p>
+          El selector cambia la distancia a la elección, como en «Lo que dijo el modelo», y sus totales son los de esa
+          tarjeta.
+        </p>
         {% endcall %}
       {{ m.card_end() }}
       {% endif %}

@@ -206,7 +206,8 @@ def test_previous_result_reads_the_election_before(houses, fresh_app):
                                                {'party': 'UP', 'pct': 12.86, 'seats': 35},
                                                {'party': '-', 'pct': 1.0, 'seats': 0}])
     assert elecciones.previous_result('es', '2023-07-23') == {
-        'date': '2019-11-10', 'pct': {'PP': 20.82, 'UP': 12.86, '-': 1.0}}
+        'date': '2019-11-10', 'pct': {'PP': 20.82, 'UP': 12.86, '-': 1.0}, 'seats': {'PP': 89, 'UP': 35, '-': 0},
+        'participation': fixture_data('event-results')['participation']}
     before = elecciones.previous_result('es', '2019-11-10')
     assert before['date'] == '2015-12-20' and before['pct']['PP'] == 33.06  # the result of the fixture
     assert elecciones.previous_result('es', '2015-12-20') is None

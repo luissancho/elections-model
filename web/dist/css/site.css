@@ -921,6 +921,9 @@ tr.model-row td { background: var(--color-soft); font-weight: 600; }
 .geo .cell.is-win { font-weight: 800; box-shadow: inset 0 0 0 1.5px rgba(0, 0, 0, 0.18); }
 .tdot { display: inline-block; width: 8px; height: 8px; margin-left: 4px; border-radius: 50%; vertical-align: middle; }
 .geo tr.total td { background: var(--color-soft); border-top: 2px solid var(--color-line-strong); font-weight: 700; }
+/* «El modelo, provincia a provincia»: a seat the model gave to another party, «modelo → resultado» */
+.md-table { min-width: 0; }
+.md-table td.miss { background: #fdecc8; font-weight: 700; white-space: nowrap; }
 .scroll-hint { display: none; margin: var(--space-1) 0 0; color: var(--color-muted); font-size: 12.5px; }
 .pag { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); margin-top: var(--space-3); font-size: 13px; }
 .pag[hidden] { display: none; }

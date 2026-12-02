@@ -354,15 +354,37 @@ def synthetic_backtest():
                                  seats=seats, calibration=calibration)
 
 
-def write_backtest_source(root, scope='es', ban=False):
+def synthetic_provinces():
+    """Filas de `provinces.csv` del backtest (`backtest._provinces`) de `2023-07-23` a 6 y 30 días en dos
+    provincias, Madrid (28, 37 escaños) y Soria (42, 2): a 6 días el modelo acierta Soria y en Madrid da un escaño
+    de más a VOX y uno de menos al PSOE; a 30 días acierta las dos. Las cuantiles de escaños llevan decimales, como
+    las reales."""
+    rows = []
+    for horizon, madrid in ((6, {'PP': 16, 'PSOE': 9, 'VOX': 6}), (30, {'PP': 16, 'PSOE': 10, 'VOX': 5})):
+        for region, name, official, model in ((28, 'Madrid', {'PP': 16, 'PSOE': 10, 'VOX': 5}, madrid),
+                                              (42, 'Soria', {'PP': 1, 'PSOE': 1, 'VOX': 0}, {'PP': 1, 'PSOE': 1, 'VOX': 0})):
+            for party in ('PP', 'PSOE', 'VOX'):
+                rows.append({'event_date': '2023-07-23', 'horizon': horizon, 'region': region, 'region_name': name,
+                             'party': party, 'main': True, 'official_pct': 30.123 if party != 'VOX' else 12.0,
+                             'model_pct': 29.876, 'sd_pct': 1.5, 'official_seats': float(official[party]),
+                             'model_seats': float(model[party]), 'median_seats': float(model[party]), 'crps_seats': 0.3,
+                             'pit_pct': 0.4, 'pit_seats': 0.5, 'lo95_pct': 27.004, 'hi95_pct': 33.456,
+                             'lo95_seats': max(model[party] - 1.025, 0.0), 'hi95_seats': model[party] + 0.975})
+    return pd.DataFrame(rows)
+
+
+def write_backtest_source(root, scope='es', ban=False, provinces=False):
     """Escribe en `backtest.results_dir(root, scope)` los seis CSV de `synthetic_backtest` (`by_horizon.csv` y
-    `calibration.csv` incluidos) y su `run.json`; devuelve esa carpeta. Con `ban`, también `ban.csv`: las filas `shares` de `2023-07-23` con horizonte 0."""
+    `calibration.csv` incluidos) y su `run.json`; devuelve esa carpeta. Con `ban`, también `ban.csv`: las filas `shares` de `2023-07-23` con horizonte 0.
+    Con `provinces`, también `provinces.csv` (`synthetic_provinces`)."""
     from mtpy.lib import backtest
     folder = backtest.results_dir(root, scope)
     os.makedirs(folder, exist_ok=True)
     tables = synthetic_backtest()
     for part, name in publish.BACKTEST_FILES.items():
         getattr(tables, part.replace('-', '_')).to_csv(os.path.join(folder, name), index=False)
+    if provinces:
+        synthetic_provinces().to_csv(os.path.join(folder, publish.EVENT_PROVINCES_FILE), index=False)
     if ban:
         shares = tables.shares
         shares.loc[shares['event_date'].astype(str) == '2023-07-23'].assign(horizon=0).to_csv(
@@ -387,7 +409,23 @@ def synthetic_event():
         'votes': [8160837, 7760970, 3033744, 18054], 'pct': [33.05612, 31.43912, 12.28781, 0.13], 'seats': [160, 150, 40, 0],
     })
     pollsters = pd.DataFrame({'id': [1, 2, 3, 4], 'name': ['CIS', 'GAD3', '40dB', 'ElectoPanel']})
-    return types.SimpleNamespace(events=events, results=results, pollsters=pollsters)
+    # the result of two districts (Madrid and Soria; `-` is the rest of the candidacies) and the counts of the
+    # scrutiny of the whole scope and of Madrid: Soria has no row there
+    districts = pd.DataFrame({
+        'date': '2023-07-23', 'scope': 'es', 'region_id': [28, 28, 28, 28, 28, 42, 42, 42],
+        'region': ['Madrid'] * 5 + ['Soria'] * 3, 'party_id': [1, 2, 3, 4, 0, 1, 2, 3],
+        'party': ['PP', 'PSOE', 'VOX', 'Cs', '-', 'PP', 'PSOE', 'VOX'],
+        'votes': [1500000, 900000, 500000, 6000, 40000, 30000, 20000, 8000],
+        'pct': [50.4567, 30.0, 16.8, 0.2, 1.34, 51.7, 34.5, 13.8], 'seats': [17, 10, 5, 0, 0, 1, 1, 0],
+    })
+    turnout = pd.DataFrame({
+        'date': '2023-07-23', 'scope': 'es', 'region_id': [0, 28], 'region': [None, 'Madrid'], 'seats': [350, 37],
+        'population': [47475420, 6751251], 'stations': [60314, 7000], 'registered': [37469458, 5000000],
+        'counted': [24952447, 3500000], 'votes': [24688087, 3460000], 'abstentions': [12517011, 1500000],
+        'blank': [200673, 20000], 'invalid': [264360, 40000], 'estimated': [False, False],
+    })
+    return types.SimpleNamespace(events=events, results=results, pollsters=pollsters, districts=districts,
+                                 turnout=turnout)
 
 
 def synthetic_cycle():

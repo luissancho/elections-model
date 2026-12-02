@@ -68,7 +68,7 @@ def patched(monkeypatch):
         ev = synthetic_event()
         return real_event(scope, event_date, writer, computer=FakeComputer(), events=lambda s: ev.events,
                           results=lambda s, d, r: ev.results.loc[ev.results.date == d], pollsters=lambda: ev.pollsters,
-                          seats=lambda s, d, names: {},
+                          seats=lambda s, d, names: {}, turnout=lambda s, d: ev.turnout.loc[ev.turnout.date == d],
                           prov=lambda: {'commit': 'abc1234', 'dirty': False, 'versions': {}}, **kwargs)
 
     real_parties = publish.publish_parties
