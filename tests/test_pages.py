@@ -2520,11 +2520,12 @@ def test_eleccion_detail_renders_results_last_polls_bullseye_and_model(events_si
     assert data['split'] == {'left': 'Izquierda', 'right': 'Derecha'}
     assert data['block_colors'] == {'Derecha': fixture_data('meta')['parties'][0]['color'], 'Izquierda': pages.OTHERS_COLOR,
                                       'Otros': pages.OTHERS_COLOR}
-    # primera fila como en Promedios: hemiciclo y tabla de resultados (% Voto y Escaños, sin P(primero))
+    # primera fila como en Promedios: hemiciclo y tabla de resultados (% Voto y Escaños, sin P(primero): esa
+    # columna está sólo en «Lo que dijo el modelo»)
     results = re.search(r'<table id="results-table">(.*?)</table>', page, re.S).group(1)
     # sin la barra del voto; las dos columnas «vs 2019» llevan `title` (Luis, 2026-12-02)
     assert re.findall(r'<th scope="col">(.*?)</th>', results) == ['Partido', '% Voto', 'Escaños']
-    assert '<td>33,1%</td>' in results and '<td><strong>160</strong></td>' in results and 'P(primero)' not in page
+    assert '<td>33,1%</td>' in results and '<td><strong>160</strong></td>' in results and 'P(primero)' not in results
     assert 'id="hemicycle"' in page and 'de los 350 de la cámara' in page
     assert 'id="error-chart"' in page and 'id="split-chart"' in page and 'class="chart big" id="bullseye-chart"' in page
     assert 'cuánto falló cada sondeo en Izquierda y a la derecha, en Derecha' in page
@@ -2623,7 +2624,7 @@ def test_eleccion_detail_draws_the_average_with_the_result_and_what_the_model_sa
     table = re.search(r'<table id="model-table-6">(.*?)</table>', page, re.S).group(1)
     assert re.findall(r'<th scope="col"[^>]*>(.*?)</th>', table) == [
         'Partido', 'Resultado (%)', 'Promedio (%)', 'Error', 'Escaños reales', 'Escaños modelo', 'Rango modelo 95%',
-        'P(mayoría)']  # Luis, 2026-12-02
+        'P(escaño)', 'P(primero)', 'P(mayoría)']  # Luis, 2026-12-02
     assert table.index('<td>PP</td>') < table.index('<td>32,4</td>') < table.index('<td><strong>140</strong></td>')
     # la horquilla del 95 % como en Promedios: banda sobre los 350, marca en los escaños del modelo, línea en la mayoría
     pp = table[table.index('<td>PP</td>'):table.index('</tr>', table.index('<td>PP</td>'))]
@@ -2886,7 +2887,7 @@ def test_published_events_and_horizon_tables(events_site):
     assert [table['horizon'] for table in tables] == [6, 30]
     pp = tables[0]['rows'][0]
     assert pp == {'name': 'PP', 'official': 33.05, 'model': 32.41, 'error': round(32.41 - 33.05, 2), 'official_seats': 137, 'model_seats': 140,
-                  'seats_lo': 130.07, 'seats_hi': 149.07}
+                  'seats_lo': 130.07, 'seats_hi': 149.07, 'p_seats': None, 'p_first': None, 'p_majority': None}
     assert set(tables[0]['blocks'][0]) == {'block', 'official', 'model', 'error', 'official_seats', 'model_seats',
                                            'p_majority', 'majority', 'seats_lo', 'seats_hi'}
     assert (tables[0]['blocks'][0]['seats_lo'], tables[0]['blocks'][0]['seats_hi']) == (160, 182)
@@ -2980,7 +2981,7 @@ def test_horizon_tables_merge_vote_and_seats_and_prefer_the_horizon_run():
                          'p_majority': 0.4, 'p_majority_h': 0.45, 'majority': False, 'seats_valid': True}]}
     [table] = pages.horizon_tables(model)
     assert table['rows'] == [{'name': 'PP', 'official': 33.05, 'model': 32.41, 'error': round(32.41 - 33.05, 2), 'official_seats': 137, 'model_seats': 142,
-                              'seats_lo': None, 'seats_hi': None}]
+                              'seats_lo': None, 'seats_hi': None, 'p_seats': None, 'p_first': None, 'p_majority': None}]
     assert table['blocks'] == [{'block': 'Derecha', 'official': None, 'model': None, 'error': None, 'official_seats': 169,
                                 'model_seats': 173, 'p_majority': 0.45, 'majority': False, 'seats_lo': None, 'seats_hi': None}]  # sin `parties`, sin voto
     model['seats'][0]['model_h'] = None
@@ -3107,7 +3108,7 @@ def test_eleccion_detail_replaces_the_seats_of_an_invalid_horizon_by_a_notice(ev
     assert 'id="model-blocks-6"' in page and 'id="model-blocks-30"' in page
     thirty = page[page.index('<table id="model-table-30">'):page.index('</table>', page.index('<table id="model-blocks-30">'))]
     # 3 partidos, 2 bloques; la celda del rango de cada fila lleva además la clase `l` de su columna
-    assert 'class="rng"' not in thirty and thirty.count('<td class="na">—</td>') == 3 * 3 + 2 * 3
+    assert 'class="rng"' not in thirty and thirty.count('<td class="na">—</td>') == 3 * 5 + 2 * 3
     assert thirty.count('<td class="na l">—</td>') == 3 + 2
 
 
@@ -8731,3 +8732,22 @@ def test_with_block_changes_and_block_composition():
     blocks_of = {'PP': 'Derecha', 'PSOE': 'Izquierda', 'FA': 'Izquierda', 'UP': 'Izquierda', 'SUMAR': 'Izquierda',
                  'ERC': 'Otros'}
     assert pages.elecciones.block_composition(results, blocks_of) == {'Izquierda': 'PSOE + FA + UP', 'Derecha': 'PP'}
+
+
+def test_horizon_tables_carry_the_three_seat_probabilities_of_the_horizon_run(events_site):
+    """Cada partido de «Lo que dijo el modelo» lleva P(escaño), P(primero) y P(mayoría), las de la ejecución del
+    horizonte cuando la hay, como los escaños; la página las escribe como Promedios y un backtest anterior va con
+    guion."""
+    model = {'horizons': [6],
+             'shares': [{'horizon': 6, 'party': 'PP', 'main': True, 'official': 33.05, 'model': 32.41}],
+             'seats': [{'horizon': 6, 'party': 'PP', 'main': True, 'official': 137, 'model': 140, 'model_h': 142,
+                        'p_seats': 1.0, 'p_first': 0.8, 'p_majority': 0.01, 'p_first_h': 0.85, 'p_majority_h': 0.02,
+                        'p_seats_h': 1.0, 'seats_valid': True}],
+             'blocks': []}
+    [table] = pages.horizon_tables(model)
+    assert {key: table['rows'][0][key] for key in ('p_seats', 'p_first', 'p_majority')} == {
+        'p_seats': 1.0, 'p_first': 0.85, 'p_majority': 0.02}
+    page = html(call(events_site, '/elecciones/es/generales/2023-07')[2])
+    six = re.search(r'<table id="model-table-6">(.*?)</table>', page, re.S).group(1)
+    row = re.search(r'<td>PP</td>(.*?)</tr>', six, re.S).group(1)
+    assert row.count('<td class="na">—</td>') == 3  # the fixture backtest predates the three columns

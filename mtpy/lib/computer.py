@@ -883,6 +883,98 @@ class Computer(Core):
 
         return out
 
+    def main_names(
+        self,
+        event_date: pd.Timestamp | str
+    ) -> set[str]:
+        """
+        Parties of the `main` map of an election (`_main_members`): those almost every pollster publishes.
+
+        Parameters
+        ----------
+        event_date : pd.Timestamp or str
+            Date of the election.
+
+        Returns
+        -------
+        set of str
+            Empty when the election has no `main` map.
+        """
+        params = self.event_params.get(pd.Timestamp(event_date).strftime('%Y-%m-%d')) or {}
+        main = (params.get('bmaps') or {}).get('main') or []
+        return {p for parties in self._main_members(main).values() for p in parties}
+
+    def published_results(
+        self,
+        polls: pd.DataFrame,
+        events: pd.DataFrame
+    ) -> pd.DataFrame:
+        """
+        The result of each election repeated for each of its polls, without the minor parties the poll did not
+        publish: a party out of `main` without a figure in the poll is null in its row of the result too, so that
+        blocks and margins compare the same parties on both sides (InvyMark on 29 November 2026 did not publish
+        SALF: its right is PP + VOX in the poll and in the result). A `main` party the poll left out keeps its
+        result, and counts as 0 in the poll: almost every pollster publishes it, and when a poll lacks it the party
+        is usually new (Podemos in 2014, VOX in 2017), its voters inside other parties of the poll.
+
+        Parameters
+        ----------
+        polls : pd.DataFrame
+            Percentages per party, one row per poll, with an `event_date` index level.
+        events : pd.DataFrame
+            Percentages per party of each election, indexed by its date.
+
+        Returns
+        -------
+        pd.DataFrame
+            Indexed like `polls`, with the columns of `events`.
+        """
+        dates = pd.DatetimeIndex(polls.index.get_level_values('event_date'))
+        rows = events.reindex(dates)
+        rows.index = polls.index
+        published = polls.reindex(columns=rows.columns).notna()
+        for event_date in dates.unique():
+            main = [p for p in self.main_names(event_date) if p in published.columns]
+            if main:
+                published.loc[np.asarray(dates == event_date), main] = True
+
+        return rows.where(published)
+
+    def unpublished_main_errors(
+        self,
+        errors: pd.DataFrame,
+        published: pd.DataFrame
+    ) -> pd.DataFrame:
+        """
+        Errors per party with a `main` party the poll did not publish counted as 0 in the poll (error −result), as
+        in the margin between blocks (`published_results`), so that the blocks of `get_polls_metric` add up to it.
+
+        Parameters
+        ----------
+        errors : pd.DataFrame
+            Errors per party (points), one row per poll, with an `event_date` index level.
+        published : pd.DataFrame
+            Whether each poll published each party (after `fold_agg_sources`), like `errors`.
+
+        Returns
+        -------
+        pd.DataFrame
+            A copy of `errors`.
+        """
+        out = errors.copy()
+        dates = pd.DatetimeIndex(out.index.get_level_values('event_date'))
+        for event_date in dates.unique():
+            if event_date not in self.events.index:
+                continue
+            result = self.events.loc[event_date]
+            rows = np.asarray(dates == event_date)
+            for party in self.main_names(event_date):
+                if party in out.columns and party in result.index and pd.notna(result[party]):
+                    missing = rows & ~published[party].to_numpy(dtype=bool)
+                    out.loc[missing, party] = -float(result[party])
+
+        return out
+
     def set_reg_params(
         self,
         reg_params: Optional[dict[str, Any]] = None
@@ -1513,6 +1605,10 @@ class Computer(Core):
         bias = errors_lor['error'].rename(columns=pmap).stack().rename_axis(rkeys).rename('bias').apply(self.lor_to_bias)
 
         dr = pd.concat([error, bias], axis=1).sort_index().round(2).astype(float)
+        # Only on the rows the poll published (`polls_results` keeps one per published party, with its name and
+        # figure): a party that only gets a figure by folding its sources (FA from FV) gains no row of its own
+        published = self.polls[[n for n in self.names if n in self.polls.columns]].rename(columns=pmap).stack()
+        dr = dr.loc[dr.index.isin(published.index.set_names(rkeys))]
 
         if self.verbose > 0:
             print('Build aggregated biases...')
@@ -2388,10 +2484,12 @@ class Computer(Core):
             bmap = self.merge_bmaps(bname)
         parties = self.parties['name'].tolist()
 
-        # A named map counts in each election only the parties of its own map (see `event_bmap_only`)
+        # A named map counts in each election only the parties of its own map (see `event_bmap_only`), and each
+        # poll only the parties it published: the result of a party a poll leaves out stays among the rest on
+        # both sides (`published_results`)
         if bname is not None:
             polls = self.event_bmap_only(polls, bname)
-            events = self.event_bmap_only(events, bname)
+            events = self.published_results(polls, self.event_bmap_only(events, bname))
 
         # In case we are evaluating the error over grouped blocks of parties, we need to build the blocks properly
         blocks = build_blocks(bmap, parties)
@@ -2402,9 +2500,12 @@ class Computer(Core):
         events = group_results(events, blocks=blocks)
 
         if bname is not None:
-            for dt in events.index.get_level_values(0).astype(str).unique().tolist():
+            dates = pd.DatetimeIndex(events.index.get_level_values(0))
+            for event_date in dates.unique():
+                dt = event_date.strftime('%Y-%m-%d')
                 missing = [n for n in names if n not in list(self.event_params[dt]['bmaps'][bname])]
-                events.loc[dt, missing] = np.nan
+                if missing:
+                    events.loc[np.asarray(dates == event_date), missing] = np.nan
         
         # In case we are evaluating the error over the margin gap between the two main blocks of parties,
         # the gap is the margin of the first block over the last one, so the error is positive when the poll
@@ -2957,9 +3058,13 @@ class Computer(Core):
 
         names = [n for n in self.names if n in df.columns]
         if metric == 'error':
+            # What each poll published, with the names a party absorbs folded into it (as `compute_errors`)
+            published = self.fold_agg_sources(df[names], self.event_params).notna()
             df = df.drop(columns=names).merge(
                 self.errors[names], left_index=True, right_index=True, how='left'
             )
+            if isinstance(bmap, str):
+                df[names] = self.unpublished_main_errors(df[names], published)
         elif metric == 'bias':
             df = df.drop(columns=names).merge(
                 self.biases[names], left_index=True, right_index=True, how='left'

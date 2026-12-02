@@ -21,7 +21,7 @@ BACKTEST_FILES = {'metrics': 'metrics.csv', 'by-horizon': 'by_horizon.csv', 'blo
 BACKTEST_OPTIONAL = ('calibration',)
 
 
-PROB_PREFIXES = ('cov_', 'brier', 'log_score', 'p_majority')
+PROB_PREFIXES = ('cov_', 'brier', 'log_score', 'p_majority', 'p_seats', 'p_first')
 
 
 # Columns published as they are, without rounding: a rounded PIT could cross the edge of a bin of the histogram

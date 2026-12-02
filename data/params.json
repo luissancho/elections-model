@@ -49,7 +49,7 @@
                     "FA+UP": ["FA", "UP"]
                 },
                 "main": [
-                    "PP", "PSOE", "VOX", "FA", "UP"
+                    "PP", "PSOE", "VOX", "FA"
                 ],
                 "blocks": {
                     "Derecha": ["PP", "VOX", "SALF"],
@@ -456,7 +456,7 @@
             },
             "bmaps": {
                 "main": [
-                    "PSOE", "IU", "CDS"
+                    "PSOE", "PP", "IU", "CDS"
                 ],
                 "blocks": {
                     "Derecha": ["PP", "CDS", "ARM", "AP"],
@@ -468,6 +468,9 @@
                     "Derecha": ["PP", "CDS", "ARM", "AP"],
                     "Izquierda": ["PSOE", "IU", "LV"]
                 }
+            },
+            "smap": {
+                "PP": {"type": "agg", "names": ["AP"]}
             }
         },
         "1986-06-22": {
@@ -483,7 +486,7 @@
             },
             "bmaps": {
                 "main": [
-                    "PSOE", "AP", "CDS"
+                    "PSOE", "AP", "CDS", "IU"
                 ],
                 "blocks": {
                     "Derecha": ["AP", "CDS", "PRD", "UCD"],
@@ -495,6 +498,9 @@
                     "Derecha": ["AP", "CDS", "PRD", "UCD"],
                     "Izquierda": ["PSOE", "IU", "MUC", "PCE"]
                 }
+            },
+            "smap": {
+                "IU": {"type": "agg", "names": ["PCE"]}
             }
         },
         "1982-10-28": {
