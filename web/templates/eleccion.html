@@ -659,6 +659,11 @@
           bloque llevan signo: positivo, el sondeo daba al bloque más voto que el resultado, con el fondo en rojo si se
           quedó corto y verde si se pasó, más intenso cuanto mayor, hasta 8 puntos.
         </p>
+        <p>
+          Cada columna de bloque suma los errores de los partidos del bloque que el sondeo publica: un partido menor
+          al que no da cifra queda fuera, en el sondeo y en el resultado, y uno principal que no da cuenta como cero.
+          {%- if blocks|length >= 2 %} Por eso la columna de {{ blocks[0] }} menos la de {{ blocks[1] }} es el sesgo bloques.{% endif %}
+        </p>
         <p>Las encuestadoras van de menor a mayor error de bloques, como las barras y la diana.</p>
         <p>
           La fila «Modelo (promedio)» es el promedio del modelo en su horizonte más corto, medido igual que un sondeo,

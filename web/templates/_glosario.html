@@ -4,6 +4,7 @@
     it, the error measures: needs `error_blocks` or `blocks` (the first block names the sign of the margin) and
     `with_herding`, and optionally `with_block_error` (default true) and `with_errors` (default true), set before the
     include (`{% set with_herding = false %}`). -#}
+{%- set block_rule = 'Un partido menor al que el sondeo no da cifra no cuenta, ni en el sondeo ni en el resultado; un partido principal que no da cuenta como cero.' %}
 {%- set glossary_blocks = error_blocks if error_blocks is defined and error_blocks else (blocks if blocks is defined else []) %}
 <details class="how" id="glosario"><summary>Qué mide cada columna</summary><dl>
   {% if glossary is defined %}
@@ -14,13 +15,13 @@
   {% else %}
   {% if with_errors is not defined or with_errors %}
   <dt>Error medio</dt>
-  <dd>Distancia media, en puntos, entre el sondeo y el resultado de los partidos principales, en la que cada partido pesa según su voto en el resultado. Sin signo.</dd>
+  <dd>Distancia media, en puntos, entre el sondeo y el resultado de los partidos principales, en la que cada partido pesa según su voto en el resultado. Sin signo. Si el sondeo da por separado a partidos que fueron en una misma lista, se comparan sumados.</dd>
   {% if with_block_error is not defined or with_block_error %}
   <dt>Error de bloques</dt>
-  <dd>Cuánto se equivocó el sondeo en el margen entre los dos bloques principales, en puntos. Sin signo.</dd>
+  <dd>Cuánto se equivocó el sondeo en el margen entre los dos bloques principales, en puntos. Sin signo. {{ block_rule }}</dd>
   {% endif %}
   <dt>Sesgo bloques</dt>
-  <dd>El mismo error con signo: positivo, el sondeo daba más margen {{ 'a ' ~ glossary_blocks[0] if glossary_blocks else 'al primer bloque' }} del que hubo; negativo, más margen {{ 'a ' ~ glossary_blocks[1] if glossary_blocks|length > 1 else 'al segundo' }}.</dd>
+  <dd>El mismo error con signo: positivo, el sondeo daba más margen {{ 'a ' ~ glossary_blocks[0] if glossary_blocks else 'al primer bloque' }} del que hubo; negativo, más margen {{ 'a ' ~ glossary_blocks[1] if glossary_blocks|length > 1 else 'al segundo' }}.{% if with_block_error is defined and not with_block_error %} {{ block_rule }}{% endif %}</dd>
   {% endif %}
   {% if with_herding %}
   <dt>Rebaño</dt>

@@ -94,6 +94,26 @@ pesa menos que unas generales, según el peso que el catálogo da a su comunidad
           su encuestadora, que se cuenta más abajo. No descontamos la distancia a la votación, porque cada sondeo se compara con los demás de su misma fecha, no con el resultado a secas: un
           sondeo lejano informa de la encuestadora tanto como uno cercano.
         </p>
+        <h3 id="comparacion">Los mismos partidos en el sondeo y en las urnas</h3>
+        <p>
+          Antes de comparar un sondeo con el resultado, lo ponemos en los mismos términos: en los dos lados cuentan los
+          mismos partidos, con el mismo nombre.
+        </p>
+        <ul>
+          <li><strong>Las listas conjuntas, sumadas.</strong> Si el sondeo da por separado a partidos que fueron en
+            una misma candidatura, o a un partido con el nombre que tenía antes, sumamos sus cifras en esa
+            candidatura. En las generales de 2026 la lista valenciana de Compromís cuenta dentro de Frente Amplio: un
+            sondeo que daba a Compromís por separado se compara con Frente Amplio por la suma de los dos.</li>
+          <li><strong>Los bloques de cada elección.</strong> La derecha y la izquierda son las que define cada
+            elección. Un partido que no está en ninguno de los dos bloques cuenta entre los demás, en el sondeo y en
+            las urnas.</li>
+          <li><strong>Sólo los partidos que el sondeo publica.</strong> Si un sondeo no da cifra a un partido menor,
+            para ese sondeo sus votantes están entre los demás, así que tampoco lo contamos en el resultado con el
+            que lo comparamos. Los partidos principales son la excepción: los que aparecen en al menos nueve de cada
+            diez sondeos de las seis últimas semanas, con un 1% de media o más. Si un sondeo no da cifra a uno de
+            ellos, cuenta como cero, porque cuando falta un partido principal suele ser que aún no existía, como
+            Podemos en los sondeos de 2014, y sus futuros votantes estaban en otros partidos del sondeo.</li>
+        </ul>
         <h3 id="partes">El error de un sondeo, en dos partes</h3>
         <p>
           Cada sondeo se compara con el resultado oficial de su elección. Su error tiene dos partes:
@@ -868,7 +888,9 @@ pesa menos que unas generales, según el peso que el catálogo da a su comunidad
             diferencial de 2 ya sea una diferencia grande. Las medidas descriptivas en puntos son el error medio
             (la media de |<var>p</var><sub><var>j</var></sub> − <var>r</var><sub><var>j</var></sub>| sobre los partidos
             principales de la elección, ponderada por el voto real) y el sesgo de bloques (el margen entre el primer
-            bloque y el segundo en el sondeo menos el mismo margen en las urnas, con signo). Los pesos 0,7 y 0,3 y la
+            bloque y el segundo en el sondeo menos el mismo margen en las urnas, con signo). En la parte de los
+            bloques y en el sesgo de bloques, cada bloque suma en el sondeo y en las urnas los mismos partidos: los
+            que el sondeo publica y los principales, que cuentan como cero si no los da. Los pesos 0,7 y 0,3 y la
             ponderación por el voto real, que hace que el error con un partido pequeño pese poco mientras el log-odds
             lo amplifica, son convenciones del modelo que no hemos comparado con alternativas.
           </p>
