@@ -47,6 +47,9 @@ MODEL_ROW = 'Modelo (promedio)'
 REST_PARTY = '-'
 # Decimals of the participation figures (the turnout, the blank and the invalid votes), as the official results
 TURNOUT_DIGITS = 2
+# Decimals of the errors and biases in points (poll minus result) on the detail of an election (Luis, 2026-12-02: with
+# one, the rounding confused, as a margin that was not the difference of the two block columns)
+ERROR_DIGITS = 2
 # Index of the detail of a past election in its event bar, as Promedios (Luis, 2026-12-02): ``(id, label)`` of each
 # section in page order; the ids are the anchors. The page drops the ones it does not render
 ELECTION_SECTIONS = (
@@ -1370,7 +1373,7 @@ def election_bar(scope: str, date: str, n_seats: Optional[int], sections: Sequen
 def summary_kpis(event: dict, blocks: Sequence[str]) -> list:
     """
     The figures of the polls of an election, in the grey boxes on top of its page: how many polls and pollsters,
-    and their mean errors against the official result (one decimal, as the rest of the page).
+    and their mean errors against the official result (``ERROR_DIGITS`` decimals, as the rest of the page).
 
     Parameters
     ----------
@@ -1392,11 +1395,11 @@ def summary_kpis(event: dict, blocks: Sequence[str]) -> list:
     rows = [
         {'label': 'Sondeos', 'value': fmt_int(event.get('n_polls')), 'unit': '', 'support': 'de todo el ciclo'},
         {'label': 'Encuestadoras', 'value': fmt_int(event.get('n_pollsters')), 'unit': '', 'support': None},
-        {'label': 'Error medio', 'value': fmt_num(summary.get('error_avg'), 1), 'unit': '',
+        {'label': 'Error medio', 'value': fmt_num(summary.get('error_avg'), ERROR_DIGITS), 'unit': '',
          'support': 'puntos por partido'},
-        {'label': 'Error de bloques', 'value': fmt_num(summary.get('error_blocks_abs'), 1), 'unit': '',
+        {'label': 'Error de bloques', 'value': fmt_num(summary.get('error_blocks_abs'), ERROR_DIGITS), 'unit': '',
          'support': 'puntos de margen'},
-        {'label': 'Sesgo bloques', 'value': fmt_num(bias, 1), 'unit': '', 'support': lean},
+        {'label': 'Sesgo bloques', 'value': fmt_num(bias, ERROR_DIGITS), 'unit': '', 'support': lean},
     ]
 
     return [dict(row, ok=False, color=None) for row in rows]

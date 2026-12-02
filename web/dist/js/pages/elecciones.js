@@ -10,7 +10,7 @@ import {parseSeriesHash} from '../blocks.js';
 import {Catalog} from '../catalog.js';
 import {DASH, fmtDate, fmtInt, fmtNum} from '../format.js';
 import {
-  DEFAULT_MEASURE, MEASURES, bySplitError, complements, errorsHash, eventKey, eventsOf, filterRows, imageTexts, meanOf,
+  DEFAULT_MEASURE, MEASURES, complements, errorsHash, eventKey, eventsOf, filterRows, imageTexts, meanOf,
   parseErrorsHash, restPoints, trendPoints, weeksTable, yearsText,
 } from '../errors.js';
 import {THEME} from '../charts/base.js';
@@ -56,14 +56,21 @@ const EVENT_COLORS = [
 ];
 
 /**
+ * Decimals of the errors and biases on the detail of an election (Luis, 2026-12-02: with one, the rounding confused,
+ * as a margin that was not the difference of the two block columns); /elecciones keeps one.
+ */
+const ERROR_DIGITS = 2;
+
+/**
  * Draw the histogram of a measure of some poll-errors rows: polls counted (unweighted) in one-point bins, with
  * the mean marked.
  *
  * @param {HTMLElement} el chart container
  * @param {object[]} rows rows with the measure
  * @param {string} measure `error_blocks_abs` or `error_avg`
+ * @param {number} digits decimals of the mean
  */
-function drawErrorHistogram(el, rows, measure) {
+function drawErrorHistogram(el, rows, measure, digits = 1) {
   const values = rows.map((row) => row[measure]).filter(Number.isFinite);
   const mean = meanOf(rows, measure);
   tryDraw(() => renderHistogram(el, values, {
@@ -71,7 +78,7 @@ function drawErrorHistogram(el, rows, measure) {
     unit: 'puntos',
     label: (start) => `${start} a ${start + 1} puntos`,
     median: mean,
-    markLabel: mean === null ? null : `Media: ${fmtNum(mean, 1)}`,
+    markLabel: mean === null ? null : `Media: ${fmtNum(mean, digits)}`,
     share: false,
     countLabel: (count) => `${count} ${count === 1 ? 'sondeo' : 'sondeos'}`,
   }), 'the error histogram');
@@ -406,9 +413,9 @@ function wirePollHistogram(polls) {
   let measure = DEFAULT_MEASURE;
   wireMeasure(document.getElementById('poll-measure'), measure, (chosen) => {
     measure = chosen;
-    drawErrorHistogram(el, polls, measure);
+    drawErrorHistogram(el, polls, measure, ERROR_DIGITS);
   });
-  drawErrorHistogram(el, polls, measure);
+  drawErrorHistogram(el, polls, measure, ERROR_DIGITS);
 }
 
 /**
@@ -709,7 +716,7 @@ function drawLastErrors(initial) {
   if (avgBars && average.length) {
     avgBars.style.height = `${average.length * BAR_ROW_HEIGHT + BAR_EXTRA_HEIGHT}px`;
     tryDraw(() => renderBars(avgBars, average.map((row) => ({name: row.pollster, error_avg: row.error_avg})),
-      {value: 'error_avg', formatter: (x) => fmtNum(x, 1)}), 'the last-poll average errors');
+      {value: 'error_avg', formatter: (x) => fmtNum(x, ERROR_DIGITS), axisFormatter: (x) => fmtNum(x)}), 'the last-poll average errors');
   }
   const rows = last.filter((row) => Number.isFinite(row.error_blocks_abs));
   if (!rows.length) {
@@ -719,16 +726,16 @@ function drawLastErrors(initial) {
   if (bars) {
     bars.style.height = `${rows.length * BAR_ROW_HEIGHT + BAR_EXTRA_HEIGHT}px`;
     tryDraw(() => renderBars(bars, rows.map((row) => ({name: row.pollster, error_blocks_abs: row.error_blocks_abs})),
-      {value: 'error_blocks_abs', formatter: (x) => fmtNum(x, 1)}), 'the last-poll errors');
+      {value: 'error_blocks_abs', formatter: (x) => fmtNum(x, ERROR_DIGITS), axisFormatter: (x) => fmtNum(x)}), 'the last-poll errors');
   }
   const el = document.getElementById('split-chart');
   if (el && split && blocks.length >= 2) {
     el.style.height = `${rows.length * BAR_ROW_HEIGHT + SPLIT_EXTRA_HEIGHT}px`;
     const side = (block) => ({key: block, name: block, color: colors[block] || THEME.barColor});
-    // from the smallest mean of the two block errors (Luis, 2026-12-02)
-    const ordered = bySplitError(rows, split.left, split.right);
-    tryDraw(() => renderDiverging(el, ordered.map((row) => ({name: row.pollster, [split.left]: row[split.left], [split.right]: row[split.right]})),
-      {left: side(split.left), right: side(split.right), formatter: (x) => fmtNum(x, 1)}), 'the block errors');
+    // in the order of «Error de bloques del último sondeo», from the smallest block error (Luis, 2026-12-02)
+    tryDraw(() => renderDiverging(el, rows.map((row) => ({name: row.pollster, [split.left]: row[split.left], [split.right]: row[split.right]})),
+      {left: side(split.left), right: side(split.right), formatter: (x) => fmtNum(x, ERROR_DIGITS),
+        axisFormatter: (x) => fmtNum(x)}), 'the block errors');
   }
 }
 
@@ -772,7 +779,7 @@ function paint() {
       target,
       last.map((row) => ({...row, event: row.pollster, event_date: meta.event_date})),
       // the model at its shortest horizon, scored like a pollster: the highlighted point, in orange
-      {blocks, color: ACCENT, highlight: modelPoint
+      {blocks, color: ACCENT, digits: ERROR_DIGITS, highlight: modelPoint
         ? {row: {...modelPoint, event: modelPoint.pollster, event_date: meta.event_date}, color: MODEL_COLOR}
         : null},
     ), 'the bullseye');
