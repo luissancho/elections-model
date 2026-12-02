@@ -1588,3 +1588,51 @@ def test_compute_errors_saves_party_errors_only_on_the_rows_the_poll_published(m
                  for party_id in pmap[row.dropna().index]}
     assert {(r.date, r.pollster_id, r.party_id) for r in rows.itertuples()} <= published
     assert len(rows) == len(published) - 2
+
+
+def invymark_29n_computer(main=('PP', 'PSOE', 'VOX', 'FA', 'UP')):
+    """`gad3_29n_computer` con el último sondeo de InvyMark (16-20 de noviembre), que sólo publica PP, PSOE, VOX y
+    FA, y con `main` a elegir."""
+    c = gad3_29n_computer()
+    c.event_params = {'2026-11-29': {**GAD3_29N, 'bmaps': {**GAD3_29N['bmaps'], 'main': list(main)}}, '2016-06-26': OLD_VS}
+    event = pd.Timestamp('2026-11-29')
+    invymark = pd.MultiIndex.from_tuples([(event, pd.Timestamp('2026-11-20'), 9, 0)], names=c.keys)
+    row = pd.DataFrame({'pollster': ['InvyMark'], 'PP': [31.5], 'PSOE': [28.7], 'VOX': [18.6], 'FA': [6.5]},
+                       index=invymark).reindex(columns=c.series.columns)
+    c.series = pd.concat([c.series, row]).sort_index()
+    return c
+
+
+def test_compute_errors_leaves_out_on_both_sides_a_minor_party_the_poll_did_not_publish():
+    """InvyMark no publica SALF ni UP. SALF no es de `main`: queda en «otros» en el sondeo y en el resultado (su
+    Derecha es PP + VOX en los dos lados). UP, mientras es de `main`, cuenta como 0, como un partido que casi todas
+    las casas publican: 50,1 − 35,2 = 14,9 frente a 49,05 − 35,94 = 13,11, error +1,79 = Derecha (+1,05) menos
+    Izquierda (−0,42 − 0,32). Fuera de `main`, UP también queda fuera de los dos lados: +1,47. Contarlo todo como 0
+    daba +0,15, un acierto por omitir a SALF. GAD3, que publica todos, no cambia."""
+    out = invymark_29n_computer().compute_errors(save=False).reset_index().set_index('pollster_id')
+    assert out.loc[9, 'error_blocks'] == pytest.approx(1.79, abs=.005)
+    assert out.loc[9, 'error_avg'] == pytest.approx(1.12, abs=.005)
+    assert out.loc[2, 'error_blocks'] == pytest.approx(-1.75, abs=.005)
+    out = invymark_29n_computer(main=('PP', 'PSOE', 'VOX', 'FA')).compute_errors(save=False)
+    assert out.reset_index().set_index('pollster_id').loc[9, 'error_blocks'] == pytest.approx(1.47, abs=.005)
+
+
+def test_get_polls_metric_counts_an_unpublished_main_party_as_in_the_margin():
+    """Las columnas de bloque cuadran con el margen: un partido de `main` que el sondeo no publica cuenta con
+    error −resultado (UP de InvyMark, −0,32) y uno que no es de `main` (SALF) no cuenta."""
+    def columns(main):
+        c = invymark_29n_computer(main)
+        c.series['featured'], c.series['computed'], c.series['days'] = True, True, 10
+        c.series['sample_size'], c.series['proc_sample'] = 1000, 1000
+        c.series['weight_over'], c.series['weight_sample'] = 1., 1.
+        c.series['mtype'], c.series['ctype'], c.series['error_avg'] = None, None, 1.
+        c.drange, c.n_last, c.drop_ctypes = (0, 60), None, None
+        errors = pd.DataFrame({'PP': [-1.85, -1.45], 'PSOE': [-0.48, -0.18], 'VOX': [2.0, 2.5], 'SALF': [-0.34, np.nan],
+                               'FA': [1.26, -0.24], 'UP': [0.78, np.nan]}, index=c.polls.index)
+        c.errors = errors.reindex(columns=GAD3_PARTIES)
+        return c.get_polls_metric('error', bmap='vs', featured=False).reset_index().set_index('pollster')
+    df = columns(('PP', 'PSOE', 'VOX', 'FA', 'UP'))
+    assert df.loc['InvyMark', 'Derecha'] == pytest.approx(1.05) and df.loc['InvyMark', 'Izquierda'] == pytest.approx(-0.74)
+    assert df.loc['GAD3', 'Izquierda'] == pytest.approx(1.56) and df.loc['GAD3', 'Derecha'] == pytest.approx(-0.19)
+    df = columns(('PP', 'PSOE', 'VOX', 'FA'))
+    assert df.loc['InvyMark', 'Izquierda'] == pytest.approx(-0.42)
