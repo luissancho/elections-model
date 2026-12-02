@@ -33,6 +33,11 @@
       {% endset %}
       {% if participation %}
       {{ m.kpis(participation, id='kpis') }}
+      {% if provisional %}
+      <p class="muted">Escrutinio provisional: sin el voto de los residentes en el extranjero (CERA), que se cuenta
+        días después. La participación se da sobre el censo de residentes, como la da el Ministerio del Interior, y no
+        se compara con la elección anterior hasta el escrutinio definitivo.</p>
+      {% endif %}
       {% endif %}
       {% if cards %}
       <div class="pcarousel">

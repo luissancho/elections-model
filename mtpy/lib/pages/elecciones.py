@@ -1894,7 +1894,9 @@ def eleccion_context(state: dict, date: str, active: str = '/elecciones') -> dic
         whether it can be grouped by community) and ``model_districts`` (``model_district_tables`` of the
         ``model-districts`` part at the horizons of ``horizon_tables``), ``event_bar`` (``election_bar``, with the
         ``ELECTION_SECTIONS`` the page renders) and ``show_event_bar`` (``True``: ``base.html`` draws the bar),
-        ``summary_kpis`` (``summary_kpis``) and ``cards`` (``election_cards``), the top of the page as Promedios; with
+        ``summary_kpis`` (``summary_kpis``) and ``cards`` (``election_cards``), the top of the page as Promedios,
+        ``provisional`` (whether the scrutiny is provisional, ``scrutiny`` of the parameters: then the participation
+        is not compared with the election before); with
         the ``districts`` part, ``initial['territory']`` (``territory_data``).
 
     Raises
@@ -2021,9 +2023,14 @@ def eleccion_context(state: dict, date: str, active: str = '/elecciones') -> dic
     context['previous'] = ({'date': previous['date'], 'href': event_href(scope, previous['date']),
                             'label': previous_label(previous, date)} if previous else None)
     context['has_changes'] = any(row['pct_change'] is not None for row in results_rows)
-    context['participation'] = participation_kpis(results.get('participation'), previous)
+    # a provisional scrutiny (``scrutiny`` of the parameters of the election, Luis 2026-12-02) has no vote from abroad
+    # and gives the turnout over the census of residents, as the Interior ministry does: it is not compared with the
+    # election before, a final scrutiny that has both
+    provisional = params.get('scrutiny') == 'provisional'
+    context['provisional'] = provisional
+    context['participation'] = participation_kpis(results.get('participation'), None if provisional else previous)
     # the changes of the participation need the participation of the election before, published since 2026-12-02
-    context['participation_compared'] = bool(previous and previous.get('participation'))
+    context['participation_compared'] = bool(previous and previous.get('participation')) and not provisional
     context['territory'] = territory_table(districts, results_rows)
     context['territory_levels'] = has_communities((districts or {}).get('regions') or [])
     # the provincial tables at the horizons of «Lo que dijo el modelo», in its order

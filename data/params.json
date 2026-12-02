@@ -73,7 +73,8 @@
             "dates": {
                 "call": "2026-10-05",
                 "campaign": "2026-11-13"
-            }
+            },
+            "scrutiny": "provisional"
         },
         "2023-07-23": {
             "parties": {

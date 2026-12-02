@@ -8827,3 +8827,20 @@ def test_eleccion_detail_draws_a_card_per_party_with_its_result_and_trend(events
     assert names and names == shown
     assert strip.count('<svg class="spark"') == len(names) and 'Último año' in strip
     assert 'title="Flechas: frente al resultado' in strip
+
+
+def test_eleccion_detail_with_a_provisional_scrutiny_does_not_compare_its_participation(events_site, monkeypatch):
+    """Con el escrutinio provisional (`scrutiny` en los parámetros de la elección, Luis 2026-12-02: el del 29-N no trae
+    el voto exterior y su censo es el de residentes, como da Interior la participación), las cajas no comparan la
+    participación ni el censo con la elección anterior, que es definitiva y sí lo incluye, y una línea lo dice."""
+    real = pages.elecciones.event_params
+    page = html(call(events_site, '/elecciones/es/generales/2023-07')[2])
+    boxes = page[page.index('id="kpis"'):page.index('id="pcards"')]
+    assert '+0,00 puntos' in boxes and 'Escrutinio provisional' not in page
+    monkeypatch.setattr(pages.elecciones, 'event_params',
+                        lambda scope, date: dict(real(scope, date), scrutiny='provisional'))
+    page = html(call(events_site, '/elecciones/es/generales/2023-07')[2])
+    boxes = page[page.index('id="kpis"'):page.index('id="pcards"')]
+    assert 'puntos' not in boxes and 'electores</div>' not in boxes.split('Censo')[1].split('</div></div>')[0]
+    assert '66,59<small>%</small>' in boxes
+    assert 'Escrutinio provisional: sin el voto de los residentes en el extranjero (CERA)' in ' '.join(page.split())
