@@ -378,23 +378,3 @@ export function imageTexts({subtitle, file}, parts, count = null) {
     file: chosen.length ? file.replace(/\.png$/, `-${fileSlug(chosen.join(' '))}.png`) : file,
   };
 }
-
-/**
- * Rows of the chart that splits the error of the last polls by block, ordered by the mean of the two block errors
- * (absolute, as the chart draws them), from the smallest; a row with one side missing counts the other, one with
- * neither goes last. Ties keep the order of `rows`.
- *
- * @param {object[]} rows last-poll rows with the signed error of each block
- * @param {string} left block drawn to the left
- * @param {string} right block drawn to the right
- * @returns {object[]} a sorted copy
- */
-export function bySplitError(rows, left, right) {
-  const mean = (row) => {
-    const values = [row[left], row[right]].filter(Number.isFinite).map(Math.abs);
-    return values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : Infinity;
-  };
-  return rows.map((row, i) => ({row, i, key: mean(row)}))
-    .sort((a, b) => (a.key - b.key) || (a.i - b.i))
-    .map(({row}) => row);
-}

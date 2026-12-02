@@ -351,7 +351,7 @@
         </fieldset>
         {% for table in horizon_tables %}
         <div class="horizon" data-horizon="{{ table.horizon|int }}"{% if not loop.first %} hidden{% endif %}>
-          <p class="muted model-score">Error medio: {{ table.error_avg|num(1) }} · Sesgo bloques: {{ table.error_blocks|num(1) }}</p>
+          <p class="muted model-score">Error medio: {{ table.error_avg|num(2) }} · Sesgo bloques: {{ table.error_blocks|num(2) }}</p>
           <div class="table-wrap">
             <table id="model-table-{{ table.horizon|int }}">
               <caption>Voto y escaños del modelo a {{ table.horizon|int }} días de la elección, frente al resultado.</caption>
@@ -376,7 +376,7 @@
                   <td>{{ row.name }}</td>
                   <td>{{ row.official|num(1) }}</td>
                   <td>{{ row.model|num(1) }}</td>
-                  <td class="cell-shade" style="background-color: {{ row.error|shade_around(0, 8, '#d62728', '#2ca02c') }}">{{ row.error|num(1) }}</td>
+                  <td class="cell-shade" style="background-color: {{ row.error|shade_around(0, 8, '#d62728', '#2ca02c') }}">{{ row.error|num(2) }}</td>
                   {% if table.seats_valid %}
                   <td>{{ row.official_seats|int }}</td>
                   <td><strong>{{ row.model_seats|int }}</strong></td>
@@ -419,7 +419,7 @@
                 <td>{{ row.block }}</td>
                 <td>{{ row.official|num(1) }}</td>
                 <td>{{ row.model|num(1) }}</td>
-                <td class="cell-shade" style="background-color: {{ row.error|shade_around(0, 8, '#d62728', '#2ca02c') }}">{{ row.error|num(1) }}</td>
+                <td class="cell-shade" style="background-color: {{ row.error|shade_around(0, 8, '#d62728', '#2ca02c') }}">{{ row.error|num(2) }}</td>
                 {% if table.seats_valid %}
                 <td>{{ row.official_seats|int }}</td>
                 <td><strong>{{ row.model_seats|int }}</strong></td>
@@ -605,7 +605,8 @@
         {% endif %}
         {% call m.how() %}
         <p>
-          Cada fila es una encuestadora, de menor a mayor media de sus dos barras: la barra de la izquierda es el error de su
+          Cada fila es una encuestadora, en el orden de «Error de bloques del último sondeo», de menor a mayor error de
+          bloques: la barra de la izquierda es el error de su
           último sondeo en {{ split_blocks.left if split_blocks else 'un bloque' }} y la de la derecha, en
           {{ split_blocks.right if split_blocks else 'el otro' }}, las dos sin signo.
         </p>
@@ -673,10 +674,10 @@
                 <td>{{ row.sample_size|int }}</td>
                 {% endif %}
                 <td>{{ row.days|int }}</td>
-                <td class="cell-shade" style="background-color: {{ row.error_avg|shade(0, 8, '#d62728') }}">{{ row.error_avg|num(1) }}</td>
-                <td class="cell-bar cell-diverging"><i class="fill block" style="left: {{ bias.left }}%; width: {{ bias.width }}%; background: {{ bias_colors[bias.side] }}"></i><span>{{ row.error_blocks|num(1) }}</span></td>
+                <td class="cell-shade" style="background-color: {{ row.error_avg|shade(0, 8, '#d62728') }}">{{ row.error_avg|num(2) }}</td>
+                <td class="cell-bar cell-diverging"><i class="fill block" style="left: {{ bias.left }}%; width: {{ bias.width }}%; background: {{ bias_colors[bias.side] }}"></i><span>{{ row.error_blocks|num(2) }}</span></td>
                 {% for block in table_blocks %}
-                <td class="cell-shade" style="background-color: {{ row[block]|shade_around(0, 8, '#d62728', '#2ca02c') }}">{{ row[block]|num(1) }}</td>
+                <td class="cell-shade" style="background-color: {{ row[block]|shade_around(0, 8, '#d62728', '#2ca02c') }}">{{ row[block]|num(2) }}</td>
                 {% endfor %}
               </tr>
               {% endfor %}

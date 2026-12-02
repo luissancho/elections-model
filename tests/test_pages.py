@@ -2639,7 +2639,7 @@ def test_eleccion_detail_draws_the_average_with_the_result_and_what_the_model_sa
     assert '<u style="left: 50.3%"></u></span> <span class="mut">130–149</span>' in pp
     blocks = re.search(r'<table id="model-blocks-6">(.*?)</table>', page, re.S).group(1)
     assert '<span class="mut">160–182</span>' in blocks and blocks.count('<span class="rng">') == 2
-    assert 'class="cell-shade"' in table and '0,6</td>' in table  # el error, 32,41 − 33,05, en su celda sombreada
+    assert 'class="cell-shade"' in table and '0,64</td>' in table  # el error, 32,41 − 33,05, en su celda sombreada, con dos decimales
     assert 'id="model-blocks-6"' in page and 'id="model-shares-6"' not in page and 'Lo que dijo el modelo' in page
     # las dos filas fijas del pie, tras la media simple
     foot = page[page.index('<tfoot>'):page.index('</tfoot>')]
@@ -3155,10 +3155,10 @@ def test_eleccion_detail_orders_houses_by_the_absolute_block_error_of_their_last
     status, _, body = call(events_site, '/elecciones/es/generales/2023-07')
     page = html(body)
     table = re.search(r'<table id="last-table">(.*?)</table>', page, re.S).group(1)
-    assert status == 200 and '-3,0' in table  # el sesgo bloques de la tabla va con signo (2026-10-17)
-    # las cajas de los sondeos, encima del promedio (Luis, 2026-12-02)
-    assert '<div class="l">Error de bloques</div><div class="v">2,5<small></small></div>' in page
-    assert '<div class="l">Sesgo bloques</div><div class="v">-2,5<small></small></div>' in page
+    assert status == 200 and '-3,00' in table  # el sesgo bloques de la tabla va con signo (2026-10-17), con dos decimales
+    # las cajas de los sondeos, encima del promedio y con dos decimales (Luis, 2026-12-02)
+    assert '<div class="l">Error de bloques</div><div class="v">2,50<small></small></div>' in page
+    assert '<div class="l">Sesgo bloques</div><div class="v">-2,50<small></small></div>' in page
     shown = [re.sub(r'<.*?>', '', cell) for cell in re.findall(r'<tr>\s*<td>(.*?)</td>', table, re.S)]
     assert shown == [names[1], names[2], names[0]]
     data = initial(body)
@@ -5656,12 +5656,12 @@ def test_eleccion_last_table_shows_the_signed_bias_and_the_blocks_left_first(eve
         assert len(cells) == 7
         bias = bar_sides(row['error_blocks'], 8)
         assert cells[3] == '<td class="cell-shade" style="background-color: {}">{}</td>'.format(
-            shade(row['error_avg'], 0, 8, '#d62728'), fmt_num(row['error_avg'], 1))
+            shade(row['error_avg'], 0, 8, '#d62728'), fmt_num(row['error_avg'], 2))  # dos decimales (Luis, 2026-12-02)
         assert cells[4] == ('<td class="cell-bar cell-diverging"><i class="fill block" style="left: {}%; width: {}%; background: {}"></i>'
-                            '<span>{}</span></td>').format(bias['left'], bias['width'], colors[bias['side']], fmt_num(row['error_blocks'], 1))
+                            '<span>{}</span></td>').format(bias['left'], bias['width'], colors[bias['side']], fmt_num(row['error_blocks'], 2))
         for cell, block in zip(cells[5:], ('Izquierda', 'Derecha')):
             assert cell == '<td class="cell-shade" style="background-color: {}">{}</td>'.format(
-                shade_around(row[block], 0, 8, '#d62728', '#2ca02c'), fmt_num(row[block], 1))
+                shade_around(row[block], 0, 8, '#d62728', '#2ca02c'), fmt_num(row[block], 2))
     assert table.index('GAD3') < table.index('40dB') < table.index('CIS')  # el orden sigue siendo el error de bloques sin signo
     card = re.sub(r'\s+', ' ', page[page.index('id="last"'):page.index('id="poll-histogram"')])
     assert 'Error de bloques' not in table and 'rojo si se quedó corto y verde si se pasó' in card and 'hasta 8 puntos de margen' in card
@@ -8792,12 +8792,12 @@ def test_election_bar_lists_only_the_sections_rendered():
     assert bar['chamber'] is None and bar['run_at'] is None and bar['days_text'] is None
 
 
-def test_summary_kpis_give_the_errors_and_the_lean_of_the_margin():
+def test_summary_kpis_give_the_errors_with_two_decimals_and_the_lean_of_the_margin():
     event = {'n_polls': 370, 'n_pollsters': 28, 'summary': {'error_avg': 1.284, 'error_blocks': -1.46, 'error_blocks_abs': 1.46}}
     rows = pages.elecciones.summary_kpis(event, ['Derecha', 'Izquierda'])
     assert [(row['label'], row['value']) for row in rows] == [
-        ('Sondeos', '370'), ('Encuestadoras', '28'), ('Error medio', '1,3'), ('Error de bloques', '1,5'),
-        ('Sesgo bloques', '-1,5')]
+        ('Sondeos', '370'), ('Encuestadoras', '28'), ('Error medio', '1,28'), ('Error de bloques', '1,46'),
+        ('Sesgo bloques', '-1,46')]
     assert rows[-1]['support'] == 'más margen a Izquierda del que hubo'
     rows = pages.elecciones.summary_kpis(dict(event, summary={'error_blocks': None}), [])
     assert rows[2]['value'] == rows[4]['value'] == '–' and rows[4]['support'] is None

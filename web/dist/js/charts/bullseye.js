@@ -87,14 +87,15 @@ function withAlpha(hex, alpha) {
  * @param {object} row poll-errors row
  * @param {string} xBlock first block
  * @param {string} yBlock second block
+ * @param {number} digits decimals of the block errors
  * @returns {string[]} HTML lines
  */
-function groupedTooltip(row, xBlock, yBlock) {
+function groupedTooltip(row, xBlock, yBlock, digits = 1) {
   const lines = [
     `<strong>${escapeHtml(row.pollster ?? row.name ?? row.event)}</strong>`,
     `${escapeHtml(row.name || row.event)} · ${escapeHtml(fmtDate(row.event_date))} · ${escapeHtml(fmtNum(row.days))} días antes`,
-    `${escapeHtml(xBlock)}: ${escapeHtml(fmtNum(row[xBlock], 1))}`,
-    `${escapeHtml(yBlock)}: ${escapeHtml(fmtNum(row[yBlock], 1))}`,
+    `${escapeHtml(xBlock)}: ${escapeHtml(fmtNum(row[xBlock], digits))}`,
+    `${escapeHtml(yBlock)}: ${escapeHtml(fmtNum(row[yBlock], digits))}`,
   ];
   if (row.href) {
     lines.push(`<a href="${escapeHtml(row.href)}">Ver la elección</a>`);
@@ -143,7 +144,7 @@ function guideSeries(limit, radii = RINGS) {
 export function bullseyeOption(rows, {
   blocks, groupOf = null, colors = {}, color = null, legend = false, labels = true, groupLabel = (group) => group,
   labelOf = (row) => row.event, alphaOf = null, onTop = null, highlight = null, highlights = [], interval = null,
-  rings = RINGS,
+  rings = RINGS, digits = 1,
 }) {
   const [xBlock, yBlock] = blocks;
   const styled = (row) => {
@@ -195,13 +196,13 @@ export function bullseyeOption(rows, {
           return '';
         }
         if (groupOf) {
-          return groupedTooltip(row, xBlock, yBlock).join('<br>');
+          return groupedTooltip(row, xBlock, yBlock, digits).join('<br>');
         }
         return [
           `<strong>${escapeHtml(row.name || row.event)}</strong>`,
           `${escapeHtml(fmtDate(row.event_date))} · ${escapeHtml(fmtNum(row.days))} días antes`,
-          `${escapeHtml(xBlock)}: ${escapeHtml(fmtNum(row[xBlock], 1))}`,
-          `${escapeHtml(yBlock)}: ${escapeHtml(fmtNum(row[yBlock], 1))}`,
+          `${escapeHtml(xBlock)}: ${escapeHtml(fmtNum(row[xBlock], digits))}`,
+          `${escapeHtml(yBlock)}: ${escapeHtml(fmtNum(row[yBlock], digits))}`,
         ].join('<br>');
       },
     },
@@ -256,7 +257,8 @@ export function bullseyeOption(rows, {
  *   null}`: several such points, each a series `highlight-<index>`, a diamond slightly larger, written to its right
  *   in bold when `label` is given), `interval` (step of both axes: their extent becomes the first multiple of
  *   it beyond the farthest point, with the outer tick unlabelled) and `rings` (radii of the rings drawn, in points,
- *   `[2, 5, 10]` by default; the largest is the least extent of the axes)
+ *   `[2, 5, 10]` by default; the largest is the least extent of the axes) and `digits` (decimals of the block
+ *   errors in the tooltips, 1 by default; the detail of an election asks for 2)
  * @returns {object} the ECharts instance
  */
 export function renderBullseye(el, rows, opts) {

@@ -1389,3 +1389,15 @@ def test_chance_option_keeps_an_observed_value_beyond_the_bins_in_sight():
     # over a phone the name of the axis goes in two lines (ECharts cuts a long axis name instead of wrapping it)
     narrow = run_js('ch.chanceOption(%s, {narrow: true}).xAxis.name' % json.dumps(CHANCE))
     assert narrow == 'cambio de la separación entre el resto del ciclo\ny las tres últimas semanas'
+
+
+
+def test_bullseye_tooltips_take_the_decimals_asked_for():
+    """La diana escribe el error de cada bloque con un decimal salvo que se le pidan más: la página de una elección
+    pide dos (Luis, 2026-12-02); la ficha de una encuestadora y el análisis del CIS siguen con uno."""
+    rows = [{'event': 'GAD3', 'event_date': '2026-11-29', 'days': 10, 'Derecha': -0.19, 'Izquierda': 1.56}]
+    tip = ('(() => {{ const o = b.bullseyeOption(rows, {{blocks: ["Derecha", "Izquierda"]{}}}); '
+           'return o.tooltip.formatter({{data: {{row: rows[0]}}}}); }})()')
+    one, two = run_js(tip.format(''), rows), run_js(tip.format(', digits: 2'), rows)
+    assert 'Derecha: -0,2' in one and 'Izquierda: 1,6' in one
+    assert 'Derecha: -0,19' in two and 'Izquierda: 1,56' in two
