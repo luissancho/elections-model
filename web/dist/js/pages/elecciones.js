@@ -8,7 +8,7 @@
 // what the model said and the table of every poll of the cycle (`polls-wire.js`).
 import {parseSeriesHash} from '../blocks.js';
 import {Catalog} from '../catalog.js';
-import {fmtDate, fmtNum} from '../format.js';
+import {DASH, fmtDate, fmtInt, fmtNum} from '../format.js';
 import {
   DEFAULT_MEASURE, MEASURES, complements, errorsHash, eventKey, eventsOf, filterRows, imageTexts, meanOf,
   parseErrorsHash, restPoints, trendPoints, weeksTable, yearsText,
@@ -26,6 +26,9 @@ import {BULLSEYE_IMAGE_HEIGHT, chosenLabel} from './bullseye-wire.js';
 import {mapNames, markSegments, mountWhenReady, readInitial, showError, tryDraw, wireControls, wireMore} from './common.js';
 import {wireDownload} from '../share.js';
 import {wirePollsTable} from './polls-wire.js';
+import {canGroup, sortTerritory, territoryRows} from '../territory.js';
+import {renderBody, renderHead} from './territory-dom.js';
+import {TURNOUT_COLUMNS, turnoutRows, turnoutValues} from '../turnout.js';
 import {WINDOWS, seriesViews, wireAverage} from './series-wire.js';
 
 // Height of the error bars: one row per house plus the axes (and the legend, in the split by block).
@@ -527,6 +530,171 @@ function wireModelHorizons() {
 }
 
 /**
+ * Show the horizon selector of «El modelo, provincia a provincia», switch its tables with it and wire the button of
+ * each table that shows the districts the model got right (hidden by the server).
+ */
+function wireDistrictHorizons() {
+  for (const box of document.querySelectorAll('#model-districts .horizon[data-horizon]')) {
+    wireMore(`md-more-${box.dataset.horizon}`, `md-table-${box.dataset.horizon}`);
+  }
+  const fieldset = document.getElementById('districts-horizon');
+  if (!fieldset) {
+    return;
+  }
+  fieldset.hidden = false;
+  fieldset.addEventListener('change', (event) => {
+    if (!event.target.matches('input[name=dhorizon]')) {
+      return;
+    }
+    for (const box of document.querySelectorAll('#model-districts .horizon[data-horizon]')) {
+      box.hidden = box.dataset.horizon !== event.target.value;
+    }
+    markSegments(fieldset);
+  });
+}
+
+// Captions of «Resultado por territorio» by view (`esc` by community has its own)
+const TERRITORY_CAPTION = {
+  esc: 'Escaños de cada partido en cada circunscripción; cada fila suma los de la suya.',
+  ccaa: 'Escaños de cada partido en cada comunidad: la suma de los de sus provincias.',
+  pct: 'Voto de cada partido sobre los votos válidos; en una comunidad, la media de sus provincias pesada por sus votos válidos.',
+  turnout: 'Censo, votantes y participación de cada territorio; el voto en blanco, sobre los votos válidos, y el nulo, sobre los votantes.',
+};
+
+/**
+ * Text of a cell of the participation view.
+ *
+ * @param {(number|null)} value the value
+ * @param {(number|null)} digits decimals of a share, null for a count
+ * @returns {string} the count in full or the share with its sign, a dash without value
+ */
+function turnoutText(value, digits) {
+  if (typeof value !== 'number' || Number.isNaN(value)) {
+    return DASH;
+  }
+  return digits === null ? fmtInt(value) : `${fmtNum(value, digits)}%`;
+}
+
+/**
+ * Rebuild the table of the participation view: the header (sortable, as the other views) and one row per
+ * territory with the TOTAL row of the whole scope.
+ *
+ * @param {HTMLTableElement} table `#district-table`
+ * @param {Array} rows sorted rows (`turnoutRows`)
+ * @param {object} total values of the whole scope (`turnoutValues`)
+ * @param {{key: string, asc: boolean}} sort active sort
+ * @param {string} first label of the territory column
+ */
+function renderTurnout(table, rows, total, sort, first) {
+  const head = document.createElement('tr');
+  const th = (label, key, className = '') => {
+    const cell = document.createElement('th');
+    cell.scope = 'col';
+    cell.dataset.key = key;
+    if (className) {
+      cell.className = className;
+    }
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'sort';
+    button.textContent = label;
+    cell.appendChild(button);
+    if (key === sort.key) {
+      cell.setAttribute('aria-sort', sort.asc ? 'ascending' : 'descending');
+    }
+    head.appendChild(cell);
+  };
+  th(first, 'name', 'l');
+  for (const column of TURNOUT_COLUMNS) {
+    th(column.label, column.key);
+  }
+  table.tHead.replaceChildren(head);
+  const line = (name, values, className = '') => {
+    const tr = document.createElement('tr');
+    if (className) {
+      tr.className = className;
+    }
+    const cells = [name, ...TURNOUT_COLUMNS.map((column) => turnoutText(values[column.key], column.digits))];
+    for (const text of cells) {
+      const td = document.createElement('td');
+      td.textContent = text;
+      tr.appendChild(td);
+    }
+    return tr;
+  };
+  table.tBodies[0].replaceChildren(...rows.map((row) => line(row.name, row.values)), line('TOTAL', total, 'total'));
+}
+
+/**
+ * Wire «Resultado por territorio» of a past election: the server draws the seats by district; this redraws the
+ * table by community or district and in seats, vote or participation from the embedded `territory`, with the code of
+ * the territory table of Promedios for the first two, sortable from its headers.
+ *
+ * @param {object} initial the page's initial data (`territory`)
+ * @param {Catalog} catalog party catalogue
+ */
+function wireTerritory(initial, catalog) {
+  const controls = document.getElementById('territory-controls');
+  const table = document.getElementById('district-table');
+  const data = initial.territory;
+  if (!controls || !table || !data) {
+    return;
+  }
+  const regions = data.districts.regions || [];
+  const levels = document.getElementById('territory-level');
+  const state = {sort: {key: 'name', asc: true}};
+  const checked = (name, fallback) => {
+    const input = controls.querySelector(`input[name="${name}"]:checked`);
+    return input ? input.value : fallback;
+  };
+
+  const render = (focusKey = null) => {
+    const level = levels && canGroup(regions) ? checked('level', 'ccaa') : 'prov';
+    const mode = checked('tmode', 'esc');
+    const first = level === 'ccaa' ? 'CCAA' : 'Circunscripción';
+    const caption = table.querySelector('caption');
+    if (caption) {
+      caption.textContent = mode === 'esc' && level === 'ccaa' ? TERRITORY_CAPTION.ccaa : TERRITORY_CAPTION[mode];
+    }
+    if (mode === 'turnout') {
+      if (state.sort.key !== 'name' && !TURNOUT_COLUMNS.some((column) => column.key === state.sort.key)) {
+        state.sort = {key: 'name', asc: true};
+      }
+      const rows = sortTerritory(turnoutRows(regions, level).map((row) => ({...row, total: null})),
+        state.sort.key, state.sort.asc);
+      renderTurnout(table, rows, turnoutValues(data.participation), state.sort, first);
+    } else {
+      const view = territoryRows(data.districts, data.scenario, data.summary, {level, mode});
+      if (state.sort.key !== 'name' && state.sort.key !== 'total' && !view.parties.includes(state.sort.key)) {
+        state.sort = {key: 'name', asc: true};
+      }
+      const sorted = {...view, rows: sortTerritory(view.rows, state.sort.key, state.sort.asc)};
+      renderHead(table.tHead, view.parties, catalog, state.sort, first);
+      renderBody(table.tBodies[0], sorted, mode, catalog, () => null);
+    }
+    if (focusKey) {
+      const button = table.querySelector(`th[data-key="${CSS.escape(focusKey)}"] .sort`);
+      if (button) {
+        button.focus();
+      }
+    }
+  };
+
+  controls.addEventListener('change', () => render());
+  table.tHead.addEventListener('click', (event) => {
+    const th = event.target.closest('th[data-key]');
+    if (!th) {
+      return;
+    }
+    const key = th.dataset.key;
+    state.sort = key === state.sort.key ? {key, asc: !state.sort.asc} : {key, asc: key === 'name'};
+    render(key);
+  });
+  controls.hidden = false;
+  render();
+}
+
+/**
  * Error of the last poll of each house: the bars of the average error, from the smallest; the bars of the block
  * error and, next to them, the same houses with the error of each block, one growing to the left and the other to
  * the right (`initial.split` says which).
@@ -582,6 +750,8 @@ function paint() {
   wireHemicycle(initial, catalog);
   tryDraw(() => wireAverageCard(initial, catalog), 'the poll average');
   wireModelHorizons();
+  wireDistrictHorizons();
+  tryDraw(() => wireTerritory(initial, catalog), 'the territory table');
   drawLastErrors(initial);
 
   if (initial.poll_errors) {

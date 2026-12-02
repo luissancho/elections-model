@@ -2485,7 +2485,8 @@ def test_eleccion_detail_renders_results_last_polls_bullseye_and_model(events_si
     status, _, body = call(events_site, '/elecciones/es/generales/2023-07')
     page = html(body)
     assert status == 200 and 'Generales 2023' in page
-    assert page.count('/api/v1/events/es/2023-07-23/') == 8 + 2  # las descargas (la serie incluida) y el CSV de la tabla (control y noscript)
+    # las descargas (la serie, los distritos y el modelo por provincia incluidos) y el CSV de la tabla (control y noscript)
+    assert page.count('/api/v1/events/es/2023-07-23/') == 10 + 2
     table = re.search(r'<table id="last-table">(.*?)</table>', page, re.S).group(1)
     assert table.index('GAD3') < table.index('40dB') < table.index('CIS')  # de menor a mayor error de bloques
     assert [re.sub(r'<.*?>', '', th) for th in re.findall(r'<th scope="col">(.*?)</th>', table)] == [
@@ -2506,7 +2507,7 @@ def test_eleccion_detail_renders_results_last_polls_bullseye_and_model(events_si
         ('Derecha', '45,5%', '200'), ('Izquierda', '31,4%', '150'), ('Otros', '23,1%', '0')]  # escaños y voto, como Promedios
     data = initial(body)
     assert set(data) == {'state', 'meta', 'results', 'last', 'blocks', 'split', 'block_colors', 'poll_errors', 'catalog', 'polls',
-                         'series', 'result', 'model_last', 'inks', 'model_point', 'key_dates'}
+                         'series', 'result', 'model_last', 'inks', 'model_point', 'key_dates', 'territory'}
     assert [row['pollster'] for row in data['last']] == ['GAD3', '40dB', 'CIS']
     assert data['last'][0] == {'pollster': 'GAD3', 'pollster_id': 2, 'days': 7, 'sample_size': 3000, 'error_avg': 0.99,
                                'error_blocks': 1.36, 'error_blocks_abs': 1.36, 'Derecha': 0.68, 'Izquierda': -0.68}
@@ -2648,7 +2649,7 @@ def test_eleccion_detail_with_model_but_without_series_shows_a_notice(events_sit
     status, _, body = call(events_site, '/elecciones/es/generales/2023-07')
     page = html(body)
     assert status == 200 and 'El promedio de este ciclo no está publicado todavía' in page
-    assert 'id="series"' in page and 'id="series-chart"' not in page and page.count('/api/v1/events/es/2023-07-23/') == 7 + 2
+    assert 'id="series"' in page and 'id="series-chart"' not in page and page.count('/api/v1/events/es/2023-07-23/') == 9 + 2
     assert 'series-download' not in page  # nothing to download without the series
     data = initial(body)
     assert 'series' not in data and data['model_last']['horizon'] == 6 and 'tr class="fixed"' in page
@@ -2859,7 +2860,7 @@ def test_eleccion_without_model_shows_a_notice(events_site):
     status, _, body = call(events_site, '/elecciones/es/generales/2019-11')
     page = html(body)
     assert status == 200 and 'id="model"' not in page and 'Sin backtest' not in page  # sin backtest no hay tarjeta (Luis, 2026-10-24)
-    assert page.count('/api/v1/events/es/2019-11-10/') == 4 + 2
+    assert page.count('/api/v1/events/es/2019-11-10/') == 5 + 2  # con los distritos, sin el modelo por provincia
     assert 'id="series"' not in page and 'id="model-horizon"' not in page and 'tr class="fixed"' not in page
 
 
@@ -8555,3 +8556,102 @@ def test_api_serves_the_seat_odds_part_of_a_mode(api):
     payload = json.loads(body)
     assert status == 200 and (payload['schema'], payload['mode']) == ('seat-odds@1', 'forecast')
     assert payload['data'] == fixture_data('seat-odds')
+
+
+def test_eleccion_detail_compares_the_results_with_the_election_before(events_site):
+    """«Resultados por partido» lleva el cambio de voto y de escaños frente a la elección publicada justo antes
+    (2019 para 2023, con las mismas siglas); la primera elección del ámbito no tiene esas columnas."""
+    _, _, body = call(events_site, '/elecciones/es/generales/2023-07')
+    page = html(body)
+    table = re.search(r'<table id="results-table">(.*?)</table>', page, re.S).group(1)
+    assert '± Voto' in table and '± Esc.' in table and 'frente al 10 nov 2019' in table
+    assert 'href="/elecciones/es/generales/2019-11"' in page
+    _, _, body = call(events_site, '/elecciones/es/generales/2019-11')
+    assert '± Voto' not in html(body)
+
+
+def test_eleccion_detail_has_the_participation_card(events_site):
+    """La tarjeta «Participación» da la participación, los votantes, la abstención, el censo y los votos en blanco y
+    nulos de la parte `results`, con el cambio frente a la elección anterior."""
+    _, _, body = call(events_site, '/elecciones/es/generales/2023-07')
+    page = html(body)
+    card = re.search(r'id="participation"(.*?)</section>', page, re.S).group(1)
+    labels = re.findall(r'<div class="l">(.*?)</div>', card)
+    assert labels == ['Participación', 'Votantes', 'Abstención', 'Censo', 'En blanco', 'Nulos']
+    assert '66,59<small>%</small>' in card and '24.952.447' in card and 'de 37.469.458 electores' in card
+    assert '+0,00 puntos' in card and 'frente a la elección del 10 nov 2019' in card and '0,81% de los votos válidos' in card
+    assert '1,06% de los votantes' in card and '33,41% del censo' in card
+
+
+def test_participation_kpis_without_a_participation_or_an_election_before():
+    assert pages.elecciones.participation_kpis(None) == []
+    current = {'registered': 100, 'voters': 70, 'valid': 68, 'blank': 1, 'invalid': 2, 'abstentions': 30,
+               'turnout': 70.0, 'blank_pct': 1.47, 'invalid_pct': 2.86}
+    rows = pages.elecciones.participation_kpis(current, {'date': '2019-11-10', 'participation': None})
+    assert rows[0]['value'] == '70,00' and rows[0]['support'] is None and rows[3]['support'] is None
+    rows = pages.elecciones.participation_kpis(current, {'date': '2019-11-10', 'participation': dict(current, turnout=72.5, registered=90)})
+    assert rows[0]['support'] == '−2,50 puntos' and rows[3]['support'] == '+10 electores'
+
+
+def test_eleccion_detail_has_the_result_by_territory(events_site):
+    """«Resultado por territorio» dibuja los escaños de cada circunscripción de la parte `districts`, por nombre y
+    con la fila TOTAL del ámbito, y embebe lo que el navegador necesita para las otras vistas."""
+    _, _, body = call(events_site, '/elecciones/es/generales/2023-07')
+    page = html(body)
+    table = re.search(r'<table id="district-table" class="geo">(.*?)</table>', page, re.S).group(1)
+    assert re.findall(r'data-key="([^"]+)"', table) == ['name', 'PP', 'PSOE', 'VOX', 'total']
+    rows = [re.findall(r'<td>(.*?)</td>', row) for row in re.findall(r'<tr(?: class="total")?>(.*?)</tr>', table, re.S)[1:]]
+    assert rows[0] == ['Madrid', '17', '10', '5', '37'] and rows[1] == ['Soria', '1', '1', '—', '2']
+    assert rows[2][0] == 'TOTAL' and rows[2][-1] == '39'
+    assert 'value="turnout"' in page and 'id="territory-level"' in page  # two communities: the CCAA level
+    territory = initial(body)['territory']
+    assert territory['districts']['parties'] == ['PP', 'PSOE', 'VOX'] and len(territory['districts']['regions']) == 2
+    assert {row['name'] for row in territory['districts']['rows']} == {'PP', 'PSOE', 'VOX'}  # no `-` nor Cs
+    assert territory['scenario']['rows'][1] == {'region_id': 28, 'seats': [17, 10, 5]}
+    assert territory['participation']['turnout'] == 66.59
+
+
+def test_eleccion_detail_without_districts_has_no_territory_card(events_site, monkeypatch):
+    """Una elección de una sola circunscripción, o publicada antes de la parte, no tiene la tarjeta."""
+    read = pages.elecciones.event_part
+    monkeypatch.setattr(pages.elecciones, 'event_part',
+                        lambda scope, date, name: None if name == 'districts' else read(scope, date, name))
+    context = pages.eleccion_context(pages.parse_state({}, 'es'), '2023-07-23')
+    assert context['territory'] is None and 'territory' not in context['initial']
+
+
+def test_eleccion_detail_has_the_model_by_district(events_site):
+    """«El modelo, provincia a provincia» compara a cada horizonte los escaños del modelo con los oficiales: las
+    circunscripciones acertadas van ocultas tras su botón y la línea de arriba cuenta aciertos y escaños mal
+    colocados."""
+    _, _, body = call(events_site, '/elecciones/es/generales/2023-07')
+    page = html(body)
+    card = re.search(r'id="model-districts"(.*?)</section>', page, re.S).group(1)
+    assert 'name="dhorizon" value="6"' in card and 'name="dhorizon" value="30"' in card
+    six = re.search(r'data-horizon="6">(.*?)</table>', card, re.S).group(1)
+    assert 'clavó el reparto de 1 de las 2 circunscripciones; en la otra dio a otro partido 1 de los 33 escaños' in ' '.join(six.split())
+    assert '<td class="miss" title="PSOE: el modelo dio 9, salieron 10">9 → 10</td>' in six
+    assert '<tr hidden>' in six and 'id="md-more-6"' in card
+    thirty = re.search(r'data-horizon="30" hidden>(.*?)</table>', card, re.S).group(1)
+    assert 'clavó el reparto de todas las circunscripciones' in ' '.join(thirty.split())
+    _, _, body = call(events_site, '/elecciones/es/generales/2019-11')
+    assert 'id="model-districts"' not in html(body)  # without the backtest
+
+
+def test_model_district_tables_count_the_misplaced_seats():
+    part = {'horizons': [6], 'rows': [
+        {'horizon': 6, 'region': 1, 'region_name': 'Álava', 'party': 'PP', 'official_seats': 1, 'model_seats': 2},
+        {'horizon': 6, 'region': 1, 'region_name': 'Álava', 'party': 'EHB', 'official_seats': 1, 'model_seats': 0},
+        {'horizon': 6, 'region': 2, 'region_name': 'Albacete', 'party': 'PP', 'official_seats': 2, 'model_seats': 2},
+        {'horizon': 6, 'region': 2, 'region_name': 'Albacete', 'party': 'VOX', 'official_seats': 0, 'model_seats': 1},
+        {'horizon': 6, 'region': 2, 'region_name': 'Albacete', 'party': 'PSOE', 'official_seats': 2, 'model_seats': 1},
+        {'horizon': 6, 'region': 2, 'region_name': 'Albacete', 'party': 'SALF', 'official_seats': 0, 'model_seats': 0},
+    ]}
+    table, = pages.elecciones.model_district_tables(part)
+    assert table['parties'] == ['PP', 'PSOE', 'EHB', 'VOX']  # by official then model seats; SALF has none
+    assert [row['name'] for row in table['rows']] == ['Álava', 'Albacete']  # accents folded
+    assert [row['misses'] for row in table['rows']] == [1, 1] and table['misplaced'] == 2 and table['exact'] == 0
+    assert table['rows'][0]['cells'][2] == {'model': 0, 'official': 1, 'miss': True}
+    assert table['rows'][1]['cells'][2] == {'model': 0, 'official': 0, 'miss': False}  # EHB not in Albacete
+    assert pages.elecciones.model_district_tables(part, [30]) == []
+    assert pages.elecciones.model_district_tables(None) == []

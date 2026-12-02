@@ -1517,9 +1517,18 @@ def test_publish_event_retires_a_stale_model_ban_csv(tmp_path):
         assert writer.exists(twin) is ban and ('ban' in model) is ban
 
 
-def event_readers(ev):
-    return dict(events=lambda scope: ev.events, results=lambda scope, date, region: ev.results.loc[ev.results.date == date],
-                pollsters=lambda: ev.pollsters, seats=lambda scope, date, names: dict(CYCLE_SEATS))
+def event_readers(ev, districts=True):
+    """Lectores de la base de `publish_event` sobre `synthetic_event`: `results` da la región 0 o, con `None`, también
+    las dos provincias (sin ellas con `districts=False`)."""
+    def results(scope, date, region):
+        every = pd.concat([ev.results, ev.districts]) if region is None and districts else ev.results
+        return every.loc[every.date == date]
+
+    return dict(events=lambda scope: ev.events, results=results, pollsters=lambda: ev.pollsters,
+                seats=lambda scope, date, names: dict(CYCLE_SEATS),
+                turnout=lambda scope, date: ev.turnout.loc[ev.turnout.date == date],
+                communities=lambda scope: {28: {'code': 13, 'name': 'Comunidad de Madrid'},
+                                           42: {'code': 7, 'name': 'Castilla y León'}})
 
 
 def test_publish_event_writes_the_parts_and_meta_last(tmp_path):
@@ -1531,7 +1540,7 @@ def test_publish_event_writes_the_parts_and_meta_last(tmp_path):
                                 prov=fake_prov, **event_readers(ev))
     assert out['n_polls'] == 3 and out['n_pollsters'] == 3 and out['has_model'] is True
     written = [p for p in fs.written if p.startswith('site/v1/events/es/2023-07-23/')]
-    assert written[-1].endswith('/meta.json') and sum(p.endswith('.json') for p in written) == 7 and sum(p.endswith('.csv') for p in written) == 9
+    assert written[-1].endswith('/meta.json') and sum(p.endswith('.json') for p in written) == 8 and sum(p.endswith('.csv') for p in written) == 10
     meta = writer.read_json(bundle.path_event('es', '2023-07-23', 'meta'))
     assert meta['schema'] == 'event-meta@1' and meta['data']['name'] == 'Generales 2023' and meta['data']['horizons'] == [6, 30]
     assert meta['data']['featured'] is True
@@ -1558,6 +1567,92 @@ def test_publish_event_writes_the_parts_and_meta_last(tmp_path):
     assert {r['event_date'] for r in model['shares']} == {'2023-07-23'} and model['horizons'] == [6, 30]
     assert bundle.BundleReader(fs).list_events('es') == ['2023-07-23']
     assert not writer.exists(bundle.path_event('es', '2023-07-23', 'series'))  # el backtest sintético no trae serie
+
+
+def test_export_participation_counts_the_turnout_blank_and_invalid_votes():
+    ev = synthetic_event()
+    out = publish.export_participation(ev.turnout.to_dict(orient='records')[0])
+    assert out == {'registered': 37469458, 'voters': 24952447, 'valid': 24688087, 'blank': 200673, 'invalid': 264360,
+                   'abstentions': 12517011, 'turnout': 66.59, 'blank_pct': 0.81, 'invalid_pct': 1.06, 'estimated': False}
+    assert publish.export_participation(None) is None
+    assert publish.export_participation({'registered': None, 'counted': float('nan'), 'votes': 10}) is None
+    partial = publish.export_participation({'registered': float('nan'), 'counted': 100, 'votes': 98, 'blank': 2,
+                                            'invalid': 2, 'abstentions': None, 'estimated': True})
+    assert partial['turnout'] is None and partial['blank_pct'] == 2.04 and partial['estimated'] is True
+
+
+def test_export_event_districts_has_the_shape_of_the_districts_of_a_run():
+    ev = synthetic_event()
+    every = pd.concat([ev.results, ev.districts])
+    communities = {28: {'code': 13, 'name': 'Comunidad de Madrid'}, 42: {'code': 7, 'name': 'Castilla y León'}}
+    data, frame = publish.export_event_districts(every, ev.turnout, communities)
+    assert data['parties'] == ['PP', 'PSOE', 'VOX']  # Cs has neither a seat nor 1%; `-` is never a column
+    madrid, soria = data['regions']
+    assert (madrid['id'], madrid['name'], madrid['seats'], madrid['votes']) == (28, 'Madrid', 37, 3460000)
+    assert madrid['community'] == communities[28] and madrid['participation']['turnout'] == 70.0
+    # Soria has no row of the scrutiny: the seats and votes of its results, no participation
+    assert (soria['seats'], soria['votes'], soria['participation']) == (2, 58000, None)
+    assert [(r['region_id'], r['name']) for r in data['rows'][:5]] == [(28, 'PP'), (28, 'PSOE'), (28, 'VOX'), (28, '-'), (28, 'Cs')]
+    assert data['rows'][0] == {'region_id': 28, 'region': 'Madrid', 'name': 'PP', 'votes': 1500000, 'pct': 50.46, 'seats': 17}
+    assert list(frame.columns) == ['region_id', 'region', 'registered', 'voters', 'valid', 'blank', 'invalid',
+                                   'abstentions', 'turnout', 'name', 'votes', 'pct', 'seats']
+    assert len(frame) == 8 and frame.loc[frame.region_id == 42, 'registered'].isna().all()
+    assert frame.loc[0, 'valid'] == 3460000 and frame.loc[0, 'votes'] == 1500000
+    one = ev.districts.loc[ev.districts.region_id == 28]
+    assert publish.export_event_districts(pd.concat([ev.results, one]), ev.turnout) == (None, None)
+
+
+def test_export_event_model_districts_slices_the_provinces_of_the_backtest(tmp_path):
+    folder = write_backtest_source(str(tmp_path / 'bt'), provinces=True)
+    data, frame = publish.export_event_model_districts(folder, '2023-07-23')
+    assert data['horizons'] == [6, 30] and len(data['rows']) == 12 and list(frame.columns) == publish.MODEL_DISTRICT_COLUMNS
+    first = data['rows'][0]
+    assert first == {'horizon': 6, 'region': 28, 'region_name': 'Madrid', 'party': 'PP', 'official_pct': 30.12,
+                     'model_pct': 29.88, 'lo95_pct': 27.0, 'hi95_pct': 33.46, 'official_seats': 16, 'model_seats': 16,
+                     'lo95_seats': 15, 'hi95_seats': 17}
+    vox = [r for r in data['rows'] if r['horizon'] == 6 and r['region'] == 42 and r['party'] == 'VOX'][0]
+    assert vox['official_seats'] == 0 and vox['lo95_seats'] == 0
+    assert publish.export_event_model_districts(folder, '2019-11-10') == (None, None)
+    assert publish.export_event_model_districts(write_backtest_source(str(tmp_path / 'np')), '2023-07-23') == (None, None)
+    assert publish.export_event_model_districts(None, '2023-07-23') == (None, None)
+
+
+def test_publish_event_writes_the_districts_and_the_participation_and_retires_them(tmp_path):
+    ev = synthetic_event()
+    writer = make_writer(tmp_path)
+    source = write_backtest_source(str(tmp_path / 'bt'), provinces=True)
+    out = publish.publish_event('es', '2023-07-23', writer, computer=FakeComputer(), source=source, prov=fake_prov,
+                                **event_readers(ev))
+    assert out['has_districts'] is True and out['has_model_districts'] is True
+    read = lambda part: writer.read_json(bundle.path_event('es', '2023-07-23', part))
+    assert read('results')['data']['participation']['turnout'] == 66.59
+    districts = read('districts')
+    assert districts['schema'] == 'event-districts@1' and [r['id'] for r in districts['data']['regions']] == [28, 42]
+    model = read('model-districts')
+    assert model['schema'] == 'event-model-districts@1' and model['data']['horizons'] == [6, 30]
+    for name in ('districts', 'model-districts'):
+        assert writer.exists(bundle.path_event_csv('es', '2023-07-23', name))
+    # a backtest without the provincial table and a result without districts: both parts go, with their twins
+    out = publish.publish_event('es', '2023-07-23', writer, computer=FakeComputer(),
+                                source=write_backtest_source(str(tmp_path / 'np')), prov=fake_prov,
+                                **event_readers(ev, districts=False))
+    assert out['has_districts'] is False and out['has_model_districts'] is False
+    for name in ('districts', 'model-districts'):
+        assert not writer.exists(bundle.path_event('es', '2023-07-23', name))
+        assert not writer.exists(bundle.path_event_csv('es', '2023-07-23', name))
+    assert writer.exists(bundle.path_event_csv('es', '2023-07-23', 'model-shares'))
+
+
+def test_publish_event_without_counts_of_the_scrutiny_has_no_participation(tmp_path):
+    ev = synthetic_event()
+    writer = make_writer(tmp_path)
+    readers = event_readers(ev) | {'turnout': lambda scope, date: ev.turnout.iloc[:0]}
+    publish.publish_event('es', '2023-07-23', writer, computer=FakeComputer(), source=str(tmp_path / 'none'),
+                          prov=fake_prov, **readers)
+    results = writer.read_json(bundle.path_event('es', '2023-07-23', 'results'))['data']
+    assert results['participation'] is None
+    regions = writer.read_json(bundle.path_event('es', '2023-07-23', 'districts'))['data']['regions']
+    assert [r['participation'] for r in regions] == [None, None] and regions[0]['votes'] == 2946000
 
 
 def test_export_event_ban_keeps_the_poll_shape_and_the_last_legal_of_each_house():
@@ -1650,6 +1745,7 @@ def test_publish_event_overwrites_and_keeps_the_old_meta_on_failure(tmp_path, mo
     write_backtest_source(str(tmp_path / 'bt'))
     writer = bundle.BundleWriter(FileSystem(str(tmp_path / 'site')))
     args = dict(computer=FakeComputer(), source=str(tmp_path / 'bt'), prov=fake_prov, **event_readers(ev))
+    writer.clock = lambda: datetime(2029, 1, 1, tzinfo=timezone.utc)  # every part of the first publication, the same second
     publish.publish_event('es', '2023-07-23', writer, **args)
     first = writer.read_json(bundle.path_event('es', '2023-07-23', 'meta'))['generated_at']
     writer.clock = lambda: datetime(2030, 1, 1, tzinfo=timezone.utc)
@@ -1667,6 +1763,7 @@ def test_publish_event_reads_the_backtest_before_writing_anything(tmp_path, monk
     write_backtest_source(str(tmp_path / 'bt'))
     writer = bundle.BundleWriter(FileSystem(str(tmp_path / 'site')))
     args = dict(computer=FakeComputer(), source=str(tmp_path / 'bt'), prov=fake_prov, **event_readers(ev))
+    writer.clock = lambda: datetime(2029, 1, 1, tzinfo=timezone.utc)  # every part of the first publication, the same second
     publish.publish_event('es', '2023-07-23', writer, **args)
     first = writer.read_json(bundle.path_event('es', '2023-07-23', 'meta'))['generated_at']
     writer.clock = lambda: datetime(2030, 1, 1, tzinfo=timezone.utc)

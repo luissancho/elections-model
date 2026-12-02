@@ -10,7 +10,8 @@ from ..bundle import POLL_ERRORS_WINDOW
 from ..webapi import check_date, event_params, site
 from .common import (NATIONAL_SCOPE, OTHERS_COLOR, REST_BLOCK, Catalog, analysis_part, api_url, block_color,
                      bundle_part, common_context, ink_color, key_dates, parse_state)
-from .filters import _is_missing, _madrid_tz, fmt_date, fmt_num, fmt_pct
+from .escanos import _sort_name, has_communities
+from .filters import _is_missing, _madrid_tz, delta_text, fmt_date, fmt_int, fmt_num, fmt_pct
 from .previews import PREVIEW_ROWS, preview_change, preview_version, with_figures
 from .promedios import (BLOCK_ORDER, _leaders, chart_polls, fitted_blocks, poll_months, polls_table,
                         pollster_options, round_series)
@@ -28,10 +29,12 @@ EVENT_CSV = (
     ('polls', None, 'Sondeos de esta elección, con su error', None),
     ('cycle', None, 'Sondeos del ciclo, tal como se publicaron', None),
     ('results', None, 'Resultados oficiales', None),
+    ('districts', None, 'Resultados oficiales por circunscripción, con su participación', 'districts'),
     ('series', None, 'Promedio de sondeos del modelo a {h} días', 'series'),
     ('model', 'shares', 'Modelo: voto a cada horizonte', 'model'),
     ('model', 'seats', 'Modelo: escaños a cada horizonte', 'model'),
     ('model', 'blocks', 'Modelo: bloques a cada horizonte', 'model'),
+    ('model-districts', None, 'Modelo: voto y escaños por provincia a cada horizonte', 'model-districts'),
 )
 # Rows of the results table the detail shows before "Ver más" when the election has no list of parties in
 # ``data/params.json`` (``parties.event``), or when none of its results is in that list.
@@ -42,6 +45,8 @@ LAST_KEYS = ('pollster', 'pollster_id', 'days', 'sample_size', 'error_avg', 'err
 MODEL_ROW = 'Modelo (promedio)'
 # The row of a result that is not a party: the rest of the candidacies (``Simulator.OTHERS``)
 REST_PARTY = '-'
+# Decimals of the participation figures (the turnout, the blank and the invalid votes), as the official results
+TURNOUT_DIGITS = 2
 
 
 def event_part(scope: str, date: str, name: str) -> Optional[dict]:
@@ -1095,7 +1100,7 @@ def fixed_rows(last: Optional[dict], results_rows: list, parties: list, colors: 
 
 def previous_result(scope: str, date: str) -> Optional[dict]:
     """
-    Official vote in the published election of a scope right before another one.
+    Official result of the published election of a scope right before another one.
 
     Parameters
     ----------
@@ -1107,8 +1112,9 @@ def previous_result(scope: str, date: str) -> Optional[dict]:
     Returns
     -------
     dict or None
-        ``date`` (of the election before) and ``pct`` (``{party: share}`` of its ``results`` part, as published);
-        ``None`` when no election of the scope is published before ``date``.
+        ``date`` (of the election before), ``pct`` and ``seats`` (``{party: value}`` of its ``results`` part, as
+        published) and ``participation`` (that of its ``results`` part, ``None`` for one published before it had
+        it); ``None`` when no election of the scope is published before ``date``.
     """
     before = [day for day in site().events(scope) if day < date]
 
@@ -1116,8 +1122,246 @@ def previous_result(scope: str, date: str) -> Optional[dict]:
         return None
 
     results = event_part(scope, max(before), 'results') or {}
+    rows = results.get('rows') or []
 
-    return {'date': max(before), 'pct': {row['party']: row.get('pct') for row in results.get('rows') or []}}
+    return {'date': max(before), 'pct': {row['party']: row.get('pct') for row in rows},
+            'seats': {row['party']: row.get('seats') for row in rows},
+            'participation': results.get('participation')}
+
+
+def with_changes(rows: list, previous: Optional[dict]) -> list:
+    """
+    The results of an election with their change against the election before.
+
+    Parameters
+    ----------
+    rows : list of dict
+        Rows of the results table (``party``, ``pct``, ``seats``).
+    previous : dict or None
+        ``previous_result`` of the election.
+
+    Returns
+    -------
+    list of dict
+        Copies of ``rows`` with ``pct_change`` (points) and ``seats_change``: the difference with the party of the
+        same name in the election before, as the image of the link compares them (no inherited coalitions);
+        ``None`` for a party that did not stand then, for the rest of the candidacies and without an election
+        before.
+    """
+    pct = (previous or {}).get('pct') or {}
+    seats = (previous or {}).get('seats') or {}
+    out = []
+
+    for row in rows:
+        name = row['party']
+        known = name != REST_PARTY and pct.get(name) is not None
+        out.append(dict(row,
+                        pct_change=row['pct'] - pct[name] if known and row.get('pct') is not None else None,
+                        seats_change=(row['seats'] - seats[name] if known and row.get('seats') is not None
+                                      and seats.get(name) is not None else None)))
+
+    return out
+
+
+def participation_kpis(current: Optional[dict], previous: Optional[dict] = None) -> list:
+    """
+    The figures of the card «Participación»: the turnout, the voters, the abstention, the census, the blank and
+    the invalid votes.
+
+    Parameters
+    ----------
+    current : dict or None
+        ``participation`` of the ``results`` part of the election.
+    previous : dict or None
+        ``previous_result`` of the election: its ``participation`` gives the change of the turnout and of the
+        census (the subtitle of the card names the election).
+
+    Returns
+    -------
+    list of dict
+        KPI rows of ``_macros.kpis`` (``label``, ``value``, ``unit``, ``support``, ``ok`` and ``color``), the
+        counts in full and the shares with ``TURNOUT_DIGITS``; empty without the participation of the election.
+    """
+    if not current:
+        return []
+
+    before = (previous or {}).get('participation') or {}
+
+    def change(key, digits, unit):
+        """The change of a figure against the election before (the subtitle of the card names it), or ``None``."""
+        if current.get(key) is None or before.get(key) is None:
+            return None
+        return '{} {}'.format(delta_text(current[key] - before[key], digits), unit)
+
+    turnout = current.get('turnout')
+    abstention = None if turnout is None else 100 - turnout
+    pct = lambda x: fmt_num(x, TURNOUT_DIGITS)
+    rows = [
+        {'label': 'Participación', 'value': pct(turnout), 'unit': '%' if turnout is not None else '',
+         'support': change('turnout', TURNOUT_DIGITS, 'puntos')},
+        {'label': 'Votantes', 'value': fmt_int(current.get('voters')), 'unit': '',
+         'support': 'de {} electores'.format(fmt_int(current['registered'])) if current.get('registered') else None},
+        {'label': 'Abstención', 'value': fmt_int(current.get('abstentions')), 'unit': '',
+         'support': '{}% del censo'.format(pct(abstention)) if abstention is not None else None},
+        {'label': 'Censo', 'value': fmt_int(current.get('registered')), 'unit': '',
+         'support': change('registered', 0, 'electores')},
+        {'label': 'En blanco', 'value': fmt_int(current.get('blank')), 'unit': '',
+         'support': '{}% de los votos válidos'.format(pct(current['blank_pct']))
+         if current.get('blank_pct') is not None else None},
+        {'label': 'Nulos', 'value': fmt_int(current.get('invalid')), 'unit': '',
+         'support': '{}% de los votantes'.format(pct(current['invalid_pct']))
+         if current.get('invalid_pct') is not None else None},
+    ]
+
+    return [dict(row, ok=False, color=None) for row in rows]
+
+
+def territory_table(districts: Optional[dict], results_rows: list) -> Optional[dict]:
+    """
+    The table of «Resultado por territorio» as the server draws it: the seats of each party in each district.
+
+    Parameters
+    ----------
+    districts : dict or None
+        Data of the ``districts`` part of the election.
+    results_rows : list of dict
+        Rows of the results table (``party``, ``seats``): the TOTAL row.
+
+    Returns
+    -------
+    dict or None
+        ``parties`` (the columns of the part, by seats and then votes of the whole scope), ``rows`` (``id``,
+        ``name``, ``seats`` and ``cells``, the seats of each party or ``None`` where it won none, by name) and
+        ``total`` (``seats`` and ``cells`` of the whole scope); ``None`` without the part or with fewer than two
+        districts.
+    """
+    regions = (districts or {}).get('regions') or []
+
+    if len(regions) < 2:
+        return None
+
+    parties = list(districts.get('parties') or [])
+    seats = {(row['region_id'], row['name']): row.get('seats') for row in districts.get('rows') or []}
+    whole = {row['party']: row.get('seats') for row in results_rows}
+
+    return {
+        'parties': parties,
+        'rows': [{'id': region['id'], 'name': region['name'], 'seats': region.get('seats'),
+                  'cells': [seats.get((region['id'], name)) or None for name in parties]}
+                 for region in sorted(regions, key=lambda region: _sort_name(region['name']))],
+        'total': {'seats': sum(region.get('seats') or 0 for region in regions),
+                  'cells': [whole.get(name) or None for name in parties]},
+    }
+
+
+def territory_data(districts: Optional[dict], results_rows: list, participation: Optional[dict]) -> Optional[dict]:
+    """
+    What the browser needs to redraw «Resultado por territorio» by community, by vote and by participation, in
+    the shape the territory table of Promedios reads (``territory.js``).
+
+    Parameters
+    ----------
+    districts : dict or None
+        Data of the ``districts`` part.
+    results_rows : list of dict
+        Rows of the results table (``party``, ``pct``, ``seats``).
+    participation : dict or None
+        ``participation`` of the ``results`` part: the TOTAL row of the participation view.
+
+    Returns
+    -------
+    dict or None
+        ``districts`` (``parties``, ``regions`` and the ``rows`` of the parties of the columns only), ``scenario``
+        (``parties`` and, by district and for the whole scope (``region_id`` 0), the ``seats`` of each),
+        ``summary`` (``parties`` with the ``pct`` of the whole scope) and ``participation``; ``None`` without two
+        districts.
+    """
+    regions = (districts or {}).get('regions') or []
+
+    if len(regions) < 2:
+        return None
+
+    parties = list(districts.get('parties') or [])
+    rows = [row for row in districts.get('rows') or [] if row['name'] in parties]
+    seats = {(row['region_id'], row['name']): row.get('seats') or 0 for row in rows}
+    whole = {row['party']: row for row in results_rows}
+
+    return {
+        'districts': {'parties': parties, 'regions': regions,
+                      'rows': [{key: row.get(key) for key in ('region_id', 'name', 'pct', 'seats')} for row in rows]},
+        'scenario': {'parties': parties,
+                     'rows': [{'region_id': 0, 'seats': [(whole.get(name) or {}).get('seats') or 0 for name in parties]}]
+                     + [{'region_id': region['id'], 'seats': [seats.get((region['id'], name), 0) for name in parties]}
+                        for region in regions]},
+        'summary': {'parties': [{'name': name, 'pct': (whole.get(name) or {}).get('pct')} for name in parties]},
+        'participation': participation,
+    }
+
+
+def model_district_tables(part: Optional[dict], horizons: Optional[Sequence] = None) -> list:
+    """
+    The tables of «El modelo, provincia a provincia»: the seats the model gave each party in each district at
+    each horizon, against the official ones.
+
+    Parameters
+    ----------
+    part : dict or None
+        Data of the ``model-districts`` part.
+    horizons : sequence of int, optional
+        The horizons to keep, in their order (those of «Lo que dijo el modelo»); all of the part by default.
+
+    Returns
+    -------
+    list of dict
+        One per horizon with two districts or more: ``horizon``, ``parties`` (every party with an official or a
+        model seat in some district, by official and then model seats of the whole scope), ``rows`` (``id``,
+        ``name``, ``seats`` (official), ``misses`` (seats in another party: half the sum of the absolute
+        differences) and ``cells`` (``model``, ``official`` and ``miss`` of each party), by name), ``n_regions``,
+        ``exact`` (districts without a miss), ``misplaced`` (the sum of ``misses``) and ``n_seats``. A party
+        missing from a district in the part had neither 1% nor a seat there in the result or in the model: 0
+        and 0.
+    """
+    rows = (part or {}).get('rows') or []
+    wanted = list(horizons) if horizons is not None else list((part or {}).get('horizons') or [])
+    tables = []
+
+    for horizon in wanted:
+        cut = [row for row in rows if row.get('horizon') == horizon]
+        regions = {row['region']: row['region_name'] for row in cut}
+
+        if len(regions) < 2:
+            continue
+
+        official = {}
+        model = {}
+
+        for row in cut:
+            official[row['party']] = official.get(row['party'], 0) + (row.get('official_seats') or 0)
+            model[row['party']] = model.get(row['party'], 0) + (row.get('model_seats') or 0)
+
+        parties = sorted((name for name in official if official[name] or model[name]),
+                         key=lambda name: (-official[name], -model[name]))
+        cells = {(row['region'], row['party']): row for row in cut}
+        table_rows = []
+
+        for region_id, name in sorted(regions.items(), key=lambda item: _sort_name(item[1])):
+            line = []
+
+            for party in parties:
+                row = cells.get((region_id, party)) or {}
+                said, got = row.get('model_seats') or 0, row.get('official_seats') or 0
+                line.append({'model': said, 'official': got, 'miss': said != got})
+
+            misses = sum(abs(cell['model'] - cell['official']) for cell in line) // 2
+            table_rows.append({'id': region_id, 'name': name, 'seats': sum(cell['official'] for cell in line),
+                               'misses': misses, 'cells': line})
+
+        tables.append({'horizon': int(horizon), 'parties': parties, 'rows': table_rows, 'n_regions': len(table_rows),
+                       'exact': sum(1 for row in table_rows if not row['misses']),
+                       'misplaced': sum(row['misses'] for row in table_rows),
+                       'n_seats': sum(row['seats'] for row in table_rows)})
+
+    return tables
 
 
 def result_title(meta: dict, date: str) -> str:
@@ -1374,7 +1618,14 @@ def eleccion_context(state: dict, date: str, active: str = '/elecciones') -> dic
         ``chart_parties``, plus ``bmaps`` (``main`` of the meta and the ``blocks`` of the curve), for the
         browser's catalogue), ``key_dates``, with the series, ``series`` (rounded to two decimals,
         ``round_series``) and, with the cycle, ``polls`` (``chart_polls``)), and ``preview`` (``result_preview``:
-        what the link previews of the page say, its image and its description).
+        what the link previews of the page say, its image and its description), ``previous`` (``date`` and
+        ``href`` of the published election before, ``None`` for the first one), ``has_changes`` (whether some
+        row of ``results_rows`` has its ``pct_change``, ``with_changes``), ``participation``
+        (``participation_kpis``) and ``participation_compared`` (whether the election before has its
+        participation), ``territory`` and ``territory_levels`` (``territory_table`` of the ``districts`` part and
+        whether it can be grouped by community) and ``model_districts`` (``model_district_tables`` of the
+        ``model-districts`` part at the horizons of ``horizon_tables``); with the ``districts`` part,
+        ``initial['territory']`` (``territory_data``).
 
     Raises
     ------
@@ -1400,6 +1651,9 @@ def eleccion_context(state: dict, date: str, active: str = '/elecciones') -> dic
     results = event_part(scope, date, 'results') or {}
     model = event_part(scope, date, 'model') or {}
     series = event_part(scope, date, 'series')
+    districts = event_part(scope, date, 'districts')
+    model_districts = event_part(scope, date, 'model-districts')
+    previous = previous_result(scope, date)
     has_model = bool(meta.get('has_model'))
     has_series = series is not None
     last = model_last(model, date) if has_model else None
@@ -1410,11 +1664,11 @@ def eleccion_context(state: dict, date: str, active: str = '/elecciones') -> dic
     last_rows = last_poll_rows(poll_rows)
     catalog = context['catalog']
     params = event_params(scope, date)
-    results_rows = mark_shown(ranked_results([
+    results_rows = with_changes(mark_shown(ranked_results([
         {'party': row['party'], 'fullname': catalog[row['party']]['fullname'],
          'color': catalog[row['party']]['color'], 'pct': row.get('pct'), 'seats': row.get('seats')}
         for row in results.get('rows') or []
-    ]), shown_parties(params))
+    ]), shown_parties(params)), previous)
     blocks_of = party_blocks([row['party'] for row in results_rows], params, meta.get('blocks'))
     colour_meta = context['meta'] if has_run else run_less_colours(meta)
     block_rows = event_block_rows(results_rows, blocks_of, lambda block: block_color(block, colour_meta, catalog))
@@ -1422,6 +1676,7 @@ def eleccion_context(state: dict, date: str, active: str = '/elecciones') -> dic
         {'label': label.format(h=series_horizon), 'href': api_url(scope, name, fmt='csv', kind='event', date=date, table=table)}
         for name, table, label, needs in EVENT_CSV
         if needs is None or (needs == 'model' and has_model) or (needs == 'series' and has_series)
+        or (needs == 'districts' and districts is not None) or (needs == 'model-districts' and model_districts is not None)
     ]
 
     summary = dict(meta.get('summary') or {})
@@ -1487,8 +1742,18 @@ def eleccion_context(state: dict, date: str, active: str = '/elecciones') -> dic
     context['csv_href'] = api_url(scope, 'cycle', fmt='csv', kind='event', date=date)
     # the key dates of the election (its call, the start of its campaign…): the marks of the chart of the average
     context['key_dates'] = key_dates(params)
-    context['preview'] = result_preview(result_title(meta, date), date, results_rows, previous_result(scope, date),
-                                        context['site_host'])
+    context['preview'] = result_preview(result_title(meta, date), date, results_rows, previous, context['site_host'])
+    # the election before, the reference of the changes of the results and of the participation
+    context['previous'] = {'date': previous['date'], 'href': event_href(scope, previous['date'])} if previous else None
+    context['has_changes'] = any(row['pct_change'] is not None for row in results_rows)
+    context['participation'] = participation_kpis(results.get('participation'), previous)
+    # the changes of the participation need the participation of the election before, published since 2026-12-02
+    context['participation_compared'] = bool(previous and previous.get('participation'))
+    context['territory'] = territory_table(districts, results_rows)
+    context['territory_levels'] = has_communities((districts or {}).get('regions') or [])
+    # the provincial tables at the horizons of «Lo que dijo el modelo», in its order
+    context['model_districts'] = model_district_tables(
+        model_districts, [table['horizon'] for table in context['horizon_tables']] if context['horizon_tables'] else None)
     context['initial'] = {
         'state': full,
         'meta': meta,
@@ -1512,6 +1777,11 @@ def eleccion_context(state: dict, date: str, active: str = '/elecciones') -> dic
                     'bmaps': {'main': list(meta.get('main') or []), 'blocks': blocks_map}},
         'key_dates': context['key_dates'],
     }
+
+    territory = territory_data(districts, results_rows, results.get('participation'))
+
+    if territory is not None:
+        context['initial']['territory'] = territory
 
     if cycle is not None:
         context['initial']['polls'] = chart_polls(cycle)

@@ -36,6 +36,18 @@
         "pct": 0.13,
         "seats": 0
       }
-    ]
+    ],
+    "participation": {
+      "registered": 37469458,
+      "voters": 24952447,
+      "valid": 24688087,
+      "blank": 200673,
+      "invalid": 264360,
+      "abstentions": 12517011,
+      "turnout": 66.59,
+      "blank_pct": 0.81,
+      "invalid_pct": 1.06,
+      "estimated": false
+    }
   }
 }

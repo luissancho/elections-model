@@ -460,7 +460,8 @@ Como el análisis y el backtest, **se sobrescribe** en cada publicación: sin `r
 La fuente de verdad en código es `bundle.EVENT_PARTS`, `EVENT_SCHEMAS`, `EVENT_CSV` (`path_event`, `path_event_csv`,
 `BundleReader.list_events`, `event_exists`) y `publish.publish_event`.
 
-Mismo sobre que el resto (`scope` informado, `run_id` y `mode` a `null`, `schema` `{nombre}@1`). Ocho partes
+Mismo sobre que el resto (`scope` informado, `run_id` y `mode` a `null`, `schema` `{nombre}@1`). Diez partes
+(`districts` y `model-districts` desde la enmienda 2026-12-02)
 (`cycle` desde la enmienda 2026-10-14; una elección publicada antes no la tiene y la página lo avisa hasta que se
 republica; `ban` desde la enmienda 2026-11-05, ver abajo):
 
@@ -472,7 +473,9 @@ republica; `ban` desde la enmienda 2026-11-05, ver abajo):
 | `cycle` | `event-cycle@1` | `parties`, `columns`, `polls` |
 | `ban` | `event-ban@1` | `parties`, `columns`, `polls`, `legal` |
 | `results` | `event-results@1` | `n_seats`, `rows` |
+| `districts` | `event-districts@1` | `parties`, `regions`, `rows` |
 | `model` | `event-model@1` | `horizons`, `shares`, `seats`, `blocks` |
+| `model-districts` | `event-model-districts@1` | `horizons`, `rows` |
 | `series` | `event-series@1` | `horizon`, `dates`, `parties`, `mean`, `lo`, `hi` |
 
 - `meta.summary`: `n_polls`, `n_pollsters`, `error_avg`, `error_blocks`, `bias_blocks` (medias de los sondeos ponderadas
@@ -503,7 +506,26 @@ republica; `ban` desde la enmienda 2026-11-05, ver abajo):
   sólo para las elecciones publicadas antes de la enmienda 2026-11-05, que no la tienen hasta que se republican; lo
   lee el estudio `andorra`. Sus gemelos CSV son `ban` y `ban-legal`.
 - `results.rows`: `party_id`, `party`, `votes` (entero), `pct` (2 decimales) y `seats` (entero) del resultado oficial
-  nacional (región 0), por votos descendente; `n_seats` es la suma de `seats`.
+  nacional (región 0), por votos descendente; `n_seats` es la suma de `seats`. Enmienda 2026-12-02: `results` gana
+  `participation` (no obligatoria: una elección publicada antes no la tiene hasta que se republica; `null` sin
+  escrutinio en `events_data`), la participación del ámbito: `registered` (censo), `voters` (votantes), `valid`
+  (votos válidos: candidaturas más blancos), `blank`, `invalid`, `abstentions` (enteros o `null`), `turnout` (votantes
+  sobre censo), `blank_pct` (blancos sobre válidos), `invalid_pct` (nulos sobre votantes), en porcentaje con 2
+  decimales, y `estimated` (las cifras del escrutinio son estimadas).
+- `districts` (enmienda 2026-12-02, opcional: sólo con dos circunscripciones o más; una publicación sin ellas borra la
+  de antes): el resultado oficial de cada circunscripción con la forma de la parte `districts` de un run. `parties`,
+  las columnas de la tabla de territorio (partidos con escaño o con al menos el 1 % del voto del ámbito, por escaños y
+  luego votos; nunca `-`); `regions`, por `id`: `id`, `name`, `seats`, `community` (`{code, name}` o `null`), `votes`
+  (votos válidos, con los que la web pesa las comunidades) y `participation` (la de arriba, de esa circunscripción, o
+  `null`); `rows`: `region_id`, `region`, `name`, `votes`, `pct` y `seats` de cada candidatura (`-` incluida), por
+  circunscripción y votos descendentes. Gemelo CSV `districts`: una fila por circunscripción y candidatura con las
+  cifras de participación de su circunscripción.
+- `model-districts` (enmienda 2026-12-02, opcional: sólo si el backtest tiene `provinces.csv` con la elección; una
+  publicación sin él la borra): el corte de `provinces.csv` del backtest. `horizons`, ascendentes, y `rows` con
+  `horizon`, `region`, `region_name`, `party`, `official_pct`, `model_pct`, `lo95_pct`, `hi95_pct` (2 decimales) y
+  `official_seats`, `model_seats` (reparto central de la ejecución, el mismo que suman los escaños de `model`),
+  `lo95_seats`, `hi95_seats` (enteros). El backtest sólo guarda las celdas con al menos el 1 % oficial o simulado.
+  Gemelo CSV `model-districts`.
 - `model` es el **corte del backtest** (ver "Backtest") a esta elección: `shares`, `seats` y `blocks` son las filas
   (`{columna: valor}`, mismos redondeos) de `shares.csv`, `seats.csv` y `blocks.csv` con ese `event_date`, y
   `horizons` los horizontes que aparecen, ascendentes. Sin backtest, las tres listas y `horizons` van vacías. Si el
@@ -977,7 +999,7 @@ Solo `GET`. `events/{scope}` cruza la base de datos con el paquete; las otras do
 | Ruta | Parámetros | Respuesta JSON | CSV (`?format=csv`) |
 |---|---|---|---|
 | `/api/v1/events/{scope}` | | `{contract, scope, rows}`; cada fila `{date, name, featured, has_page}`, por fecha ascendente | `events-{scope}.csv` |
-| `/api/v1/events/{scope}/{date}/{part}` | `part` ∈ `meta`, `pollsters`, `polls`, `cycle`, `results`, `model`, `series`; `table` ∈ `shares`, `seats`, `blocks` (obligatoria en el CSV de `model`) | el fichero de la elección tal cual (sobre completo) | `{scope}-{date}-{nombre}.csv`, con `nombre` ∈ `pollsters`, `polls`, `cycle`, `results`, `model-shares`, `model-seats`, `model-blocks`, `series` |
+| `/api/v1/events/{scope}/{date}/{part}` | `part` ∈ `meta`, `pollsters`, `polls`, `cycle`, `ban`, `results`, `districts`, `model`, `model-districts`, `series`; `table` ∈ `shares`, `seats`, `blocks` (obligatoria en el CSV de `model`) | el fichero de la elección tal cual (sobre completo) | `{scope}-{date}-{nombre}.csv`, con `nombre` ∈ `pollsters`, `polls`, `cycle`, `results`, `districts`, `model-shares`, `model-seats`, `model-blocks`, `model-districts`, `series` |
 | `/api/v1/backtest/{scope}/{part}` | `part` ∈ `meta`, `metrics`, `by-horizon`, `blocks`, `shares`, `seats` | el fichero del backtest tal cual (sobre completo) | `{scope}-backtest-{nombre}.csv`, con `nombre` ∈ `metrics`, `by-horizon`, `blocks`, `shares`, `seats` |
 
 - `events/{scope}` lee la tabla de elecciones de la base (caché de consultas de 60 s) y marca `has_page` con las

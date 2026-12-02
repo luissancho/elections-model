@@ -26,10 +26,11 @@ lives under ``PREFIX`` (``DRY_PREFIX`` for dry runs) of ``app.fs`` and is immuta
             csv/
                 metrics.csv by-horizon.csv blocks.csv shares.csv seats.csv
         events/{scope}/{date}/                  one past election of a scope, overwritten on each publication
-            meta.json pollsters.json polls.json cycle.json ban.json results.json model.json series.json
+            meta.json pollsters.json polls.json cycle.json ban.json results.json districts.json model.json
+            model-districts.json series.json
             csv/
-                pollsters.csv polls.csv cycle.csv ban.csv ban-legal.csv results.csv
-                model-shares.csv model-seats.csv model-blocks.csv model-ban.csv series.csv
+                pollsters.csv polls.csv cycle.csv ban.csv ban-legal.csv results.csv districts.csv
+                model-shares.csv model-seats.csv model-blocks.csv model-ban.csv model-districts.csv series.csv
         studies/{study}/                        one published study (voto-cera, sesgo-cis, rebano, voto-oculto, andorra), overwritten on each publication
             meta.json {part}.json               the parts of STUDY_PARTS[study]
             csv/
@@ -79,10 +80,10 @@ ANALYSIS_CSV = ('house-effects', 'herding', 'herding-events', 'poll-errors', 'er
 BACKTEST_PARTS = ('meta', 'metrics', 'by-horizon', 'blocks', 'shares', 'seats', 'calibration')
 BACKTEST_SCHEMAS = {part: 'backtest-' + part for part in BACKTEST_PARTS}
 BACKTEST_CSV = BACKTEST_PARTS[1:]
-EVENT_PARTS = ('meta', 'pollsters', 'polls', 'cycle', 'ban', 'results', 'model', 'series')
+EVENT_PARTS = ('meta', 'pollsters', 'polls', 'cycle', 'ban', 'results', 'districts', 'model', 'model-districts', 'series')
 EVENT_SCHEMAS = {part: 'event-' + part for part in EVENT_PARTS}
-EVENT_CSV = ('pollsters', 'polls', 'cycle', 'ban', 'ban-legal', 'results', 'model-shares', 'model-seats', 'model-blocks',
-             'model-ban', 'series')
+EVENT_CSV = ('pollsters', 'polls', 'cycle', 'ban', 'ban-legal', 'results', 'districts', 'model-shares', 'model-seats',
+             'model-blocks', 'model-ban', 'model-districts', 'series')
 STUDIES = ('voto-cera', 'sesgo-cis', 'rebano', 'voto-oculto', 'andorra')
 STUDY_PARTS = {'voto-cera': ('meta', 'census', 'participation', 'vote', 'placement', 'prediction', 'sensitivity',
                            'majority', 'check'),
@@ -175,7 +176,9 @@ SCHEMAS = {
     'event-cycle': {'parties': list, 'columns': list, 'polls': list},
     'event-ban': {'parties': list, 'columns': list, 'polls': list, 'legal': list},
     'event-results': {'n_seats': int, 'rows': list},
+    'event-districts': {'parties': list, 'regions': list, 'rows': list},
     'event-model': {'horizons': list, 'shares': list, 'seats': list, 'blocks': list},
+    'event-model-districts': {'horizons': list, 'rows': list},
     'event-series': {'horizon': int, 'dates': list, 'parties': list, 'mean': dict, 'lo': dict, 'hi': dict,
                      'blocks': dict, 'first_polls': dict},
     'study-meta': {'study': str, 'title': str, 'subtitle': str, 'election': dict, 'registered_at': NULLABLE_STR,

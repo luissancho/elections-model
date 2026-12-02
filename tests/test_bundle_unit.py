@@ -99,7 +99,10 @@ def test_study_registry_is_per_study():
     assert bundle.STUDY_PARTS['rebano'] == ('meta', 'summary', 'elections', 'current', 'weeks', 'chance')
     assert bundle.STUDY_SCHEMAS['rebano'] == {part: 'rebano-' + part for part in bundle.STUDY_PARTS['rebano']}
     assert bundle.STUDY_CSV['rebano'] == ('elections', 'weeks', 'robustness', 'chance')
-    assert bundle.EVENT_PARTS == ('meta', 'pollsters', 'polls', 'cycle', 'ban', 'results', 'model', 'series')
+    assert bundle.EVENT_PARTS == ('meta', 'pollsters', 'polls', 'cycle', 'ban', 'results', 'districts', 'model',
+                                  'model-districts', 'series')
+    assert 'districts' in bundle.EVENT_CSV and 'model-districts' in bundle.EVENT_CSV
+    assert bundle.path_event('es', '2023-07-23', 'model-districts') == 'events/es/2023-07-23/model-districts.json'
     assert 'ban' in bundle.EVENT_CSV and 'ban-legal' in bundle.EVENT_CSV and 'model-ban' in bundle.EVENT_CSV
     assert bundle.SCHEMAS['event-ban'] == {'parties': list, 'columns': list, 'polls': list, 'legal': list}
     assert bundle.STUDIES[-1] == 'andorra'

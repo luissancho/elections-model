@@ -10,7 +10,7 @@ from .. import bundle
 from ..bundle import BundleWriter
 from ..computer import Computer
 from ...core.io import FileSystem
-from ..data import get_event_results, get_events, get_pollsters
+from ..data import get_district_communities, get_event_data, get_event_results, get_events, get_pollsters
 from ..forecaster import published_seats
 from .analysis import export_poll_errors
 from .backtest import BACKTEST_FILES, backtest_source, export_backtest_table
@@ -29,6 +29,20 @@ EVENT_POLLSTER_COLUMNS = ['pollster_id', 'pollster', 'n_polls', 'sample_size', '
 
 EVENT_MODEL_PARTS = ('shares', 'seats', 'blocks')
 EVENT_BAN_FILE = 'ban.csv'
+# The provincial evaluation of the backtest (``backtest._provinces``): one row per case, province and party
+EVENT_PROVINCES_FILE = 'provinces.csv'
+# Columns of that table the ``model-districts`` part keeps: the official and the simulated share (median and 95%
+# interval) and seats (central allocation and 95% interval) of each party in each district
+MODEL_DISTRICT_COLUMNS = ['horizon', 'region', 'region_name', 'party', 'official_pct', 'model_pct', 'lo95_pct',
+                          'hi95_pct', 'official_seats', 'model_seats', 'lo95_seats', 'hi95_seats']
+MODEL_DISTRICT_SEATS = ('official_seats', 'model_seats', 'lo95_seats', 'hi95_seats')
+# Counts of the scrutiny of an election (``events_data``) the ``participation`` of a territory publishes, by the
+# column they come from: the census, the voters (``counted``), the valid votes (``votes``: the candidacies plus
+# the blank ones), the blank and the invalid votes and the abstention
+TURNOUT_COUNTS = {'registered': 'registered', 'voters': 'counted', 'valid': 'votes', 'blank': 'blank',
+                  'invalid': 'invalid', 'abstentions': 'abstentions'}
+# A national column of the territory table: a party with a seat or with at least this share of the vote
+DISTRICT_MIN_PCT = 1.0
 
 
 def _records(table: pd.DataFrame) -> list:
@@ -227,6 +241,175 @@ def export_event_results(frame: pd.DataFrame) -> tuple:
     table = round_cols(table, pct=('pct',)).sort_values('votes', ascending=False, kind='stable', ignore_index=True)
 
     return {'n_seats': int(table['seats'].sum()), 'rows': _records(table)}, table
+
+
+def _count(value) -> Optional[int]:
+    """An integer count of the scrutiny, ``None`` when it is missing."""
+    return None if value is None or pd.isna(value) else int(value)
+
+
+def _share(part: Optional[int], whole: Optional[int]) -> Optional[float]:
+    """``part`` as a percentage of ``whole``, rounded to ``PCT_DECIMALS``; ``None`` without both or with no whole."""
+    if part is None or not whole:
+        return None
+
+    return round(100 * part / whole, PCT_DECIMALS)
+
+
+def export_participation(row) -> Optional[dict]:
+    """Participation of one territory in an election, from its row of ``events_data``.
+
+    Parameters
+    ----------
+    row : mapping or None
+        One row of ``data.get_event_data`` (``registered``, ``counted``, ``votes``, ``blank``, ``invalid``,
+        ``abstentions``, ``estimated``).
+
+    Returns
+    -------
+    dict or None
+        The counts of ``TURNOUT_COUNTS`` (integers, ``None`` when missing), ``turnout`` (voters over the census),
+        ``blank_pct`` (blank over the valid votes, as the official results give it) and ``invalid_pct`` (invalid
+        over the voters), in percent with ``PCT_DECIMALS``, and ``estimated`` (the counts were estimated, not
+        scrutinised); ``None`` without a row or with neither census nor voters.
+    """
+    if row is None:
+        return None
+    out = {key: _count(row.get(col)) for key, col in TURNOUT_COUNTS.items()}
+    if out['registered'] is None and out['voters'] is None:
+        return None
+    out['turnout'] = _share(out['voters'], out['registered'])
+    out['blank_pct'] = _share(out['blank'], out['valid'])
+    out['invalid_pct'] = _share(out['invalid'], out['voters'])
+    out['estimated'] = bool(row.get('estimated')) if not pd.isna(row.get('estimated')) else False
+
+    return out
+
+
+def _region_rows(frame: Optional[pd.DataFrame]) -> dict:
+    """The rows of ``events_data`` by ``region_id`` (dicts), empty without a table."""
+    if frame is None or frame.empty:
+        return {}
+
+    return {int(row['region_id']): row for row in frame.to_dict(orient='records')}
+
+
+def export_event_districts(results: pd.DataFrame, turnout: Optional[pd.DataFrame] = None,
+                           communities: Optional[dict] = None) -> tuple:
+    """Export the official result of each district of a past election, with its participation.
+
+    The shape is that of the ``districts`` part of a run (``parties``, ``regions`` and ``rows``, each row with
+    ``name``, ``pct`` and ``seats``), so the election page draws «Resultado por territorio» with the code of the
+    territory table of Promedios.
+
+    Parameters
+    ----------
+    results : pandas.DataFrame
+        Rows of ``data.get_event_results`` of every region (``region_id``, ``region``, ``party_id``, ``party``,
+        ``votes``, ``pct``, ``seats``); region 0 is the whole scope.
+    turnout : pandas.DataFrame, optional
+        Rows of ``data.get_event_data`` of the election (one per region): the seats, the census and the counts of
+        each district. A district without its row keeps the seats and votes of its results and no participation.
+    communities : dict, optional
+        ``{region_id: {'code', 'name'} | None}`` (``data.get_district_communities``); without it every
+        ``community`` is ``None``.
+
+    Returns
+    -------
+    tuple
+        ``(data, frame)``: ``parties`` (the parties with a seat or with at least ``DISTRICT_MIN_PCT`` of the vote
+        of the whole scope, by seats and then votes, descending; the rest of the candidacies, ``-``, never),
+        ``regions`` (``id``, ``name``, ``seats``, ``community``, ``votes`` (valid votes: what the territory
+        table weighs the communities with) and ``participation``, ``export_participation``, by ``id``) and
+        ``rows`` (``region_id``, ``region``, ``name``, ``votes``, ``pct`` and ``seats`` of every candidacy of
+        each district, by district and then votes, descending); and the CSV twin, one row per district and
+        candidacy with the counts of its district. ``(None, None)`` with fewer than two districts: a single
+        district is the whole scope, already in ``results``.
+    """
+    table = results.loc[results['region_id'].astype(int) > 0].copy()
+    if table['region_id'].nunique() < 2:
+        return None, None
+    table['region_id'] = table['region_id'].astype(int)
+    table[['votes', 'seats']] = table[['votes', 'seats']].fillna(0).astype(int)
+    table = round_cols(table, pct=('pct',)).sort_values(['region_id', 'votes'], ascending=[True, False], kind='stable')
+    whole = results.loc[(results['region_id'].astype(int) == 0) & (results['party_id'].astype(int) > 0)]
+    if whole.empty:  # no row of the whole scope: the sum of the districts
+        whole = table.loc[table['party_id'].astype(int) > 0].groupby('party', observed=True, as_index=False)[['votes', 'seats']].sum()
+        whole['pct'] = 100 * whole['votes'] / max(int(table['votes'].sum()), 1)
+    whole = whole.sort_values(['seats', 'votes'], ascending=False, kind='stable')
+    parties = [str(row['party']) for row in whole.to_dict(orient='records')
+               if (row['seats'] or 0) > 0 or (row['pct'] or 0) >= DISTRICT_MIN_PCT]
+
+    counts = _region_rows(turnout)
+    regions = []
+    for region_id, rows in table.groupby('region_id', sort=True):
+        row = counts.get(int(region_id))
+        seats = _count(row.get('seats')) if row is not None else None
+        votes = _count(row.get('votes')) if row is not None else None
+        name = rows['region'].dropna().iloc[0] if rows['region'].notna().any() else (row or {}).get('region')
+        regions.append({'id': int(region_id), 'name': str(name),
+                        'seats': int(rows['seats'].sum()) if seats is None else seats,
+                        'community': (communities or {}).get(int(region_id)),
+                        'votes': int(rows['votes'].sum()) if votes is None else votes,
+                        'participation': export_participation(row)})
+
+    rows = [{'region_id': int(row['region_id']), 'region': str(row['region']), 'name': str(row['party']),
+             'votes': int(row['votes']), 'pct': None if pd.isna(row['pct']) else float(row['pct']),
+             'seats': int(row['seats'])}
+            for row in table.to_dict(orient='records')]
+    frame = pd.DataFrame(rows, columns=['region_id', 'region', 'name', 'votes', 'pct', 'seats'])
+    turnout_cols = list(TURNOUT_COUNTS) + ['turnout']
+    by_region = pd.DataFrame([{'region_id': region['id'], **{key: (region['participation'] or {}).get(key)
+                                                             for key in turnout_cols}} for region in regions])
+    frame = frame.merge(by_region, on='region_id', how='left')
+    frame = frame[['region_id', 'region', *turnout_cols, 'name', 'votes', 'pct', 'seats']]
+    for col in TURNOUT_COUNTS:
+        frame[col] = frame[col].astype('Int64')
+
+    return {'parties': parties, 'regions': regions, 'rows': rows}, frame
+
+
+def export_event_model_districts(source, event_date: str) -> tuple:
+    """Slice the provincial evaluation of the model backtest (``provinces.csv``) to one election.
+
+    Parameters
+    ----------
+    source : str or tuple, optional
+        Local folder of the backtest tables or the ``(fs, folder)`` of ``backtest_source``.
+    event_date : str
+        Election date, ``YYYY-MM-DD``.
+
+    Returns
+    -------
+    tuple
+        ``(data, frame)``: ``horizons`` (ascending) and ``rows`` (``MODEL_DISTRICT_COLUMNS``, by horizon, region
+        and then official seats and share, descending; shares rounded to ``PCT_DECIMALS``, seats to integers: the
+        model seats are the central allocation of the nowcast run of the case, the one its national seats add
+        up to) and its CSV twin; ``(None, None)`` without a source, a file or rows of the election. The backtest
+        keeps only the cells with an official or simulated share of at least 1%: a party missing from a
+        district there got neither a seat nor 1% in it.
+    """
+    source = _source(source)
+    path = _results_path(source[1], EVENT_PROVINCES_FILE) if source else None
+    if path is None or not source[0].exists(path):
+        return None, None
+    table = source[0].read_csv(path)
+    table = table.loc[table['event_date'].astype(str) == event_date]
+    if table.empty:
+        return None, None
+
+    table = table.reindex(columns=MODEL_DISTRICT_COLUMNS).copy()
+    table = round_cols(table, pct=[col for col in MODEL_DISTRICT_COLUMNS if col.endswith('_pct')])
+    for col in MODEL_DISTRICT_SEATS:
+        table[col] = table[col].round().astype('Int64')
+    table[['horizon', 'region']] = table[['horizon', 'region']].astype(int)
+    table = table.sort_values(['horizon', 'region', 'official_seats', 'official_pct'],
+                              ascending=[True, True, False, False], kind='stable', ignore_index=True)
+    rows = [{key: (None if value is pd.NA or (isinstance(value, float) and pd.isna(value))
+                   else int(value) if key in MODEL_DISTRICT_SEATS or key in ('horizon', 'region') else value)
+             for key, value in row.items()} for row in table.to_dict(orient='records')]
+
+    return {'horizons': sorted(int(h) for h in table['horizon'].unique()), 'rows': rows}, table
 
 
 def _source(source) -> Optional[tuple]:
@@ -525,10 +708,12 @@ def publish_event(scope: str, event_date: str, writer: BundleWriter, computer: O
                   events: Optional[Callable] = None, results: Optional[Callable] = None,
                   pollsters: Optional[Callable] = None, seats: Optional[Callable] = None,
                   source: Optional[str] = None, prov: Optional[Callable] = None, verbose: int = 0,
-                  force: bool = False) -> dict:
+                  force: bool = False, turnout: Optional[Callable] = None,
+                  communities: Optional[Callable] = None) -> dict:
     """Write one past election of a scope into the bundle, overwriting the previous publication.
 
-    The parts are written in the order ``pollsters``, ``polls``, ``cycle``, ``ban``, ``results``, ``model`` and ``series`` (each JSON
+    The parts are written in the order ``pollsters``, ``polls``, ``cycle``, ``ban``, ``results``, ``districts``, ``model``,
+    ``model-districts`` and ``series`` (each JSON
     with its CSV twins) and ``meta`` last, so a failure halfway leaves the previous ``meta.json`` in place. Any
     election with an official result is published, ``featured`` or not (``meta.featured`` tells which). The polls
     errors come from a ``Computer`` of the election alone (``get_polls_metric('error', bmap='vs',
@@ -552,7 +737,11 @@ def publish_event(scope: str, event_date: str, writer: BundleWriter, computer: O
         Injectable replacement of ``Computer``.
     events, results, pollsters : callable, optional
         Injectable replacements of ``data.get_events(scope)``, ``data.get_event_results(scope, date, region_id)``
-        and ``data.get_pollsters()``.
+        (``region_id`` 0 for the whole scope, ``None`` for every district) and ``data.get_pollsters()``.
+    turnout, communities : callable, optional
+        Injectable replacements of ``data.get_event_data(scope, date)`` (the census and the counts of the
+        scrutiny of every region: the ``participation`` of ``results`` and of each district) and
+        ``data.get_district_communities(scope)``.
     seats : callable, optional
         Injectable replacement of ``forecaster.published_seats(scope, event_date, names)``.
     source : str, optional
@@ -571,7 +760,9 @@ def publish_event(scope: str, event_date: str, writer: BundleWriter, computer: O
         ``{'scope', 'event_date', 'n_polls', 'n_pollsters', 'n_ban', 'has_model', 'has_series', 'seconds'}``;
         ``has_series`` is whether the backtest had the daily series of the election (``export_event_series``):
         without it the part ``series`` and its CSV are not written, and those of a previous publication are
-        removed.
+        removed. The same holds for ``districts`` (``export_event_districts``: without two districts with
+        results) and ``model-districts`` (``export_event_model_districts``: without the provincial table of the
+        backtest), reported as ``has_districts`` and ``has_model_districts``.
 
     Raises
     ------
@@ -626,6 +817,8 @@ def publish_event(scope: str, event_date: str, writer: BundleWriter, computer: O
     known = previous_parties(table, event_date, results or get_event_results, scope)
     series_data, series_frame = export_event_series(src, event_date, event_entries(comp, event_date, cycle, known))
     seconds['series'] = lap()
+    model_districts, model_districts_frame = export_event_model_districts(src, event_date)
+    seconds['model-districts'] = lap()
     live_meta = bundle.path_event(scope, event_date, 'meta')
     live_model = writer.exists(live_meta) and bool(writer.read_json(live_meta)['data'].get('has_model'))
     live_series = writer.exists(bundle.path_event(scope, event_date, 'series'))
@@ -643,6 +836,16 @@ def publish_event(scope: str, event_date: str, writer: BundleWriter, computer: O
         for csv_name, frame in frames.items():
             writer.write_csv(bundle.path_event_csv(scope, event_date, csv_name), frame)
 
+    def write_or_remove(part, data, frames):
+        """Write a part that may be missing, or remove the files of a previous publication of it."""
+        if data is not None:
+            write(part, data, frames)
+            return
+        for stale in (bundle.path_event(scope, event_date, part), *(bundle.path_event_csv(scope, event_date, name)
+                                                                    for name in frames)):
+            if writer.exists(stale):
+                writer.remove(stale)
+
     data, frame = export_event_pollsters(errors, list(blocks), ids)
     write('pollsters', data, {'pollsters': frame})
     data, frame = export_event_polls(errors, list(blocks), ids)
@@ -654,20 +857,25 @@ def publish_event(scope: str, event_date: str, writer: BundleWriter, computer: O
     write('ban', data, frames)
     n_ban = len(data['polls'])
     seconds['polls'] = lap()
+    counts = (turnout or get_event_data)(scope, event_date)
     data, frame = export_event_results(official)
+    data['participation'] = export_participation(_region_rows(counts).get(0))
     write('results', data, {'results': frame})
+    every = (results or get_event_results)(scope, event_date, None)
+    n_districts = every.loc[every['region_id'].astype(int) > 0, 'region_id'].nunique() if every is not None else 0
+    districts, districts_frame = (export_event_districts(every, counts, (communities or get_district_communities)(scope))
+                                  if n_districts >= 2 else (None, None))
+    write_or_remove('districts', districts, {'districts': districts_frame})
     seconds['results'] = lap()
     write('model', model, model_frames)
     for csv_name in bundle.EVENT_CSV:  # twins of tables this publication lacks would describe an older one
         stale = bundle.path_event_csv(scope, event_date, csv_name)
-        if csv_name.startswith('model-') and csv_name not in model_frames and writer.exists(stale):
+        if (csv_name.startswith('model-') and csv_name not in model_frames and csv_name != 'model-districts'
+                and writer.exists(stale)):
             writer.remove(stale)
-    if series_data is not None:
-        write('series', series_data, {'series': series_frame})
-    else:  # a series of an older backtest would describe another model
-        for stale in (bundle.path_event(scope, event_date, 'series'), bundle.path_event_csv(scope, event_date, 'series')):
-            if writer.exists(stale):
-                writer.remove(stale)
+    # a series or a provincial slice of an older backtest would describe another model
+    write_or_remove('model-districts', model_districts, {'model-districts': model_districts_frame})
+    write_or_remove('series', series_data, {'series': series_frame})
 
     summary = event_summary(errors, list(blocks))
     seconds['total'] = time.perf_counter() - start
@@ -679,4 +887,5 @@ def publish_event(scope: str, event_date: str, writer: BundleWriter, computer: O
 
     return {'scope': scope, 'event_date': event_date, 'n_polls': summary['n_polls'],
             'n_pollsters': summary['n_pollsters'], 'has_model': meta['has_model'],
-            'has_series': series_data is not None, 'n_ban': n_ban, 'seconds': seconds}
+            'has_series': series_data is not None, 'has_districts': districts is not None,
+            'has_model_districts': model_districts is not None, 'n_ban': n_ban, 'seconds': seconds}

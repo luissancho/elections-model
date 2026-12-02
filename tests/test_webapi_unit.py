@@ -81,8 +81,9 @@ def write_study(fs, study='voto-cera', meta=None, parts=None):
 
 
 def write_event(fs, scope='es', date='2023-07-23', model=True, series=None, featured=True):
-    """Elección pasada publicada a partir de los fixtures: las seis partes (con `scope` y `event_date`
-    sustituidos) y sus CSV mínimos; sin `model`, el modelo va vacío, `has_model` falso y sin gemelos `model-*`. La
+    """Elección pasada publicada a partir de los fixtures: todas las partes (con `scope` y `event_date`
+    sustituidos) y sus CSV mínimos; sin `model`, el modelo va vacío, `has_model` falso y sin `model-districts` ni
+    gemelos `model-*`. La
     serie del promedio (`series`, con su CSV) se escribe cuando `series` es verdadero (por defecto, igual que
     `model`: una elección publicada con backtest la tiene). `featured` es el de la meta: falso en una elección
     publicada que no está analizada."""
@@ -93,16 +94,17 @@ def write_event(fs, scope='es', date='2023-07-23', model=True, series=None, feat
         'polls': pd.DataFrame({'event_date': [date], 'pollster': ['GAD3']}),
         'cycle': pd.DataFrame({'date': ['2023-07-16'], 'pollster': ['GAD3']}),
         'results': pd.DataFrame({'party': ['PP'], 'pct': [33.06]}),
+        'districts': pd.DataFrame({'region_id': [28], 'name': ['PP'], 'seats': [17]}),
     }
     if model:
         tables |= {f'model-{name}': pd.DataFrame({'event_date': [date], 'horizon': [6]})
-                   for name in ('shares', 'seats', 'blocks')}
+                   for name in ('shares', 'seats', 'blocks', 'districts')}
     if series:
         tables['series'] = pd.DataFrame({'date': ['2023-07-17'], 'name': ['PP'], 'mean': [32.41]})
     for name, frame in tables.items():
         writer.write_csv(bundle.path_event_csv(scope, date, name), frame)
     for part in bundle.EVENT_PARTS[1:] + bundle.EVENT_PARTS[:1]:  # `meta` el último, como `publish`
-        if part == 'series' and not series:
+        if (part == 'series' and not series) or (part == 'model-districts' and not model):
             continue
         schema = bundle.EVENT_SCHEMAS[part]
         data = fixture_data(schema)
