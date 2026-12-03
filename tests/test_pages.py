@@ -2331,6 +2331,36 @@ def test_eleccion_detail_has_the_error_histogram_and_the_glossary(events_site):
     assert initial(body)['poll_errors'][0].keys() >= {'error_avg', 'error_blocks_abs'}
 
 
+def test_eleccion_detail_downloads_the_hemicycle_and_the_error_charts(events_site, monkeypatch):
+    """El hemiciclo (con la tabla de resultados al lado, como en Promedios), los cuatro gráficos de errores del último
+    sondeo y el histograma del error de cada sondeo llevan el botón «Descargar» de las demás tarjetas (Luis,
+    2026-12-03): la elección como título, la gráfica como subtítulo y un fichero con su nombre, el ámbito y la fecha
+    (el navegador añade la medida del histograma). Sin sondeos en la recta final, no hay botones de los errores."""
+    page = html(call(events_site, '/elecciones/es/generales/2023-07')[2])
+    buttons = dict(re.findall(r'<button type="button" class="tool-btn" id="([a-z-]+)" hidden [^>]*data-file="([^"]+)"', page))
+    assert {name: buttons.get(name) for name in ('hemicycle-download', 'avg-download', 'error-download', 'split-download',
+                                                 'bullseye-download', 'histogram-download')} == {
+        'hemicycle-download': 'demoscopio-hemiciclo-es-2023-07-23.png',
+        'avg-download': 'demoscopio-error-medio-es-2023-07-23.png',
+        'error-download': 'demoscopio-error-bloques-es-2023-07-23.png',
+        'split-download': 'demoscopio-error-por-bloque-es-2023-07-23.png',
+        'bullseye-download': 'demoscopio-diana-es-2023-07-23.png',
+        'histogram-download': 'demoscopio-error-sondeos-es-2023-07-23.png'}
+    hemicycle = page[page.index('id="hemicycle-card"'):page.index('id="hemicycle"')]
+    assert 'data-subtitle="Hemiciclo · Resultado oficial"' in hemicycle and 'data-title="' in hemicycle
+    for card, button in (('last-avg', 'avg-download'), ('last-errors', 'error-download'), ('last-split', 'split-download'),
+                         ('bullseye', 'bullseye-download'), ('poll-histogram', 'histogram-download')):
+        head = page[page.index('id="{}"'.format(card)):]
+        assert head.index('id="{}"'.format(button)) < head.index('</header>')
+    real = pages.elecciones.event_part
+    monkeypatch.setattr(pages.elecciones, 'event_part',
+                        lambda scope, date, name: {'rows': []} if name == 'polls' else real(scope, date, name))
+    page = html(call(events_site, '/elecciones/es/generales/2023-07')[2])
+    assert 'id="hemicycle-download"' in page
+    assert not any('id="{}"'.format(name) in page for name in ('avg-download', 'error-download', 'split-download', 'bullseye-download',
+                                                               'histogram-download'))
+
+
 def test_elecciones_history_context_filters(history_site):
     context = pages.elecciones_context(pages.parse_state({'scope': 'es'}), today=date(2026, 10, 15))
     assert not context['analysis_missing'] and len(context['errors']) == 2
@@ -2783,6 +2813,38 @@ def test_ranked_results_go_by_seats_then_vote_with_the_rest_last():
     assert [row['party'] for row in pages.elecciones.ranked_results(rows)] == [
         'PP', 'PSOE', 'ERC', 'EHB', 'SALF', 'X', pages.REST_PARTY]
     assert pages.elecciones.ranked_results([]) == []
+
+
+def test_cycle_parties_follow_the_results_and_drop_the_parties_no_poll_gives():
+    """Las columnas de «Todas las encuestas» de una elección pasada van en el orden de sus resultados (escaños y
+    luego voto); detrás, los partidos sin resultado, por su media en los sondeos que los traen, y los que sólo traen
+    escaños. Un partido que ningún sondeo trae, ni voto ni escaños, no tiene columna, aunque tenga resultado."""
+    results = [{'party': 'PP'}, {'party': 'PSOE'}, {'party': 'VOX'}, {'party': 'FA'}, {'party': 'PACMA'},
+               {'party': pages.REST_PARTY}]
+    polls = [{'PSOE': 30.0, 'PP': 33.0, 'SUMAR': 1.0, 'UPN': None, 'FA': 9.0, 'VOX': 17.0, 'TE': None, 'AC': 2.0},
+             {'PSOE': 29.0, 'PP': 34.0, 'SUMAR': 2.0, 'FA': 8.0, 'VOX': 18.0, 'AC': None, 'seats': {'BNG': [1, 2]}}]
+    parties = ['PSOE', 'PP', 'VOX', 'SUMAR', 'UPN', 'TE', 'BNG', 'PACMA', 'AC', 'FA']
+    assert pages.elecciones.cycle_parties(parties, results, polls) == ['PP', 'PSOE', 'VOX', 'FA', 'AC', 'SUMAR', 'BNG']
+    assert pages.elecciones.cycle_parties([], results, polls) == []
+    assert pages.elecciones.cycle_parties(parties, results, []) == []
+
+
+def test_eleccion_detail_orders_the_polls_table_as_the_results(events_site, monkeypatch):
+    """La tabla del ciclo, su desplegable y los datos del navegador siguen el orden de los resultados, no el de la
+    parte (el del catálogo: PSOE antes que el PP aunque el PP ganara)."""
+    real = pages.elecciones.event_part
+
+    def part(scope, date, name):
+        data = real(scope, date, name)
+        if name == 'cycle':
+            data = {**data, 'parties': ['VOX', 'PSOE', 'PP']}
+        return data
+
+    monkeypatch.setattr(pages.elecciones, 'event_part', part)
+    context = pages.eleccion_context(pages.parse_state({'scope': 'es'}), '2023-07-23')
+    order = [row['party'] for row in context['results_rows'] if row['party'] in ('PP', 'PSOE', 'VOX')]
+    assert context['table_parties'] == order and context['initial']['polls']['parties'] == order
+    assert order != ['VOX', 'PSOE', 'PP']
 
 
 def test_eleccion_detail_ranks_parties_and_blocks_as_promedios(events_site, monkeypatch):
@@ -8638,15 +8700,19 @@ def test_eleccion_detail_compares_the_results_with_the_election_before(events_si
 
 def test_eleccion_detail_has_the_participation_boxes(events_site):
     """Las cajas de arriba (Luis, 2026-12-02: antes, la tarjeta «Participación») dan la participación, los votantes, la
-    abstención, el censo y los votos en blanco y nulos de la parte `results`, con el cambio frente a la elección
-    anterior, que nombra «Cómo leerlo»; las de los sondeos van encima del promedio."""
+    abstención, el censo y los votos en blanco y nulos de la parte `results`; la participación, los votantes y el
+    censo, con su cambio frente a la elección anterior, que nombra «Cómo leerlo», y el censo sólo en su caja, no otra
+    vez bajo los votantes (Luis, 2026-12-03). Las de los sondeos van encima del promedio."""
     _, _, body = call(events_site, '/elecciones/es/generales/2023-07')
     page = html(body)
     assert 'id="participation"' not in page
     boxes = page[page.index('id="kpis"'):page.index('id="pcards"')]
     labels = re.findall(r'<div class="l">(.*?)</div>', boxes)
     assert labels == ['Participación', 'Votantes', 'Abstención', 'Censo', 'En blanco', 'Nulos']
-    assert '66,59<small>%</small>' in boxes and '24.952.447' in boxes and 'de 37.469.458 electores' in boxes
+    assert '66,59<small>%</small>' in boxes and '24.952.447' in boxes and '37.469.458' in boxes
+    supports = dict(re.findall(r'<div class="l">(.*?)</div>.*?(?:<div class="s">(.*?)</div>)?</div>\s*(?=<div class="kpi">|</div>)', boxes, re.S))
+    assert 'de 37.469.458 electores' not in boxes
+    assert supports['Votantes'].endswith(' votantes') and supports['Censo'].endswith(' electores')
     assert '+0,00 puntos' in boxes and '0,81% de los votos válidos' in boxes
     assert '1,06% de los votantes' in boxes and '33,41% del censo' in boxes
     # las de los sondeos abren la sección del promedio, justo encima de él (Luis, 2026-12-02)
@@ -8663,9 +8729,11 @@ def test_participation_kpis_without_a_participation_or_an_election_before():
     current = {'registered': 100, 'voters': 70, 'valid': 68, 'blank': 1, 'invalid': 2, 'abstentions': 30,
                'turnout': 70.0, 'blank_pct': 1.47, 'invalid_pct': 2.86}
     rows = pages.elecciones.participation_kpis(current, {'date': '2019-11-10', 'participation': None})
-    assert rows[0]['value'] == '70,00' and rows[0]['support'] is None and rows[3]['support'] is None
-    rows = pages.elecciones.participation_kpis(current, {'date': '2019-11-10', 'participation': dict(current, turnout=72.5, registered=90)})
-    assert rows[0]['support'] == '−2,50 puntos' and rows[3]['support'] == '+10 electores'
+    assert rows[0]['value'] == '70,00' and rows[0]['support'] is None
+    assert [row['label'] for row in rows] == ['Participación', 'Votantes', 'Abstención', 'Censo', 'En blanco', 'Nulos']
+    assert rows[1]['support'] is None and rows[3]['support'] is None
+    rows = pages.elecciones.participation_kpis(current, {'date': '2019-11-10', 'participation': dict(current, turnout=72.5, registered=90, voters=65)})
+    assert rows[0]['support'] == '−2,50 puntos' and rows[1]['support'] == '+5 votantes' and rows[3]['support'] == '+10 electores'
 
 
 def test_eleccion_detail_has_the_result_by_territory(events_site):
@@ -8895,6 +8963,6 @@ def test_eleccion_detail_with_a_provisional_scrutiny_does_not_compare_its_partic
                         lambda scope, date: dict(real(scope, date), scrutiny='provisional'))
     page = html(call(events_site, '/elecciones/es/generales/2023-07')[2])
     boxes = page[page.index('id="kpis"'):page.index('id="pcards"')]
-    assert 'puntos' not in boxes and 'electores</div>' not in boxes.split('Censo')[1].split('</div></div>')[0]
+    assert 'puntos' not in boxes and ' votantes</div>' not in boxes.replace('% de los votantes', '') and 'electores' not in boxes
     assert '66,59<small>%</small>' in boxes
     assert 'Escrutinio provisional: sin el voto de los residentes en el extranjero (CERA)' in ' '.join(page.split())

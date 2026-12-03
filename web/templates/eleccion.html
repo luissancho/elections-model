@@ -10,6 +10,13 @@
 {% set with_herding = false %}
 {# the error charts count the polls of the final stretch only (`final_stretch_rows`, as /elecciones and the profile) #}
 {% set no_polls = 'Ninguna encuestadora publicó entre 6 y 42 días antes de votar.' if has_polls else 'Sin sondeos en esta elección.' %}
+{#- the texts of the images of the «Descargar» buttons: the election as their title, the site and the author as their
+    signature, and a file named after the chart, the scope and the date -#}
+{% set image_title = (event.name ~ ' · ' if event.name else '') ~ event.event_date|date %}
+{% set image_sign = site_host ~ ' · ' ~ author_handle %}
+{% macro image_file(slug) %}{{ site_title|lower }}-{{ slug }}-{{ event.scope }}-{{ event.event_date }}.png{% endmacro %}
+{% set has_split = last_rows and split_blocks %}
+{% set has_bullseye = last_rows and blocks|length >= 2 %}
     <div id="content" class="stack">
       <p class="back"><a href="/elecciones{{ scope_query }}">← Todas las elecciones</a></p>
       {#- the top of the page, as Promedios (Luis, 2026-12-02): the grey boxes of the participation and a card per
@@ -60,9 +67,9 @@
       {% endif %}
       {% call m.how() %}
       <p>
-        Arriba, la participación{% if participation_compared %}, con su cambio frente a la elección anterior del mismo
-        ámbito, la del <a href="{{ previous.href }}">{{ previous.date|date }}</a>{% endif %}. Es la parte del censo que
-        votó; la abstención, la que no. Los votos válidos son los de las candidaturas más los blancos; los nulos no
+        Arriba, la participación, los votantes y el censo{% if participation_compared %}, con su cambio frente a la
+        elección anterior del mismo ámbito, la del <a href="{{ previous.href }}">{{ previous.date|date }}</a>{% endif %}.
+        La participación es la parte del censo que votó; la abstención, la que no. Los votos válidos son los de las candidaturas más los blancos; los nulos no
         cuentan para el reparto. El voto en blanco se da sobre los votos válidos y el nulo, sobre los votantes, como en
         el escrutinio oficial.
       </p>
@@ -76,7 +83,9 @@
       {% endcall %}
       <section class="event-section" id="resultados">
       <div class="hemi-grid">
-        {{ m.card_start('hemicycle-card', 'Hemiciclo', 'El reparto oficial de los escaños, dibujado como la cámara.', None, 'hemi-card') }}
+        {{ m.card_start('hemicycle-card', 'Hemiciclo', 'El reparto oficial de los escaños, dibujado como la cámara.', None, 'hemi-card',
+                        tools=m.download_button('hemicycle-download', image_title, 'Hemiciclo · ' ~ ('Resultado provisional' if provisional else 'Resultado oficial'),
+                                                image_sign, image_file('hemiciclo')) if results_rows and n_seats else None) }}
           {% if results_rows and n_seats %}
           {% if block_result_rows %}
           <div class="series-controls">
@@ -559,7 +568,8 @@
       <section class="event-section" id="encuestadoras">
       {% if not has_model %}{{ polls_boxes }}{% endif %}
       <div class="split">
-      {{ m.card_start('last-avg', 'Error medio del último sondeo', 'Cuánto se equivocó de media con cada partido, en puntos, el último sondeo de cada encuestadora entre 6 y 42 días antes de votar.') }}
+      {{ m.card_start('last-avg', 'Error medio del último sondeo', 'Cuánto se equivocó de media con cada partido, en puntos, el último sondeo de cada encuestadora entre 6 y 42 días antes de votar.',
+                      tools=m.download_button('avg-download', image_title, 'Error medio del último sondeo', image_sign, image_file('error-medio')) if last_rows else None) }}
         {% if last_rows %}
         <div class="chart" id="avg-chart" role="img" aria-label="Error medio del último sondeo de cada encuestadora"></div>
         <noscript><p class="muted">El gráfico necesita JavaScript; la tabla de abajo tiene las mismas cifras.</p></noscript>
@@ -580,7 +590,8 @@
         <p>Un solo sondeo no basta para juzgar a una encuestadora: su historial está en su ficha.</p>
         {% endcall %}
       {{ m.card_end() }}
-      {{ m.card_start('last-errors', 'Error de bloques del último sondeo', 'Cuánto se equivocó en el margen entre bloques, en puntos, el último sondeo de cada encuestadora entre 6 y 42 días antes de votar.') }}
+      {{ m.card_start('last-errors', 'Error de bloques del último sondeo', 'Cuánto se equivocó en el margen entre bloques, en puntos, el último sondeo de cada encuestadora entre 6 y 42 días antes de votar.',
+                      tools=m.download_button('error-download', image_title, 'Error de bloques del último sondeo', image_sign, image_file('error-bloques')) if last_rows else None) }}
         {% if last_rows %}
         <div class="chart" id="error-chart" role="img" aria-label="Error de bloques del último sondeo de cada encuestadora"></div>
         <noscript><p class="muted">El gráfico necesita JavaScript; la tabla de abajo tiene las mismas cifras.</p></noscript>
@@ -602,8 +613,9 @@
       {{ m.card_end() }}
       </div>
       <div class="split">
-      {{ m.card_start('last-split', 'Error del último sondeo por bloque', ('El mismo error repartido entre los dos bloques: a la izquierda, cuánto falló cada sondeo en ' ~ split_blocks.left ~ ' y a la derecha, en ' ~ split_blocks.right ~ ', en puntos sin signo.') if split_blocks else 'El error del último sondeo de cada encuestadora en cada bloque, en puntos sin signo.') }}
-        {% if last_rows and split_blocks %}
+      {{ m.card_start('last-split', 'Error del último sondeo por bloque', ('El mismo error repartido entre los dos bloques: a la izquierda, cuánto falló cada sondeo en ' ~ split_blocks.left ~ ' y a la derecha, en ' ~ split_blocks.right ~ ', en puntos sin signo.') if split_blocks else 'El error del último sondeo de cada encuestadora en cada bloque, en puntos sin signo.',
+                      tools=m.download_button('split-download', image_title, 'Error del último sondeo por bloque', image_sign, image_file('error-por-bloque')) if has_split else None) }}
+        {% if has_split %}
         <div class="chart" id="split-chart" role="img" aria-label="Error del último sondeo de cada encuestadora en cada bloque"></div>
         <noscript><p class="muted">El gráfico necesita JavaScript; la tabla de abajo tiene las mismas cifras.</p></noscript>
         {% elif not last_rows %}
@@ -622,8 +634,9 @@
         <p>El signo (si el sondeo dio de más o de menos a cada bloque) está en la diana, al lado, y en la tabla de abajo.</p>
         {% endcall %}
       {{ m.card_end() }}
-      {{ m.card_start('bullseye', 'La diana', 'El error del último sondeo de cada encuestadora en cada bloque: cuanto más cerca del centro, más acertó.') }}
-        {% if last_rows and blocks|length >= 2%}
+      {{ m.card_start('bullseye', 'La diana', 'El error del último sondeo de cada encuestadora en cada bloque: cuanto más cerca del centro, más acertó.',
+                      tools=m.download_button('bullseye-download', image_title, 'La diana · error del último sondeo por bloque', image_sign, image_file('diana')) if has_bullseye else None) }}
+        {% if has_bullseye %}
         <div class="chart big" id="bullseye-chart" role="img" aria-label="Error del último sondeo de cada encuestadora por bloque"></div>
         <noscript><p class="muted">La diana necesita JavaScript; la tabla de abajo tiene las mismas cifras.</p></noscript>
         {% elif not last_rows %}
@@ -717,7 +730,9 @@
         {% endcall %}
         {% include '_glosario.html' %}
       {{ m.card_end() }}
-      {{ m.card_start('poll-histogram', 'Error de cada sondeo', 'Cuántos sondeos de entre 6 y 42 días antes de votar se equivocaron en cada tramo de un punto, con la media marcada. Los botones cambian la medida.') }}
+      {#- the measure shown goes into the subtitle and the file of the image (`elecciones.js`) -#}
+      {{ m.card_start('poll-histogram', 'Error de cada sondeo', 'Cuántos sondeos de entre 6 y 42 días antes de votar se equivocaron en cada tramo de medio punto, con la media marcada. Los botones cambian la medida.',
+                      tools=m.download_button('histogram-download', image_title, 'Error de cada sondeo', image_sign, image_file('error-sondeos')) if poll_rows else None) }}
         {% if poll_rows %}
         <fieldset id="poll-measure" class="seg" hidden>
           <legend>Medida</legend>
@@ -731,7 +746,7 @@
         {% endif %}
         {% call m.how() %}
         <p>
-          Cada barra es un tramo de un punto de error y su altura, cuántos sondeos de esta elección publicados entre
+          Cada barra es un tramo de medio punto de error y su altura, cuántos sondeos de esta elección publicados entre
           6 y 42 días antes de votar caen en él. La línea vertical marca la media.
         </p>
         <p>

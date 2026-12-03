@@ -727,6 +727,43 @@ def ranked_results(rows: list) -> list:
     return sorted(rows, key=lambda row: (row.get('party') == REST_PARTY, *_by_seats_then_vote(row, 'pct')))
 
 
+def cycle_parties(parties: list, results_rows: list, polls: list) -> list:
+    """
+    Columns of the polls table of a past election: the parties some poll gives, in the order of the results.
+
+    The ``cycle`` part lists its parties in the order of the catalogue (PSOE before PP, FA near the end in 2026),
+    not by vote, and with every party of the election, even those no poll gives (33 in 2026, most of them a column
+    of dashes): the table, its dropdown and the browser take this list instead.
+
+    Parameters
+    ----------
+    parties : list of str
+        Parties of the ``cycle`` part.
+    results_rows : list of dict
+        Results rows of the election (``party``), already ranked (``ranked_results``).
+    polls : list of dict
+        Polls of the ``cycle`` part (one share per party, ``None`` when the poll does not give it, and ``seats``,
+        ``{party: [min, max]}``, when it projects them).
+
+    Returns
+    -------
+    list of str
+        The parties some poll gives, a vote share or seats: those with a result first, in the order of the results;
+        then those without one, by the mean of the shares of the polls that give them, descending, and last those
+        with seats only, in the order of the part.
+    """
+    def shares(name):
+        return [poll[name] for poll in polls if isinstance(poll.get(name), (int, float))]
+
+    seated = {name for poll in polls for name in (poll.get('seats') or {})}
+    given = [name for name in parties if shares(name) or name in seated]
+    ranked = [row['party'] for row in results_rows if row.get('party') in given]
+    means = {name: sum(shares(name)) / len(shares(name)) for name in given if name not in ranked and shares(name)}
+    polled = sorted(means, key=lambda name: -means[name])
+
+    return ranked + polled + [name for name in given if name not in ranked and name not in means]
+
+
 def run_less_colours(meta: dict) -> dict:
     """
     Stand-in for the run meta of a scope without a published forecast, for ``block_color``: the colour of
@@ -1471,16 +1508,17 @@ def election_cards(results_rows: list) -> list:
 
 def participation_kpis(current: Optional[dict], previous: Optional[dict] = None) -> list:
     """
-    The figures of the card «Participación»: the turnout, the voters, the abstention, the census, the blank and
-    the invalid votes.
+    The boxes of the participation at the top of the page of an election: the turnout, the voters, the abstention,
+    the census, the blank and the invalid votes. The turnout, the voters and the census carry their change against
+    the election before (Luis, 2026-12-03: the census is said once, in its box, and not again under the voters).
 
     Parameters
     ----------
     current : dict or None
         ``participation`` of the ``results`` part of the election.
     previous : dict or None
-        ``previous_result`` of the election: its ``participation`` gives the change of the turnout and of the
-        census (the subtitle of the card names the election).
+        ``previous_result`` of the election: its ``participation`` gives the change of the turnout, of the voters
+        and of the census («Cómo leerlo» names the election).
 
     Returns
     -------
@@ -1506,7 +1544,7 @@ def participation_kpis(current: Optional[dict], previous: Optional[dict] = None)
         {'label': 'Participación', 'value': pct(turnout), 'unit': '%' if turnout is not None else '',
          'support': change('turnout', TURNOUT_DIGITS, 'puntos')},
         {'label': 'Votantes', 'value': fmt_int(current.get('voters')), 'unit': '',
-         'support': 'de {} electores'.format(fmt_int(current['registered'])) if current.get('registered') else None},
+         'support': change('voters', 0, 'votantes')},
         {'label': 'Abstención', 'value': fmt_int(current.get('abstentions')), 'unit': '',
          'support': '{}% del censo'.format(pct(abstention)) if abstention is not None else None},
         {'label': 'Censo', 'value': fmt_int(current.get('registered')), 'unit': '',
@@ -1997,7 +2035,12 @@ def eleccion_context(state: dict, date: str, active: str = '/elecciones') -> dic
 
     summary = dict(meta.get('summary') or {})
     cycle_polls = (cycle or {}).get('polls') or []
-    table_parties = list((cycle or {}).get('parties') or [])
+    table_parties = cycle_parties(list((cycle or {}).get('parties') or []), results_rows, cycle_polls)
+
+    if cycle is not None:
+        # the browser draws the table again in this order (the dropdown of parties and its data)
+        cycle = dict(cycle, parties=table_parties)
+
     colors = {name: catalog[name]['color'] for name in table_parties}
     n_seats = results.get('n_seats')
     split = split_sides(blocks)
