@@ -155,7 +155,7 @@
         <div class="grid2">
           <div>
             <p class="ctitle">Por elección: error medio en los partidos principales</p>
-            <p class="csub">Error medio por partido · «Último legal» = media de los últimos sondeos legales de cada casa · «Congelado» = lo que publicamos («Lo que dijo el modelo») · «Clandestino» = consenso clandestino · «Con la fruta» = el mismo modelo recalculado el día de la votación con los sondeos clandestinos dentro</p>
+            <p class="csub">Error medio por partido · «Último legal» = media de los últimos sondeos legales de cada casa · «Congelado» = lo que publicamos («La predicción del modelo») · «Clandestino» = consenso clandestino · «Con la fruta» = el mismo modelo recalculado el día de la votación con los sondeos clandestinos dentro</p>
             <div class="table-wrap">
               <table id="models-table">
                 <caption class="sr-only">Error medio por partido de los últimos sondeos legales, del promedio congelado, del consenso clandestino y del modelo con los sondeos clandestinos dentro, por elección.</caption>
@@ -289,7 +289,7 @@
             <ul class="src-list">
               <li>Los sondeos clandestinos de cada elección (los que Wikipedia marca como hechos después del inicio de la veda, se publicaran fuera de España o al cerrar las urnas; la base no distingue unos de otros), con su casa, su medio, su fecha de fin de campo y su muestra: desde {{ since_year }}, {{ pairs.get('n')|int }} con un último sondeo legal de la misma casa con el que compararlos.</li>
               <li>El último sondeo legal de cada casa: el último publicado antes de la veda, el mismo que usa el rating; si tiene más de {{ params.get('max_days')|int }} días, el par no cuenta.</li>
-              <li>El promedio congelado de cada generales desde {{ chart_year }}: la cifra de «Lo que dijo el modelo» de la página de la <a href="/elecciones">elección</a> (horizonte de {{ counts.horizon }} días).</li>
+              <li>El promedio congelado de cada generales desde {{ chart_year }}: la cifra de «La predicción del modelo» de la página de la <a href="/elecciones">elección</a> (horizonte de {{ counts.horizon }} días).</li>
               <li>Sin agregadores; los paneles abiertos, sólo en la comparación consigo mismos.</li>
             </ul>
           </div>

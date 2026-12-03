@@ -2346,6 +2346,15 @@ def test_eleccion_detail_downloads_the_hemicycle_and_the_error_charts(events_sit
         'split-download': 'demoscopio-error-por-bloque-es-2023-07-23.png',
         'bullseye-download': 'demoscopio-diana-es-2023-07-23.png',
         'histogram-download': 'demoscopio-error-sondeos-es-2023-07-23.png'}
+    # «La predicción del modelo» (Luis, 2026-12-03): la imagen de la tarjeta entera, con la elección en la firma
+    model = page[page.index('<section class="card" id="model">'):page.index('</header>', page.index('id="model"'))]
+    assert '<h2>La predicción del modelo</h2>' in model
+    assert 'Lo que decía nuestro modelo sobre el porcentaje de voto y escaños de cada partido y bloque, frente al resultado final.' in model
+    assert re.search(r'id="model-download" hidden [^>]*data-sign="[^"]+ · 23 jul 2023 · [^"]+" '
+                     r'data-file="demoscopio-modelo-es-2023-07-23.png"', model)
+    # sin el selector de horizontes (Luis): la línea de cada tabla ya dice el horizonte
+    css = open(os.path.join(ROOT, 'web', 'dist', 'css', 'site.css'), encoding='utf-8').read()
+    assert re.search(r'\.shot-image #model-horizon\s*\{\s*display:\s*none', css)
     hemicycle = page[page.index('id="hemicycle-card"'):page.index('id="hemicycle"')]
     assert 'data-subtitle="Hemiciclo · Resultado oficial"' in hemicycle and 'data-title="' in hemicycle
     for card, button in (('last-avg', 'avg-download'), ('last-errors', 'error-download'), ('last-split', 'split-download'),
@@ -2671,7 +2680,7 @@ def test_eleccion_detail_draws_the_average_with_the_result_and_what_the_model_sa
     blocks = re.search(r'<table id="model-blocks-6">(.*?)</table>', page, re.S).group(1)
     assert '<span class="mut">160–182</span>' in blocks and blocks.count('<span class="rng">') == 2
     assert 'class="cell-shade"' in table and '0,64</td>' in table  # el error, 32,41 − 33,05, en su celda sombreada, con dos decimales
-    assert 'id="model-blocks-6"' in page and 'id="model-shares-6"' not in page and 'Lo que dijo el modelo' in page
+    assert 'id="model-blocks-6"' in page and 'id="model-shares-6"' not in page and 'La predicción del modelo' in page
     # las dos filas fijas del pie, tras la media simple
     foot = page[page.index('<tfoot>'):page.index('</tfoot>')]
     assert foot.index('Media simple') < foot.index('<b>Promedio de sondeos</b><small>modelo · a 6 días</small>') < foot.index('<b>Resultado</b><small>23 jul 2023</small>')
@@ -2916,7 +2925,7 @@ def test_eleccion_not_analysed_says_it_does_not_count_for_the_rating(api, fresh_
     write_event(fresh_app.fs, date='2019-11-10', model=False, featured=False)
     status, _, body = call(api, '/elecciones/es/generales/2019-11')
     page = html(body)
-    assert status == 200 and NOT_ANALYSED in page and 'id="model"' not in page and 'Lo que dijo el modelo' not in page
+    assert status == 200 and NOT_ANALYSED in page and 'id="model"' not in page and 'La predicción del modelo' not in page
 
 
 def test_eleccion_meta_without_featured_counts_as_analysed(api, fresh_app, tmp_path):

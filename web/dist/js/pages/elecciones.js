@@ -25,6 +25,7 @@ import {fillComplements, fillFigures, fillSelect, filterEventsTable} from './his
 import {BULLSEYE_IMAGE_HEIGHT, chosenLabel} from './bullseye-wire.js';
 import {mapNames, markSegments, mountWhenReady, readInitial, showError, tryDraw, wireControls, wireMore} from './common.js';
 import {tableImage, wireDownload} from '../share.js';
+import {wireCardImages} from '../card-image.js';
 import {wirePollsTable} from './polls-wire.js';
 import {canGroup, sortTerritory, territoryRows} from '../territory.js';
 import {renderBody, renderHead} from './territory-dom.js';
@@ -36,6 +37,9 @@ import {WINDOWS, seriesViews, wireAverage} from './series-wire.js';
 const BAR_ROW_HEIGHT = 22;
 const BAR_EXTRA_HEIGHT = 60;
 const SPLIT_EXTRA_HEIGHT = 80;
+
+/** The «Descargar» button of «La predicción del modelo», which downloads the image of the whole card. */
+const MODEL_DOWNLOAD = 'model-download';
 
 /** Size of the hemicycle image: landscape, the hemicycle at the left and its results table at the right (Promedios). */
 const HEMICYCLE_IMAGE = {width: 1200, chartHeight: 360};
@@ -591,14 +595,29 @@ function wireAverageCard(initial, catalog) {
 }
 
 /**
- * Show the horizon selector of «Lo que dijo el modelo» and switch the tables of each horizon with it (the server
- * renders them all, every one but the first hidden).
+ * Show the horizon selector of «La predicción del modelo» and switch the tables of each horizon with it (the server
+ * renders them all, every one but the first hidden), and wire its «Descargar» button: the image of the whole card
+ * (`card-image.js`), with the tables of the horizon shown and its name in the file.
  */
 function wireModelHorizons() {
+  const card = document.getElementById('model');
+  const button = document.getElementById(MODEL_DOWNLOAD);
+  const file = button ? button.dataset.file : null;
+  /** Name the image after the horizon shown: `…-modelo-es-2026-11-29-a-6-dias.png`. */
+  const nameImage = (horizon) => {
+    if (button && file && horizon) {
+      button.dataset.file = file.replace(/\.png$/, `-a-${horizon}-dias.png`);
+    }
+  };
+  if (card && button) {
+    wireCardImages(card, showError, `#${MODEL_DOWNLOAD}`);
+  }
   const fieldset = document.getElementById('model-horizon');
   if (!fieldset) {
     return;
   }
+  const checked = fieldset.querySelector('input[name=horizon]:checked');
+  nameImage(checked ? checked.value : null);
   fieldset.hidden = false;
   fieldset.addEventListener('change', (event) => {
     if (!event.target.matches('input[name=horizon]')) {
@@ -607,6 +626,7 @@ function wireModelHorizons() {
     for (const box of document.querySelectorAll('#model .horizon[data-horizon]')) {
       box.hidden = box.dataset.horizon !== event.target.value;
     }
+    nameImage(event.target.value);
     markSegments(fieldset);
   });
 }
