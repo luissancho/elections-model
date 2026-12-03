@@ -3147,7 +3147,7 @@ def test_eleccion_detail_orders_houses_by_the_absolute_block_error_of_their_last
             rows = [dict(row, error_blocks=error) for row, error in zip(data['rows'], (-3.0, 1.0, 2.0))]
             data = {**data, 'rows': rows}
         if name == 'meta':
-            data = {**data, 'summary': {**data['summary'], 'error_blocks': -2.5}}
+            data = {**data, 'summary': {**data['summary'], 'error_blocks': -2.5, 'error_blocks_abs': 3.1}}
         return data
 
     monkeypatch.setattr(pages.elecciones, 'event_part', part)
@@ -3157,7 +3157,8 @@ def test_eleccion_detail_orders_houses_by_the_absolute_block_error_of_their_last
     table = re.search(r'<table id="last-table">(.*?)</table>', page, re.S).group(1)
     assert status == 200 and '-3,00' in table  # el sesgo bloques de la tabla va con signo (2026-10-17), con dos decimales
     # las cajas de los sondeos, encima del promedio y con dos decimales (Luis, 2026-12-02)
-    assert '<div class="l">Error de bloques</div><div class="v">2,50<small></small></div>' in page
+    # el error de bloques es el publicado (la media sin signo), no el valor absoluto del sesgo (Luis, 2026-12-02)
+    assert '<div class="l">Error de bloques</div><div class="v">3,10<small></small></div>' in page
     assert '<div class="l">Sesgo bloques</div><div class="v">-2,50<small></small></div>' in page
     shown = [re.sub(r'<.*?>', '', cell) for cell in re.findall(r'<tr>\s*<td>(.*?)</td>', table, re.S)]
     assert shown == [names[1], names[2], names[0]]
@@ -4755,6 +4756,54 @@ def test_home_hero_is_the_national_scope_with_its_figures(api):
     assert polls.count('class="pr"') == FIXTURE_POLLS and '<b>5</b>oct' in polls and 'Sigma Dos' in polls and '33,1%' in polls
 
 
+def test_home_leads_a_held_election_to_its_results(api, monkeypatch):
+    """Celebrada la elección y publicada como elección pasada, la tarjeta de Inicio lleva a sus resultados y deja el
+    pronóstico como segundo botón (Luis, 2026-12-02); antes de votar, o sin publicar, sigue en el promedio."""
+    site = webapi.site()
+    monkeypatch.setattr(type(site), 'events', lambda self, scope: ['2023-07-23', '2026-11-29'] if scope == 'es' else [])
+    rows = site.scopes()['scopes']
+    card = next(card for card in pages.inicio.event_cards(rows, today=date(2026, 12, 2)) if card['code'] == 'es')
+    assert card['results_href'] == '/elecciones/es/generales/2026-11' and card['href'] == '/es'
+    before = next(card for card in pages.inicio.event_cards(rows, today=date(2026, 11, 29)) if card['code'] == 'es')
+    assert before['results_href'] is None
+    page = html(call(api, '/')[2])
+    assert 'class="btn pri" href="/elecciones/es/generales/2026-11">Ver los resultados' in page
+    assert 'class="btn" href="/es">Pronóstico</a>' in page and 'Ver el promedio' not in page
+    monkeypatch.setattr(type(site), 'events', lambda self, scope: ['2023-07-23'])
+    assert next(card for card in pages.inicio.event_cards(rows, today=date(2026, 12, 2))
+                if card['code'] == 'es')['results_href'] is None
+
+
+def test_home_shows_the_result_of_a_held_election_against_the_one_before(api, fresh_app):
+    """Celebrada y publicada, la tarjeta de Inicio enseña el resultado oficial y no el pronóstico: escaños y voto del
+    primer partido, la barra, el chip de la mayoría sin probabilidad y las flechas frente a la elección anterior, nunca
+    frente a sí misma (Luis, 2026-12-02)."""
+    write_event(fresh_app.fs, date='2023-07-23', model=False)
+    write_event(fresh_app.fs, date='2026-11-29', model=False)
+    webapi.site().manifest_cache_clear()
+    page = html(call(api, '/')[2])
+    flat = re.sub(r'\s+', ' ', page)
+    assert 'Resultado' in flat and 'Pronóstico definitivo' not in flat
+    assert '<b style="color: #1d84ce">160</b>' in flat and 'primer partido con el <strong>33,1%</strong>' in flat
+    assert '<span class="chip ok">Derecha 200 escaños <small>· mayoría absoluta</small></span>' in flat
+    assert 'vs 2023' in flat and 'vs 2026' not in flat
+    assert 'Escrutinio' in flat and 'participación del 66,6%' in flat and 'Actualizado: 8 oct' not in flat
+    assert 'Resultado de las generales' in flat and 'escaños del resultado por partido' in flat
+    data = initial(call(api, '/')[2])
+    assert data['hero']['seats'] == {'PSOE': 150, 'PP': 160, 'VOX': 40} and data['hero']['results_year'] == 2023
+
+
+def test_the_event_page_compares_with_the_election_before_its_own(api, fresh_app):
+    """Celebrada y publicada la elección del run, Promedios sigue comparando con la anterior y no consigo misma."""
+    write_event(fresh_app.fs, date='2023-07-23', model=False)
+    write_event(fresh_app.fs, date='2026-11-29', model=False)
+    webapi.site().manifest_cache_clear()
+    page = html(call(api, '/es')[2])
+    assert 'del 23 jul 2023' in page and 'del 29 nov 2026' not in page
+    assert pages.elecciones.last_results('es', before='2026-11-29')['date'] == '2023-07-23'
+    assert pages.elecciones.last_results('es')['date'] == '2026-11-29'
+
+
 def test_home_lists_the_regional_scopes_as_rows_and_names_the_unpublished_ones(api, fresh_app):
     write_bundle(fresh_app.fs, scope='es-md', run_id='20261009-120000', manifest=True)
     webapi.site().manifest_cache_clear()
@@ -4886,8 +4935,11 @@ def test_home_reads_only_the_elections_of_its_scope_and_never_asks_exists(histor
     fs = counting(fresh_app)
     assert call(history_two_scopes, '/')[0] == 200
     events = [name for method, name in fs.names if method == 'read_bytes' and '/events/' in name]
-    assert fs.calls['exists'] == 0 and fs.calls['listdir'] == 1
-    assert events and all('/events/es/' in name for name in events) and len(events) == len(set(events))
+    # the elections of the featured scope, and those of a scope already held (its card leads to its results): the
+    # run of es-md of the fixture votes on 2026-11-29 too, so it lists its own, once (2026-12-02)
+    assert fs.calls['exists'] == 0 and fs.calls['listdir'] == 2
+    assert events and all('/events/es/' in name or '/events/es-md/' in name for name in events)
+    assert len(events) == len(set(events))
 
 
 def test_elecciones_reads_every_scope_once_and_never_asks_exists(history_two_scopes, fresh_app):
@@ -8793,12 +8845,14 @@ def test_election_bar_lists_only_the_sections_rendered():
 
 
 def test_summary_kpis_give_the_errors_with_two_decimals_and_the_lean_of_the_margin():
-    event = {'n_polls': 370, 'n_pollsters': 28, 'summary': {'error_avg': 1.284, 'error_blocks': -1.46, 'error_blocks_abs': 1.46}}
+    event = {'n_polls': 370, 'n_pollsters': 28, 'summary': {'error_avg': 1.284, 'error_blocks': -0.49, 'error_blocks_abs': 2.74}}
     rows = pages.elecciones.summary_kpis(event, ['Derecha', 'Izquierda'])
     assert [(row['label'], row['value']) for row in rows] == [
-        ('Sondeos', '370'), ('Encuestadoras', '28'), ('Error medio', '1,28'), ('Error de bloques', '1,46'),
-        ('Sesgo bloques', '-1,46')]
+        ('Sondeos', '370'), ('Encuestadoras', '28'), ('Error medio', '1,28'), ('Error de bloques', '2,74'),
+        ('Sesgo bloques', '-0,49')]
     assert rows[-1]['support'] == 'más margen a Izquierda del que hubo'
+    rows = pages.elecciones.summary_kpis(dict(event, summary={'error_blocks': -1.0}), [])
+    assert rows[2]['value'] == rows[3]['value'] == '–'  # un meta sin error_blocks_abs no lo saca del sesgo
     rows = pages.elecciones.summary_kpis(dict(event, summary={'error_blocks': None}), [])
     assert rows[2]['value'] == rows[4]['value'] == '–' and rows[4]['support'] is None
 

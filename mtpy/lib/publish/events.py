@@ -616,16 +616,25 @@ def event_summary(frame: pd.DataFrame, blocks: Sequence[str]) -> dict:
     Returns
     -------
     dict
-        ``n_polls``, ``n_pollsters`` and the means weighted by ``weight`` of ``error_avg``, ``error_blocks`` and
-        ``bias_blocks`` (``PCT_DECIMALS``), plus ``bias``: ``{block: weighted mean of its signed deviation}``.
+        ``n_polls`` and ``n_pollsters`` of the whole cycle; ``n_final``, the polls of the final stretch (``days``
+        within ``bundle.POLL_ERRORS_WINDOW``, 6 to 42 days before the vote, as the charts of the detail of an
+        election: a poll of months before is no error); and the means over the final stretch weighted by ``weight``
+        (``PCT_DECIMALS``, ``None`` without polls there) of ``error_avg``, ``error_blocks`` (signed: the block bias),
+        ``error_blocks_abs`` (the block error, without sign: polls that err to opposite sides do not cancel out) and
+        ``bias_blocks``, plus ``bias``: ``{block: weighted mean of its signed deviation}``.
     """
     table = frame.reset_index()
     table['pollster'] = table['pollster'].astype(str)
-    weights = table['weight']
     summary = {'n_polls': int(len(table)), 'n_pollsters': int(table['pollster'].nunique())}
+    low, high = bundle.POLL_ERRORS_WINDOW
+    days = pd.to_numeric(table['days'], errors='coerce')
+    final = table.loc[days.between(low, high)]
+    weights = final['weight']
+    summary['n_final'] = int(len(final))
     for col in ('error_avg', 'error_blocks', 'bias_blocks'):
-        summary[col] = _weighted_mean(table[col], weights)
-    summary['bias'] = {b: _weighted_mean(table[b], weights) for b in _present_blocks(table, blocks)}
+        summary[col] = _weighted_mean(final[col], weights)
+    summary['error_blocks_abs'] = _weighted_mean(pd.to_numeric(final['error_blocks'], errors='coerce').abs(), weights)
+    summary['bias'] = {b: _weighted_mean(final[b], weights) for b in _present_blocks(table, blocks)}
 
     return summary
 

@@ -217,14 +217,16 @@ def published_events(scope: str) -> list:
     return with_abs(events)
 
 
-def last_results(scope: str, catalog: Optional[Catalog] = None) -> Optional[dict]:
+def election_results(scope: str, date: str, catalog: Optional[Catalog] = None) -> Optional[dict]:
     """
-    Official results of the most recent published election of a scope, by party and, optionally, by block.
+    Official results of one published election of a scope, by party and, optionally, by block.
 
     Parameters
     ----------
     scope : str
         Scope code.
+    date : str
+        Date of the election.
     catalog : Catalog, optional
         Switch only: with a catalogue the results also carry ``blocks``; the blocks themselves come from the
         ``vs`` of the election (``party_blocks``), not from the catalogue.
@@ -232,29 +234,61 @@ def last_results(scope: str, catalog: Optional[Catalog] = None) -> Optional[dict
     Returns
     -------
     dict or None
-        ``{'date': ISO date, 'year': int, 'parties': {name: {'seats', 'pct'}}}`` of the newest published election
-        with a ``results`` part, plus ``blocks`` (``{name: {'seats', 'pct'}}``, the sums of ``event_block_rows``
-        with each party of that election in the block of its ``vs``, ``party_blocks``) when a catalogue is given;
-        ``None`` without a published election.
+        ``{'date': ISO date, 'year': int, 'parties': {name: {'seats', 'pct'}}, 'n_seats', 'participation'}`` (the
+        last two as the ``results`` part has them), plus ``blocks`` (``{name: {'seats', 'pct'}}``, the sums of
+        ``event_block_rows`` with each party of that election in the block of its ``vs``, ``party_blocks``) when a
+        catalogue is given; ``None`` when the election has no ``results`` part with rows.
+    """
+    results = event_part(scope, date, 'results')
+
+    if not results or not results.get('rows'):
+        return None
+
+    rows = results['rows']
+    out = {
+        'date': date,
+        'year': int(date[:4]),
+        'parties': {row['party']: {'seats': row.get('seats'), 'pct': row.get('pct')} for row in rows},
+        'n_seats': results.get('n_seats'),
+        'participation': results.get('participation'),
+    }
+
+    if catalog is not None:
+        meta = event_part(scope, date, 'meta') or {}
+        blocks_of = party_blocks([row['party'] for row in rows], event_params(scope, date), meta.get('blocks'))
+        out['blocks'] = {row['name']: {'seats': row['seats'], 'pct': row['pct']}
+                         for row in event_block_rows(rows, blocks_of, lambda block: OTHERS_COLOR)}
+
+    return out
+
+
+def last_results(scope: str, catalog: Optional[Catalog] = None, before: Optional[str] = None) -> Optional[dict]:
+    """
+    Official results of the most recent published election of a scope (before a date, if given).
+
+    Parameters
+    ----------
+    scope : str
+        Scope code.
+    catalog : Catalog, optional
+        Switch only: with a catalogue the results also carry ``blocks`` (``election_results``).
+    before : str, optional
+        ISO date: only the elections held before it count. The pages of an election compare with the one before
+        it, never with itself once it is held and published (the forecast of 29-N against 2023, not against 29-N).
+
+    Returns
+    -------
+    dict or None
+        ``election_results`` of the newest published election with a ``results`` part (before ``before``);
+        ``None`` without one.
     """
     for event in published_events(scope):
-        results = event_part(scope, event['date'], 'results')
+        if before is not None and event['date'] >= before:
+            continue
 
-        if results and results.get('rows'):
-            rows = results['rows']
-            out = {
-                'date': event['date'],
-                'year': int(event['date'][:4]),
-                'parties': {row['party']: {'seats': row.get('seats'), 'pct': row.get('pct')} for row in rows},
-            }
+        out = election_results(scope, event['date'], catalog)
 
-            if catalog is not None:
-                meta = event_part(scope, event['date'], 'meta') or {}
-                blocks_of = party_blocks([row['party'] for row in rows], event_params(scope, event['date']),
-                                         meta.get('blocks'))
-                out['blocks'] = {row['name']: {'seats': row['seats'], 'pct': row['pct']}
-                                 for row in event_block_rows(rows, blocks_of, lambda block: OTHERS_COLOR)}
-
+        if out:
             return out
 
     return None
@@ -1372,13 +1406,17 @@ def election_bar(scope: str, date: str, n_seats: Optional[int], sections: Sequen
 
 def summary_kpis(event: dict, blocks: Sequence[str]) -> list:
     """
-    The figures of the polls of an election, in the grey boxes on top of its page: how many polls and pollsters,
-    and their mean errors against the official result (``ERROR_DIGITS`` decimals, as the rest of the page).
+    The figures of the polls of an election, in the grey boxes on top of its page: how many polls and pollsters
+    in the whole cycle, and the mean errors against the official result of the polls of the final stretch (6 to 42
+    days before the vote, as the charts of the page), as published (``ERROR_DIGITS`` decimals, as the rest of the
+    page). «Error de bloques» is the mean of the block errors without sign (``error_blocks_abs``) and «Sesgo
+    bloques» that with sign (``error_blocks``), so polls that err to opposite sides cancel out only in the second.
 
     Parameters
     ----------
     event : dict
-        The meta of the election with its ``summary`` (``error_avg``, ``error_blocks``, ``error_blocks_abs``).
+        The meta of the election with its ``summary`` (``error_avg``, ``error_blocks``, ``error_blocks_abs``; a meta
+        published before ``error_blocks_abs`` leaves «Error de bloques» empty).
     blocks : sequence of str
         The blocks of the margin, the first one first (the sign of «Sesgo bloques»).
 
@@ -1958,8 +1996,6 @@ def eleccion_context(state: dict, date: str, active: str = '/elecciones') -> dic
     ]
 
     summary = dict(meta.get('summary') or {})
-    error = summary.get('error_blocks')
-    summary['error_blocks_abs'] = None if error is None else abs(error)
     cycle_polls = (cycle or {}).get('polls') or []
     table_parties = list((cycle or {}).get('parties') or [])
     colors = {name: catalog[name]['color'] for name in table_parties}

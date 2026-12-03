@@ -1544,7 +1544,8 @@ def test_publish_event_writes_the_parts_and_meta_last(tmp_path):
     meta = writer.read_json(bundle.path_event('es', '2023-07-23', 'meta'))
     assert meta['schema'] == 'event-meta@1' and meta['data']['name'] == 'Generales 2023' and meta['data']['horizons'] == [6, 30]
     assert meta['data']['featured'] is True
-    assert set(meta['data']['summary']) == {'n_polls', 'n_pollsters', 'error_avg', 'error_blocks', 'bias_blocks', 'bias'}
+    assert set(meta['data']['summary']) == {'n_polls', 'n_pollsters', 'n_final', 'error_avg', 'error_blocks',
+                                            'error_blocks_abs', 'bias_blocks', 'bias'}
     assert list(meta['data']['blocks']) == ['Derecha', 'Izquierda'] and meta['data']['main'] == list(BMAPS['main'])
     houses = writer.read_json(bundle.path_event('es', '2023-07-23', 'pollsters'))['data']['rows']
     assert [r['pollster'] for r in houses] == ['GAD3', '40dB', 'CIS']
@@ -1927,6 +1928,25 @@ def test_event_summary_weights_by_poll_weight():
     assert summary['error_blocks'] == round(float(np.average(frame['error_blocks'], weights=weights)), 2)
     assert summary['bias']['Derecha'] == round(float(np.average(frame['Derecha'], weights=weights)), 2)
     assert set(summary['bias']) == {'Derecha', 'Izquierda'}
+
+
+def test_event_summary_measures_the_errors_in_the_final_stretch_and_the_block_error_without_sign():
+    """Los errores del resumen son los de la recta final (6 a 42 días) y el error de bloques es la media sin signo, no
+    el valor absoluto del sesgo (Luis, 2026-12-02); los recuentos siguen siendo del ciclo entero."""
+    frame = synthetic_analysis().poll_errors.reset_index()
+    frame['days'] = [8, 120, 30]
+    frame['error_blocks'] = [2.0, 9.0, -4.0]
+    frame['weight'] = [1.0, 1.0, 3.0]
+    summary = publish.event_summary(frame.set_index(['event', 'pollster', 'days']), ['Derecha', 'Izquierda'])
+    assert summary['n_polls'] == 3 and summary['n_pollsters'] == 3 and summary['n_final'] == 2
+    assert summary['error_blocks'] == round((2.0 - 3 * 4.0) / 4, 2) == -2.5
+    assert summary['error_blocks_abs'] == round((2.0 + 3 * 4.0) / 4, 2) == 3.5
+    final = frame[frame['days'] != 120]
+    assert summary['error_avg'] == round(float(np.average(final['error_avg'], weights=final['weight'])), 2)
+    late = frame.assign(days=[2, 120, 50]).set_index(['event', 'pollster', 'days'])
+    empty = publish.event_summary(late, ['Derecha', 'Izquierda'])
+    assert empty['n_polls'] == 3 and empty['n_final'] == 0
+    assert empty['error_avg'] is None and empty['error_blocks_abs'] is None and empty['bias']['Derecha'] is None
 
 
 def test_export_event_cycle_keeps_the_shape_of_the_run_polls_and_skips_unknown_parties():

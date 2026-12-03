@@ -5,13 +5,14 @@ scopes and the latest polls.
 from datetime import date, datetime
 from typing import Optional
 
-from ..webapi import site
+from ..webapi import event_params, site
 from .common import (CHAMBERS, block_color, bundle_part, catalog, common_context, days_left, days_text, default_mode,
                      event_title, hemicycle_order, published_scopes, run_horizon)
 from .analisis import study_cards
-from .elecciones import last_results
+from .elecciones import election_results, last_results
 from .filters import _madrid_tz, delta_text, fmt_date_short
 from .promedios import inherited_results, leader_of, poll_sample
+from .slugs import event_href
 
 INTRO = ('Demoscopio promedia los sondeos de cada elección, simula el reparto de escaños y puntúa a las encuestadoras '
          'según lo que acertaron. Un proyecto transparente y divulgativo, con el método y modelo a la vista.')
@@ -85,7 +86,8 @@ def event_cards(scopes: list, today: Optional[date] = None) -> list:
         ``es`` first, then the published scopes by ascending ``event_date``, then the unpublished ones by
         name; each with ``code``, ``name`` (of the catalogue), ``run`` (the latest run), ``title``,
         ``published``, ``event_date``, ``days_text``, ``run_at``, ``frozen``, ``mode`` (``default_mode`` of the
-        horizon of the latest run of the scope), ``href``, ``href_seats``, ``leader`` and ``majority``
+        horizon of the latest run of the scope), ``href``, ``href_seats``, ``results_href`` (the detail of the
+        election once it is held and published as a past one, ``None`` before), ``leader`` and ``majority``
         (``card_headline``). The unpublished ones have no date, run, link or figures.
     """
     frozen = bool((site().manifest_data().get('freeze') or {}).get('active'))
@@ -99,6 +101,9 @@ def event_cards(scopes: list, today: Optional[date] = None) -> list:
         # each card follows the horizon of its own run (the manifest entry carries ``as_of`` and ``event_date``)
         mode = default_mode(run_horizon(row) if published else None)
         leader, majority = card_headline(row, mode) if published else (None, None)
+        left = days_left(row.get('event_date'), today) if published else None
+        # once held, the card leads to its results (Luis, 2026-12-02), when the election is published as a past one
+        held = left is not None and left < 0 and row.get('event_date') in site().events(code)
         cards.append({
             'code': code,
             'name': row['name'],
@@ -106,12 +111,13 @@ def event_cards(scopes: list, today: Optional[date] = None) -> list:
             'title': event_title(code, scopes),
             'published': published,
             'event_date': row.get('event_date') if published else None,
-            'days_text': days_text(days_left(row.get('event_date'), today)) if published else '',
+            'days_text': days_text(left) if published else '',
             'run_at': row.get('run_at') if published else None,
             'frozen': frozen,
             'mode': mode,
             'href': '/' + code if published else None,
             'href_seats': '/' + code + '#resultados' if published else None,
+            'results_href': event_href(code, row['event_date']) if held else None,
             'leader': leader,
             'majority': majority,
         })
@@ -179,6 +185,65 @@ def majority_chip(probs: dict, summary: Optional[dict]) -> Optional[dict]:
     return {'block': block, 'p': probs[block], 'seats': seats, 'reached': probs[block] >= 0.5}
 
 
+def held_summary(results: dict, summary: Optional[dict], meta: dict) -> dict:
+    """
+    The official result of a held election in the shape of the summary part the hero reads: the parties with their
+    seats and vote, ranked by seats and then by vote, the size of the chamber and the seats of the ``vs`` blocks.
+
+    Parameters
+    ----------
+    results : dict
+        ``election_results`` of the election, with ``blocks``.
+    summary : dict or None
+        Summary part of the run, for the chamber when the results lack it.
+    meta : dict
+        Meta part of the run (``n_seats``, ``majority`` and ``bmaps.vs``: the blocks of the ends of the bar).
+
+    Returns
+    -------
+    dict
+        ``{'parties': [{'name', 'pct', 'seats'}], 'n_seats', 'majority', 'vs': [{'name', 'seats'}]}``.
+    """
+    rows = sorted(({'name': name, 'pct': row.get('pct'), 'seats': row.get('seats')}
+                   for name, row in results['parties'].items()),
+                  key=lambda row: (-(row['seats'] or 0), -(row['pct'] or 0)))
+    vs = list(((meta.get('bmaps') or {}).get('vs') or {}))
+    blocks = results.get('blocks') or {}
+
+    return {
+        'parties': rows,
+        'n_seats': results.get('n_seats') or (summary or {}).get('n_seats') or meta.get('n_seats'),
+        'majority': (summary or {}).get('majority') or meta.get('majority'),
+        'vs': [{'name': name, 'seats': blocks[name]['seats']} for name in vs if name in blocks],
+    }
+
+
+def held_chip(summary: dict, majority: Optional[int]) -> Optional[dict]:
+    """
+    The majority chip of a held election: the block with most seats and whether it reached the absolute majority.
+
+    Parameters
+    ----------
+    summary : dict
+        ``held_summary`` of the election.
+    majority : int or None
+        Seats of the absolute majority.
+
+    Returns
+    -------
+    dict or None
+        ``{'block', 'seats', 'reached', 'result': True}``; ``None`` without blocks or without the majority.
+    """
+    blocks = [row for row in summary.get('vs') or [] if row.get('seats') is not None]
+
+    if not blocks or not majority:
+        return None
+
+    top = max(blocks, key=lambda row: row['seats'])
+
+    return {'block': top['name'], 'seats': top['seats'], 'reached': top['seats'] >= majority, 'result': True}
+
+
 def hero_context(card: dict, today: Optional[date] = None) -> Optional[dict]:
     """
     Data of the featured card of the home: the next election of the first published scope.
@@ -193,9 +258,12 @@ def hero_context(card: dict, today: Optional[date] = None) -> Optional[dict]:
     Returns
     -------
     dict or None
-        The texts and figures of the card: ``code``, ``name``, ``href``, ``href_seats``, ``title``, ``flag`` (only
-        ``es``), ``chamber`` (long name), ``n_seats``, ``majority``, ``date``, ``days_text``, ``eyebrow``,
-        ``mode_label``, ``side_title``, ``leader`` (``name``, ``fullname``, ``color``, ``seats``, ``pct``, from the
+        The texts and figures of the card: ``code``, ``name``, ``href``, ``href_seats``, ``results_href`` (the
+        detail of the election once held, ``None`` before), ``title``, ``flag`` (only
+        ``es``), ``chamber`` (long name), ``n_seats``, ``majority``, ``date``, ``days_text``, ``eyebrow``, ``held``
+        (the election is held: every figure is its official result, ``held_summary``, the chip says whether a block
+        reached the majority, ``held_chip``, and the deltas compare with the election before), ``mode_label``,
+        ``side_title``, ``turnout`` and ``provisional`` (of a held election), ``leader`` (``name``, ``fullname``, ``color``, ``seats``, ``pct``, from the
         headline of the mode), ``rows`` (the parties of the headline), ``segments`` (``hero_segments``),
         ``majority_pct``, ``ends`` (seats of the ``vs`` blocks, Izquierda first), ``chip`` (``majority_chip``),
         ``deltas`` (the two parties with most seats present in the last results, ``{'name', 'text'}``),
@@ -214,11 +282,16 @@ def hero_context(card: dict, today: Optional[date] = None) -> Optional[dict]:
     estimate = headline.get(mode) or {}
     summary = bundle_part(site().run_file, code, run, 'summary', mode)
     parties = catalog(meta)
-    rows = estimate.get('parties') or []
+    # once held, the card shows the official result instead of the forecast (Luis, 2026-12-02)
+    held = election_results(code, card['event_date'], parties) if card.get('results_href') else None
+    if held:
+        summary = held_summary(held, summary, meta)
+    rows = summary['parties'] if held else estimate.get('parties') or []
     leader = leader_of(rows)
     n_seats = (summary or {}).get('n_seats') or meta.get('n_seats')
     majority = (summary or {}).get('majority') or meta.get('majority')
-    results = inherited_results(last_results(code), meta)  # a successor compares with the parties it absorbs
+    # the election before this one, never itself once held; a successor compares with the parties it absorbs
+    results = inherited_results(last_results(code, before=card['event_date']), meta)
     previous = (results or {}).get('parties') or {}
     deltas = [{'name': row['name'], 'text': delta_text((row.get('seats') or 0) - (previous[row['name']].get('seats') or 0))}
               for row in sorted(rows, key=lambda row: -(row.get('seats') or 0)) if row['name'] in previous][:2]
@@ -227,13 +300,16 @@ def hero_context(card: dict, today: Optional[date] = None) -> Optional[dict]:
     name = card['name']
     top_seats = [{'name': row['name'], 'color': parties[row['name']]['color'], 'seats': row.get('seats'), 'pct': row.get('pct')}
                  for row in sorted(rows, key=lambda row: -(row.get('seats') or 0))[:4]]
-    probs = (summary or {}).get('p_majority') or estimate.get('p_majority') or {}
+    probs = {} if held else (summary or {}).get('p_majority') or estimate.get('p_majority') or {}
+    provisional = bool(held) and event_params(code, card['event_date']).get('scrutiny') == 'provisional'
+    turnout = ((held or {}).get('participation') or {}).get('turnout')
 
     return {
         'code': code,
         'name': name,
         'href': card['href'],
         'href_seats': card['href_seats'],
+        'results_href': card.get('results_href'),
         'title': card['title'],
         'flag': national,
         'chamber': CHAMBER_NAMES.get(code, DEFAULT_CHAMBER_NAME),
@@ -242,9 +318,15 @@ def hero_context(card: dict, today: Optional[date] = None) -> Optional[dict]:
         'date': card['event_date'],
         'days_text': card['days_text'],
         'eyebrow': 'Generales' if national else name,
-        'mode_label': ('Pronóstico definitivo' if card['frozen'] else 'Pronóstico') if forecast else 'Si hoy hubiera elecciones',
-        'side_title': (('Pronóstico para las generales' if national else 'Pronóstico para ' + name) if forecast
+        'held': bool(held),
+        'mode_label': (('Resultado provisional' if provisional else 'Resultado') if held
+                       else ('Pronóstico definitivo' if card['frozen'] else 'Pronóstico') if forecast
+                       else 'Si hoy hubiera elecciones'),
+        'side_title': (('Resultado de las generales' if national else 'Resultado en ' + name) if held
+                       else ('Pronóstico para las generales' if national else 'Pronóstico para ' + name) if forecast
                        else ('Si hoy hubiera generales' if national else 'Si hoy hubiera elecciones en ' + name)),
+        'turnout': turnout,
+        'provisional': provisional,
         'leader': {'name': leader['name'], 'fullname': parties[leader['name']]['fullname'],
                    'color': parties[leader['name']]['color'], 'seats': leader.get('seats'),
                    'pct': leader.get('pct')} if leader else None,
@@ -253,7 +335,7 @@ def hero_context(card: dict, today: Optional[date] = None) -> Optional[dict]:
         'majority_pct': round(100 * majority / n_seats, 1) if majority and n_seats else None,
         'ends': sorted([{'name': row['name'], 'seats': row.get('seats')} for row in (summary or {}).get('vs') or []],
                        key=lambda row: row['name'] != 'Izquierda'),
-        'chip': majority_chip(probs, summary),
+        'chip': held_chip(summary, majority) if held else majority_chip(probs, summary),
         'deltas': deltas,
         'seat_deltas': {row['name']: (row.get('seats') or 0) - (previous[row['name']].get('seats') or 0)
                         for row in rows if row['name'] in previous},
@@ -262,7 +344,10 @@ def hero_context(card: dict, today: Optional[date] = None) -> Optional[dict]:
         'as_of': headline.get('as_of') or meta.get('as_of'),
         # the date of the estimate shown: today for the live nowcast (as the event bar says), the publication
         # date once frozen or in forecast mode
-        'estimated': (today or datetime.now(_madrid_tz()).date()).isoformat() if not forecast and not card['frozen'] else card['run_at'],
+        # the date of the estimate shown: the election day once held
+        'estimated': (card['event_date'] if held
+                      else (today or datetime.now(_madrid_tz()).date()).isoformat() if not forecast and not card['frozen']
+                      else card['run_at']),
         'n_polls': meta.get('n_polls'),
         'n_pollsters': meta.get('n_pollsters'),
         'top': [row['name'] for row in sorted(rows, key=lambda row: -(row.get('pct') or 0))[:TOP_PARTIES]],

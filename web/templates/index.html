@@ -37,16 +37,28 @@
           </div>
           {% endif %}
           <div class="chips">
-            {% if hero.chip %}
+            {% if hero.chip and hero.chip.get('result') %}
+            {% if hero.chip.reached %}<span class="chip ok">{{ hero.chip.block }} {{ hero.chip.seats|int }} escaños <small>· mayoría absoluta</small></span>
+            {% else %}<span class="chip">Sin mayoría absoluta <small>· {{ hero.chip.block }} {{ hero.chip.seats|int }} escaños</small></span>{% endif %}
+            {% elif hero.chip %}
             {% if hero.chip.reached %}<span class="chip ok">{{ hero.chip.block }}{% if hero.chip.seats is not none %} {{ hero.chip.seats|int }} escaños{% endif %} <small>· {{ hero.chip.p|prob }} de mayoría absoluta</small></span>
             {% else %}<span class="chip">Sin mayoría clara <small>· {{ hero.chip.block }} {{ hero.chip.p|prob }}</small></span>{% endif %}
             {% endif %}
             {% for delta in hero.deltas %}<span class="chip">{{ delta.name }} {{ delta.text }} escaños <small>vs {{ hero.results_year }}</small></span>{% endfor %}
           </div>
           <div class="cta">
+            {% if hero.results_href %}
+            <a class="btn pri" href="{{ hero.results_href }}">Ver los resultados <span aria-hidden="true">→</span></a>
+            <a class="btn" href="{{ hero.href }}">Pronóstico</a>
+            {% else %}
             <a class="btn pri" href="{{ hero.href }}">Ver el promedio <span aria-hidden="true">→</span></a>
             <a class="btn" href="{{ hero.href_seats }}">Escaños</a>
+            {% endif %}
+            {% if hero.held %}
+            <span class="mut">{% if hero.provisional %}Escrutinio provisional{% else %}Escrutinio definitivo{% endif %}{% if hero.turnout is not none %} · participación del {{ hero.turnout|pct }}{% endif %}</span>
+            {% else %}
             <span class="mut">Actualizado: {{ hero.run_at|date }}{% if hero.n_polls %} · {{ hero.n_polls|int }} sondeos{% if hero.n_pollsters %} de {{ hero.n_pollsters|int }} encuestadoras{% endif %}{% endif %}</span>
+            {% endif %}
           </div>
         </article>
         {% endif %}
@@ -54,7 +66,7 @@
         <div class="sec-h"><h2>Autonómicas</h2><p>{{ autonomics|length }} {{ 'comunidad' if autonomics|length == 1 else 'comunidades' }} con pronóstico actualizado, por fecha de elección.</p></div>
         <div class="card rows" id="auto-rows">
           {% for card in autonomics %}
-          <a class="row" href="{{ card.href }}">
+          <a class="row" href="{{ card.results_href or card.href }}">
             <div><div class="n">{{ card.name }}</div><div class="d">{{ card.event_date|date }}{% if card.days_text %} · {{ card.days_text[:1]|lower ~ card.days_text[1:] }}{% endif %}</div></div>
             {% if card.leader %}<span class="pill" title="{{ card.leader.fullname }}"><i class="dot" style="background: {{ card.leader.color }}"></i>{{ card.leader.name }} {{ card.leader.pct|pct }} · {{ card.leader.seats|int }} esc.</span>{% else %}<span class="pill">–</span>{% endif %}
             <div class="maj">{% if card.majority %}{{ card.majority.block }}: <b>{{ card.majority.p|prob }}</b> de mayoría{% endif %}</div>
@@ -70,7 +82,7 @@
         <section class="card" id="side-hemicycle">
           <header class="card-head split-head"><h2>{{ hero.side_title }}</h2>{% if hero.estimated %}<span class="pill">{{ hero.estimated|date }}</span>{% endif %}</header>
           {% if initial is defined %}
-          <div class="chart hemi" id="hemicycle-mini" role="img" aria-label="Hemiciclo con los escaños previstos por partido"></div>
+          <div class="chart hemi" id="hemicycle-mini" role="img" aria-label="Hemiciclo con los escaños {{ 'del resultado' if hero.held else 'previstos' }} por partido"></div>
           {% endif %}
           {% if hero.top_seats %}
           <div class="hemi-lg">
