@@ -10,7 +10,7 @@ import {parseSeriesHash} from '../blocks.js';
 import {Catalog} from '../catalog.js';
 import {DASH, fmtDate, fmtInt, fmtNum} from '../format.js';
 import {
-  DEFAULT_MEASURE, MEASURES, complements, errorsHash, eventKey, eventsOf, filterRows, imageTexts, meanOf,
+  DEFAULT_MEASURE, MEASURES, bySplitError, complements, errorsHash, eventKey, eventsOf, filterRows, imageTexts, meanOf,
   parseErrorsHash, restPoints, trendPoints, weeksTable, yearsText,
 } from '../errors.js';
 import {THEME, mountChart} from '../charts/base.js';
@@ -799,7 +799,7 @@ function drawErrorChart(id, button, height, option, what) {
 /**
  * Error of the last poll of each house: the bars of the average error, from the smallest; the bars of the block
  * error and, next to them, the same houses with the error of each block, one growing to the left and the other to
- * the right (`initial.split` says which). Each card downloads its chart as a signed image.
+ * the right (`initial.split` says which), from the smallest mean of the two (`bySplitError`). Each card downloads its chart as a signed image.
  *
  * @param {object} initial the page's initial data (`last`, `blocks`, `split`, `block_colors`)
  */
@@ -821,9 +821,10 @@ function drawLastErrors(initial) {
     'the last-poll errors');
   if (split && blocks.length >= 2) {
     const side = (block) => ({key: block, name: block, color: colors[block] || THEME.barColor});
-    // in the order of «Error de bloques del último sondeo», from the smallest block error (Luis, 2026-12-02)
+    // from the smallest mean of the two block errors, without sign, as the bars draw them (Luis, 2026-12-03)
+    const splitRows = bySplitError(rows, split.left, split.right);
     drawErrorChart('split-chart', 'split-download', rows.length * BAR_ROW_HEIGHT + SPLIT_EXTRA_HEIGHT,
-      () => divergingOption(rows.map((row) => ({name: row.pollster, [split.left]: row[split.left], [split.right]: row[split.right]})),
+      () => divergingOption(splitRows.map((row) => ({name: row.pollster, [split.left]: row[split.left], [split.right]: row[split.right]})),
         {left: side(split.left), right: side(split.right), ...figures}),
       'the block errors');
   }

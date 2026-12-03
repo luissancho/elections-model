@@ -194,3 +194,13 @@ def test_image_texts_add_the_filters_and_the_count_to_the_subtitle_and_the_file(
     assert out == {'subtitle': 'Diana de errores · España · 2019–2023 · 4 elecciones', 'file': 'demoscopio-diana-gad3-espana-2019-2023.png'}
     assert run_js('e.imageTexts({subtitle: "S", file: "f.png"}, [null, null], null)') == {'subtitle': 'S', 'file': 'f.png'}
 
+
+
+def test_by_split_error_orders_by_the_mean_of_the_two_absolute_block_errors():
+    """El reparto del error por bloque va de menor a mayor media de los dos errores, sin signo (Luis, 2026-12-03); un
+    lado vacío cuenta el otro, sin ninguno va el último y los empates conservan el orden."""
+    rows = [{'pollster': 'A', 'Izquierda': -3.0, 'Derecha': 1.0}, {'pollster': 'B', 'Izquierda': 0.5, 'Derecha': -0.5},
+            {'pollster': 'C', 'Izquierda': None, 'Derecha': None}, {'pollster': 'D', 'Izquierda': 1.0, 'Derecha': None},
+            {'pollster': 'E', 'Izquierda': 1.0, 'Derecha': 1.0}]
+    out = run_js('e.bySplitError({}, "Izquierda", "Derecha").map((r) => r.pollster)'.format(json.dumps(rows)))
+    assert out == ['B', 'D', 'E', 'A', 'C']

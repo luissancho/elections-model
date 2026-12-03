@@ -573,10 +573,10 @@
       <section class="event-section" id="encuestadoras">
       {% if not has_model %}{{ polls_boxes }}{% endif %}
       <div class="split">
-      {{ m.card_start('last-avg', 'Error medio del último sondeo', 'Cuánto se equivocó de media con cada partido, en puntos, el último sondeo de cada encuestadora entre 6 y 42 días antes de votar.',
-                      tools=m.download_button('avg-download', image_title, 'Error medio del último sondeo', image_sign, image_file('error-medio')) if last_rows else None) }}
+      {{ m.card_start('last-avg', 'Error medio de los sondeos por partido', 'Cuánto se equivocó de media el último sondeo de las encuestadoras con cada uno de los partidos principales, en puntos porcentuales.',
+                      tools=m.download_button('avg-download', image_title, 'Error medio de los sondeos por partido', image_sign, image_file('error-medio')) if last_rows else None) }}
         {% if last_rows %}
-        <div class="chart" id="avg-chart" role="img" aria-label="Error medio del último sondeo de cada encuestadora"></div>
+        <div class="chart" id="avg-chart" role="img" aria-label="Error medio de los sondeos por partido: el último sondeo de cada encuestadora"></div>
         <noscript><p class="muted">El gráfico necesita JavaScript; la tabla de abajo tiene las mismas cifras.</p></noscript>
         {% else %}
         <p class="notice">{{ no_polls }}</p>
@@ -595,10 +595,10 @@
         <p>Un solo sondeo no basta para juzgar a una encuestadora: su historial está en su ficha.</p>
         {% endcall %}
       {{ m.card_end() }}
-      {{ m.card_start('last-errors', 'Error de bloques del último sondeo', 'Cuánto se equivocó en el margen entre bloques, en puntos, el último sondeo de cada encuestadora entre 6 y 42 días antes de votar.',
-                      tools=m.download_button('error-download', image_title, 'Error de bloques del último sondeo', image_sign, image_file('error-bloques')) if last_rows else None) }}
+      {{ m.card_start('last-errors', 'Error de los sondeos en el margen entre bloques', 'Cuánto se equivocó el último sondeo de las encuestadoras con el margen entre los dos grandes bloques (Izquierda - Derecha), en puntos porcentuales.',
+                      tools=m.download_button('error-download', image_title, 'Error de los sondeos en el margen entre bloques', image_sign, image_file('error-bloques')) if last_rows else None) }}
         {% if last_rows %}
-        <div class="chart" id="error-chart" role="img" aria-label="Error de bloques del último sondeo de cada encuestadora"></div>
+        <div class="chart" id="error-chart" role="img" aria-label="Error de los sondeos en el margen entre bloques: el último sondeo de cada encuestadora"></div>
         <noscript><p class="muted">El gráfico necesita JavaScript; la tabla de abajo tiene las mismas cifras.</p></noscript>
         {% else %}
         <p class="notice">{{ no_polls }}</p>
@@ -618,10 +618,10 @@
       {{ m.card_end() }}
       </div>
       <div class="split">
-      {{ m.card_start('last-split', 'Error del último sondeo por bloque', ('El mismo error repartido entre los dos bloques: a la izquierda, cuánto falló cada sondeo en ' ~ split_blocks.left ~ ' y a la derecha, en ' ~ split_blocks.right ~ ', en puntos sin signo.') if split_blocks else 'El error del último sondeo de cada encuestadora en cada bloque, en puntos sin signo.',
-                      tools=m.download_button('split-download', image_title, 'Error del último sondeo por bloque', image_sign, image_file('error-por-bloque')) if has_split else None) }}
+      {{ m.card_start('last-split', 'Error de los sondeos por bloque', 'Cuánto se equivocó el último sondeo de las encuestadoras con cada uno de los dos grandes bloques (Izquierda - Derecha), en puntos porcentuales.',
+                      tools=m.download_button('split-download', image_title, 'Error de los sondeos por bloque', image_sign, image_file('error-por-bloque')) if has_split else None) }}
         {% if has_split %}
-        <div class="chart" id="split-chart" role="img" aria-label="Error del último sondeo de cada encuestadora en cada bloque"></div>
+        <div class="chart" id="split-chart" role="img" aria-label="Error de los sondeos por bloque: el último sondeo de cada encuestadora"></div>
         <noscript><p class="muted">El gráfico necesita JavaScript; la tabla de abajo tiene las mismas cifras.</p></noscript>
         {% elif not last_rows %}
         <p class="notice">{{ no_polls }}</p>
@@ -630,8 +630,8 @@
         {% endif %}
         {% call m.how() %}
         <p>
-          Cada fila es una encuestadora, en el orden de «Error de bloques del último sondeo», de menor a mayor error de
-          bloques: la barra de la izquierda es el error de su
+          Cada fila es una encuestadora, de menor a mayor media de sus dos barras: la barra de la izquierda es el
+          error de su
           último sondeo en {{ split_blocks.left if split_blocks else 'un bloque' }} y la de la derecha, en
           {{ split_blocks.right if split_blocks else 'el otro' }}, las dos sin signo.
         </p>
@@ -639,10 +639,10 @@
         <p>El signo (si el sondeo dio de más o de menos a cada bloque) está en la diana, al lado, y en la tabla de abajo.</p>
         {% endcall %}
       {{ m.card_end() }}
-      {{ m.card_start('bullseye', 'La diana', 'El error del último sondeo de cada encuestadora en cada bloque: cuanto más cerca del centro, más acertó.',
-                      tools=m.download_button('bullseye-download', image_title, 'La diana · error del último sondeo por bloque', image_sign, image_file('diana')) if has_bullseye else None) }}
+      {{ m.card_start('bullseye', 'Diana de errores de los sondeos', 'Distribución de errores del último sondeo de las encuestadoras con cada uno de los dos grandes bloques (Izquierda - Derecha), en puntos porcentuales, sobre una diana con un eje por bloque.',
+                      tools=m.download_button('bullseye-download', image_title, 'Diana de errores de los sondeos', image_sign, image_file('diana')) if has_bullseye else None) }}
         {% if has_bullseye %}
-        <div class="chart big" id="bullseye-chart" role="img" aria-label="Error del último sondeo de cada encuestadora por bloque"></div>
+        <div class="chart big" id="bullseye-chart" role="img" aria-label="Diana de errores de los sondeos: el último sondeo de cada encuestadora"></div>
         <noscript><p class="muted">La diana necesita JavaScript; la tabla de abajo tiene las mismas cifras.</p></noscript>
         {% elif not last_rows %}
         <p class="notice">{{ no_polls }}</p>

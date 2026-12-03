@@ -2559,9 +2559,9 @@ def test_eleccion_detail_renders_results_last_polls_bullseye_and_model(events_si
     assert '<td>33,1%</td>' in results and '<td><strong>160</strong></td>' in results and 'P(primero)' not in results
     assert 'id="hemicycle"' in page and 'de los 350 de la cámara' in page
     assert 'id="error-chart"' in page and 'id="split-chart"' in page and 'class="chart big" id="bullseye-chart"' in page
-    assert 'cuánto falló cada sondeo en Izquierda y a la derecha, en Derecha' in page
+    assert 'con cada uno de los dos grandes bloques (Izquierda - Derecha), en puntos porcentuales.' in page
     # el error medio del último sondeo de cada casa, en su propia tarjeta (Luis, 2026-12-01)
-    assert 'id="avg-chart"' in page and '>Error medio del último sondeo<' in page and '>Error de bloques del último sondeo<' in page
+    assert 'id="avg-chart"' in page and '>Error medio de los sondeos por partido<' in page and '>Error de los sondeos en el margen entre bloques<' in page
     # dos parejas: error medio y de bloques; error por bloque y la diana (Luis, 2026-12-01)
     pairs = [re.findall(r'<section class="card[^"]*" id="([\w-]+)"', chunk)
              for chunk in re.findall(r'<div class="split">(.*?)</div>\s*(?=<div class="split">|<section)', ' '.join(page.split()))]
