@@ -2,12 +2,15 @@
 // draws everything and radios with `:has()` do the rest without JavaScript (the view, the two filters of the map and
 // the block of the district checked). The script adds what CSS cannot: the image of the card is named after what is on
 // view and the line of its filters says them (`seat-odds.js`), the dropdown of the phones checks a tile, a tap on a
-// tile scrolls its block into view when the card is stacked and the block is out of the window, and the image button
-// downloads the card (`card-image.js`). Every element it looks for may be missing; a page without the card is left
+// tile scrolls its block into view when the card is stacked and the block is out of the window, and the «Descargar»
+// button of its head downloads the card (`card-image.js`). Every element it looks for may be missing; a page without the card is left
 // as it is.
 import {wireCardImages} from '../card-image.js';
 import {coveredBand, filterLine, imageFile, outOfView} from '../seat-odds.js';
 import {showError, tryDraw} from './common.js';
+
+/** The «Descargar» button of the head of the card, which downloads the image of the whole card. */
+const DOWNLOAD = '#seat-odds-download';
 
 /** The radio groups of the card: the view, the party and the state of the map, and the district. */
 const RADIOS = {view: 'sv', party: 'mp', state: 'ms', district: 'd'};
@@ -63,7 +66,7 @@ function syncImage(card) {
     line.textContent = columns ? '' : filterLine(party ? party.dataset.label : '', state ? state.dataset.label : '');
     line.hidden = !line.textContent;
   }
-  const button = card.querySelector('button.card-img-btn');
+  const button = card.querySelector(DOWNLOAD);
   if (button && card.dataset.fileBase) {
     const parts = columns ? [view.dataset.slug] : [
       district ? district.value : '', party ? party.dataset.slug : '', state ? state.dataset.slug : ''];
@@ -190,5 +193,5 @@ export function wireSeatOdds() {
   tryDraw(() => wireImageName(card), 'the name of the image of the seats that dance');
   tryDraw(() => wireDropdown(card), 'the dropdown of districts');
   tryDraw(() => wireReveal(card), 'the scroll to the block of a district');
-  tryDraw(() => wireCardImages(card, showError), 'the download of the seats that dance');
+  tryDraw(() => wireCardImages(card, showError, DOWNLOAD), 'the download of the seats that dance');
 }

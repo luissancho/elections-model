@@ -13,18 +13,18 @@ import {
   DEFAULT_MEASURE, MEASURES, complements, errorsHash, eventKey, eventsOf, filterRows, imageTexts, meanOf,
   parseErrorsHash, restPoints, trendPoints, weeksTable, yearsText,
 } from '../errors.js';
-import {THEME} from '../charts/base.js';
-import {renderBars} from '../charts/bars.js';
+import {THEME, mountChart} from '../charts/base.js';
+import {barsOption} from '../charts/bars.js';
 import {bullseyeOption, renderBullseye} from '../charts/bullseye.js';
-import {renderDiverging} from '../charts/diverging.js';
-import {renderHemicycle} from '../charts/hemicycle.js';
-import {renderHistogram} from '../charts/histogram.js';
+import {divergingOption} from '../charts/diverging.js';
+import {hemicycleOption, renderHemicycle} from '../charts/hemicycle.js';
+import {histogramOption} from '../charts/histogram.js';
 import {renderSeries, seriesImageOption} from '../charts/series.js';
 import {renderTrend} from '../charts/trend.js';
 import {fillComplements, fillFigures, fillSelect, filterEventsTable} from './history-dom.js';
 import {BULLSEYE_IMAGE_HEIGHT, chosenLabel} from './bullseye-wire.js';
 import {mapNames, markSegments, mountWhenReady, readInitial, showError, tryDraw, wireControls, wireMore} from './common.js';
-import {wireDownload} from '../share.js';
+import {tableImage, wireDownload} from '../share.js';
 import {wirePollsTable} from './polls-wire.js';
 import {canGroup, sortTerritory, territoryRows} from '../territory.js';
 import {renderBody, renderHead} from './territory-dom.js';
@@ -36,6 +36,9 @@ import {WINDOWS, seriesViews, wireAverage} from './series-wire.js';
 const BAR_ROW_HEIGHT = 22;
 const BAR_EXTRA_HEIGHT = 60;
 const SPLIT_EXTRA_HEIGHT = 80;
+
+/** Size of the hemicycle image: landscape, the hemicycle at the left and its results table at the right (Promedios). */
+const HEMICYCLE_IMAGE = {width: 1200, chartHeight: 360};
 
 // Accent of the national scope (`es`) in the trend and in the bullseye by scope, and of the detail's bullseye.
 const ACCENT = THEME.accentColor;
@@ -62,26 +65,52 @@ const EVENT_COLORS = [
 const ERROR_DIGITS = 2;
 
 /**
- * Draw the histogram of a measure of some poll-errors rows: polls counted (unweighted) in one-point bins, with
- * the mean marked.
+ * Width of the bins of the histogram of the detail of an election, in points (Luis, 2026-12-03: with one point, most
+ * of the polls of an election fell into two or three bars); /elecciones, with the polls of every election, keeps one.
+ */
+const DETAIL_HISTOGRAM_STEP = 0.5;
+
+/** A bin edge in points: no decimals for a whole number (`1`), one otherwise (`1,5`). */
+function pointsText(x) {
+  return fmtNum(x, Number.isInteger(x) ? 0 : 1);
+}
+
+/**
+ * ECharts option of the histogram of a measure of some poll-errors rows: polls counted (unweighted) in bins of
+ * `step` points (labelled at the whole points only), with the mean marked.
+ *
+ * @param {object[]} rows rows with the measure
+ * @param {string} measure `error_blocks_abs` or `error_avg`
+ * @param {number} digits decimals of the mean
+ * @param {number} step width of the bins, in points
+ * @returns {object} the option
+ */
+function errorHistogramOption(rows, measure, digits = 1, step = 1) {
+  const values = rows.map((row) => row[measure]).filter(Number.isFinite);
+  const mean = meanOf(rows, measure);
+  return histogramOption(values, {
+    width: step,
+    tickEvery: step < 1 ? 1 : null,
+    unit: 'puntos',
+    label: (start) => `${pointsText(start)} a ${pointsText(start + step)} puntos`,
+    median: mean,
+    markLabel: mean === null ? null : `Media: ${fmtNum(mean, digits)}`,
+    share: false,
+    countLabel: (count) => `${count} ${count === 1 ? 'sondeo' : 'sondeos'}`,
+  });
+}
+
+/**
+ * Draw the histogram of a measure of some poll-errors rows (`errorHistogramOption`).
  *
  * @param {HTMLElement} el chart container
  * @param {object[]} rows rows with the measure
  * @param {string} measure `error_blocks_abs` or `error_avg`
  * @param {number} digits decimals of the mean
+ * @param {number} step width of the bins, in points
  */
-function drawErrorHistogram(el, rows, measure, digits = 1) {
-  const values = rows.map((row) => row[measure]).filter(Number.isFinite);
-  const mean = meanOf(rows, measure);
-  tryDraw(() => renderHistogram(el, values, {
-    width: 1,
-    unit: 'puntos',
-    label: (start) => `${start} a ${start + 1} puntos`,
-    median: mean,
-    markLabel: mean === null ? null : `Media: ${fmtNum(mean, digits)}`,
-    share: false,
-    countLabel: (count) => `${count} ${count === 1 ? 'sondeo' : 'sondeos'}`,
-  }), 'the error histogram');
+function drawErrorHistogram(el, rows, measure, digits = 1, step = 1) {
+  tryDraw(() => mountChart(el, errorHistogramOption(rows, measure, digits, step)), 'the error histogram');
 }
 
 /**
@@ -400,8 +429,16 @@ function wireHistory(initial) {
     });
 }
 
+/** The measure of the histogram in the subtitle and in the file name of its image: its button and a slug. */
+const HISTOGRAM_MEASURES = {
+  error_blocks_abs: {label: 'Error de bloques', slug: 'bloques'},
+  error_avg: {label: 'Error medio', slug: 'medio'},
+};
+
 /**
- * Histogram of the polls of one election, with its measure radios (no hash: the detail has no other filter).
+ * Histogram of the polls of one election, with its measure radios (no hash: the detail has no other filter), and
+ * the «Descargar» button of its card: the histogram of the measure shown, named in the subtitle and in the file
+ * (`…-error-sondeos-bloques-…`, `…-error-sondeos-medio-…`).
  *
  * @param {object[]} polls `poll_errors` of the initial data
  */
@@ -413,15 +450,41 @@ function wirePollHistogram(polls) {
   let measure = DEFAULT_MEASURE;
   wireMeasure(document.getElementById('poll-measure'), measure, (chosen) => {
     measure = chosen;
-    drawErrorHistogram(el, polls, measure, ERROR_DIGITS);
+    drawErrorHistogram(el, polls, measure, ERROR_DIGITS, DETAIL_HISTOGRAM_STEP);
   });
-  drawErrorHistogram(el, polls, measure, ERROR_DIGITS);
+  drawErrorHistogram(el, polls, measure, ERROR_DIGITS, DETAIL_HISTOGRAM_STEP);
+  wireDownload(document.getElementById('histogram-download'), () => errorHistogramOption(polls, measure, ERROR_DIGITS, DETAIL_HISTOGRAM_STEP),
+    showError, {
+      texts: (dataset) => {
+        const chosen = HISTOGRAM_MEASURES[measure];
+        return chosen ? {subtitle: `${dataset.subtitle} · ${chosen.label}`,
+          file: (dataset.file || '').replace('-error-sondeos-', `-error-sondeos-${chosen.slug}-`)} : {};
+      },
+    });
+}
+
+/**
+ * The caption of the image of the hemicycle of the blocks: the parties of each block, as the caption of the table of
+ * blocks names them (`Izquierda: PSOE, SUMAR · Derecha: PP, VOX`, as `blockMembersText` in Promedios).
+ *
+ * @param {HTMLTableElement|null} table the table of the blocks (`#blocks-result-table`)
+ * @returns {string|null} the caption, null when the table does not name its parties
+ */
+function blocksCaption(table) {
+  const caption = table && table.querySelector('caption.bm-caption');
+  if (!caption) {
+    return null;
+  }
+  return [...caption.querySelectorAll(':scope > span')].map((span) => span.textContent.replace(/\s+/g, ' ').trim())
+    .filter(Boolean).join(' · ') || null;
 }
 
 /**
  * Hemicycle of the official result of an election with its Partidos/Bloques switch (as in Promedios): the seats
  * of each party, ordered by block and catalogue, or of each block; the switch also shows the matching results
- * table and hides the other one. The absolute majority is written in the centre.
+ * table and hides the other one. The absolute majority is written in the centre. The download button draws the
+ * hemicycle of the view shown beside its results table (the rows on view: «Ver más» adds the rest), as Promedios,
+ * with the parties of each block as its caption in the block view.
  *
  * @param {object} initial the page's initial data (`results` with `n_seats`, `majority`, `rows` and `blocks` as
  *   `{name, seats}`; `block_colors`)
@@ -443,6 +506,7 @@ function wireHemicycle(initial, catalog) {
       order: (list) => catalog.order(list),
       label: 'Hemiciclo con los escaños de cada partido en el resultado oficial',
       card: 'results',
+      table: '#results-table',
     },
     bloques: {
       seats: Object.fromEntries(blocks.map((row) => [row.name, row.seats])),
@@ -451,12 +515,15 @@ function wireHemicycle(initial, catalog) {
       order: (list) => catalog.orderBlocks(list),
       label: 'Hemiciclo con los escaños de cada bloque en el resultado oficial',
       card: 'results-blocks',
+      table: '#blocks-result-table',
     },
   };
+  let shown = views.partidos;  // the view drawn, the one the download button exports
 
   /** Draw the hemicycle of `view` and show its results table, hiding the other one. */
   function draw(view) {
     const chosen = views[view];
+    shown = chosen;
     el.setAttribute('aria-label', chosen.label);
     tryDraw(() => renderHemicycle(el, chosen.seats, {
       colors: chosen.colors, fullnames: chosen.fullnames, order: chosen.order, nSeats: results.n_seats,
@@ -471,6 +538,13 @@ function wireHemicycle(initial, catalog) {
   }
 
   draw('partidos');
+  wireDownload(document.getElementById('hemicycle-download'), (box) => hemicycleOption(shown.seats, {
+    colors: shown.colors, fullnames: shown.fullnames, order: shown.order, nSeats: results.n_seats,
+    majority: results.majority, width: box.width, height: box.height,
+  }), showError, {
+    ...HEMICYCLE_IMAGE, side: () => tableImage(document.querySelector(shown.table)),
+    caption: () => (shown.table === views.bloques.table ? blocksCaption(document.querySelector(shown.table)) : null),
+  });
   const fieldset = document.getElementById('results-view');
   if (fieldset && blocks.length) {
     fieldset.hidden = false;
@@ -703,39 +777,55 @@ function wireTerritory(initial, catalog) {
 }
 
 /**
+ * Draw a chart of the errors of the last poll of each house and wire the «Descargar» button of its card: the same
+ * option on the page and in the image, as tall as the chart has rows (`height`).
+ *
+ * @param {string} id the chart container
+ * @param {string} button the download button of its card
+ * @param {number} height the height of the chart, in pixels
+ * @param {function} option the ECharts option of the chart: `() => option`
+ * @param {string} what the chart, for the error message of `tryDraw`
+ */
+function drawErrorChart(id, button, height, option, what) {
+  const el = document.getElementById(id);
+  if (!el) {
+    return;
+  }
+  el.style.height = `${height}px`;
+  tryDraw(() => mountChart(el, option()), what);
+  wireDownload(document.getElementById(button), () => option(), showError, {chartHeight: height});
+}
+
+/**
  * Error of the last poll of each house: the bars of the average error, from the smallest; the bars of the block
  * error and, next to them, the same houses with the error of each block, one growing to the left and the other to
- * the right (`initial.split` says which).
+ * the right (`initial.split` says which). Each card downloads its chart as a signed image.
  *
  * @param {object} initial the page's initial data (`last`, `blocks`, `split`, `block_colors`)
  */
 function drawLastErrors(initial) {
   const {last = [], blocks = [], split = null, block_colors: colors = {}} = initial;
   const average = last.filter((row) => Number.isFinite(row.error_avg)).sort((a, b) => a.error_avg - b.error_avg);
-  const avgBars = document.getElementById('avg-chart');
-  if (avgBars && average.length) {
-    avgBars.style.height = `${average.length * BAR_ROW_HEIGHT + BAR_EXTRA_HEIGHT}px`;
-    tryDraw(() => renderBars(avgBars, average.map((row) => ({name: row.pollster, error_avg: row.error_avg})),
-      {value: 'error_avg', formatter: (x) => fmtNum(x, ERROR_DIGITS), axisFormatter: (x) => fmtNum(x)}), 'the last-poll average errors');
+  const figures = {formatter: (x) => fmtNum(x, ERROR_DIGITS), axisFormatter: (x) => fmtNum(x)};
+  if (average.length) {
+    drawErrorChart('avg-chart', 'avg-download', average.length * BAR_ROW_HEIGHT + BAR_EXTRA_HEIGHT,
+      () => barsOption(average.map((row) => ({name: row.pollster, error_avg: row.error_avg})), {value: 'error_avg', ...figures}),
+      'the last-poll average errors');
   }
   const rows = last.filter((row) => Number.isFinite(row.error_blocks_abs));
   if (!rows.length) {
     return;
   }
-  const bars = document.getElementById('error-chart');
-  if (bars) {
-    bars.style.height = `${rows.length * BAR_ROW_HEIGHT + BAR_EXTRA_HEIGHT}px`;
-    tryDraw(() => renderBars(bars, rows.map((row) => ({name: row.pollster, error_blocks_abs: row.error_blocks_abs})),
-      {value: 'error_blocks_abs', formatter: (x) => fmtNum(x, ERROR_DIGITS), axisFormatter: (x) => fmtNum(x)}), 'the last-poll errors');
-  }
-  const el = document.getElementById('split-chart');
-  if (el && split && blocks.length >= 2) {
-    el.style.height = `${rows.length * BAR_ROW_HEIGHT + SPLIT_EXTRA_HEIGHT}px`;
+  drawErrorChart('error-chart', 'error-download', rows.length * BAR_ROW_HEIGHT + BAR_EXTRA_HEIGHT,
+    () => barsOption(rows.map((row) => ({name: row.pollster, error_blocks_abs: row.error_blocks_abs})), {value: 'error_blocks_abs', ...figures}),
+    'the last-poll errors');
+  if (split && blocks.length >= 2) {
     const side = (block) => ({key: block, name: block, color: colors[block] || THEME.barColor});
     // in the order of «Error de bloques del último sondeo», from the smallest block error (Luis, 2026-12-02)
-    tryDraw(() => renderDiverging(el, rows.map((row) => ({name: row.pollster, [split.left]: row[split.left], [split.right]: row[split.right]})),
-      {left: side(split.left), right: side(split.right), formatter: (x) => fmtNum(x, ERROR_DIGITS),
-        axisFormatter: (x) => fmtNum(x)}), 'the block errors');
+    drawErrorChart('split-chart', 'split-download', rows.length * BAR_ROW_HEIGHT + SPLIT_EXTRA_HEIGHT,
+      () => divergingOption(rows.map((row) => ({name: row.pollster, [split.left]: row[split.left], [split.right]: row[split.right]})),
+        {left: side(split.left), right: side(split.right), ...figures}),
+      'the block errors');
   }
 }
 
@@ -775,14 +865,15 @@ function paint() {
 
   const target = document.getElementById('bullseye-chart');
   if (target && last.length && blocks.length >= 2) {
-    tryDraw(() => renderBullseye(
-      target,
-      last.map((row) => ({...row, event: row.pollster, event_date: meta.event_date})),
-      // the model at its shortest horizon, scored like a pollster: the highlighted point, in orange
-      {blocks, color: ACCENT, digits: ERROR_DIGITS, highlight: modelPoint
-        ? {row: {...modelPoint, event: modelPoint.pollster, event_date: meta.event_date}, color: MODEL_COLOR}
-        : null},
-    ), 'the bullseye');
+    const points = last.map((row) => ({...row, event: row.pollster, event_date: meta.event_date}));
+    // the model at its shortest horizon, scored like a pollster: the highlighted point, in orange
+    const options = {blocks, color: ACCENT, digits: ERROR_DIGITS, highlight: modelPoint
+      ? {row: {...modelPoint, event: modelPoint.pollster, event_date: meta.event_date}, color: MODEL_COLOR}
+      : null};
+    tryDraw(() => renderBullseye(target, points, options), 'the bullseye');
+    // square, as in /elecciones and the profile, so the rings stay round
+    wireDownload(document.getElementById('bullseye-download'), () => bullseyeOption(points, options), showError,
+      {chartHeight: BULLSEYE_IMAGE_HEIGHT});
   }
 
   if (initial.polls) {

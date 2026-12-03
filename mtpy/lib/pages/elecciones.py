@@ -1508,16 +1508,17 @@ def election_cards(results_rows: list) -> list:
 
 def participation_kpis(current: Optional[dict], previous: Optional[dict] = None) -> list:
     """
-    The figures of the card «Participación»: the turnout, the voters, the abstention, the census, the blank and
-    the invalid votes.
+    The boxes of the participation at the top of the page of an election: the turnout, the voters, the abstention,
+    the census, the blank and the invalid votes. The turnout, the voters and the census carry their change against
+    the election before (Luis, 2026-12-03: the census is said once, in its box, and not again under the voters).
 
     Parameters
     ----------
     current : dict or None
         ``participation`` of the ``results`` part of the election.
     previous : dict or None
-        ``previous_result`` of the election: its ``participation`` gives the change of the turnout and of the
-        census (the subtitle of the card names the election).
+        ``previous_result`` of the election: its ``participation`` gives the change of the turnout, of the voters
+        and of the census («Cómo leerlo» names the election).
 
     Returns
     -------
@@ -1543,7 +1544,7 @@ def participation_kpis(current: Optional[dict], previous: Optional[dict] = None)
         {'label': 'Participación', 'value': pct(turnout), 'unit': '%' if turnout is not None else '',
          'support': change('turnout', TURNOUT_DIGITS, 'puntos')},
         {'label': 'Votantes', 'value': fmt_int(current.get('voters')), 'unit': '',
-         'support': 'de {} electores'.format(fmt_int(current['registered'])) if current.get('registered') else None},
+         'support': change('voters', 0, 'votantes')},
         {'label': 'Abstención', 'value': fmt_int(current.get('abstentions')), 'unit': '',
          'support': '{}% del censo'.format(pct(abstention)) if abstention is not None else None},
         {'label': 'Censo', 'value': fmt_int(current.get('registered')), 'unit': '',

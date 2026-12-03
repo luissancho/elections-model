@@ -268,7 +268,7 @@ def event_page(site, query='mode=forecast'):
 
 def seat_odds_card(page):
     """La tarjeta «Escaños que bailan» de una página del evento ya colapsada: de su `<section>` a su cierre."""
-    start = page.index('<section class="card shot so-card" id="seat-odds"')
+    start = page.index('<section class="card so-card" id="seat-odds"')
     return page[start:page.index('</section>', start)]
 
 
@@ -634,9 +634,12 @@ def test_the_card_carries_what_its_script_needs_to_name_its_image_and_pick_a_dis
     write_event_districts(fresh_app.fs)
     card = seat_odds_card(event_page(odds_site)[1])
     # the image is named after what is on view: the server writes that of the district open and the base
-    assert '<section class="card shot so-card" id="seat-odds" data-file-base="demoscopio-escanos-es">' in card
-    assert re.findall(r'class="card-img-btn" hidden data-file="([^"]+)"', card) == [
-        'demoscopio-escanos-es-la-coruna.png']
+    assert '<section class="card so-card" id="seat-odds" data-file-base="demoscopio-escanos-es">' in card
+    # the «Descargar» button of the head, as the other cards (Luis, 2026-12-03), not the square one of the corner
+    assert 'card-img-btn' not in card
+    head = card[card.index('<header class="card-head">'):card.index('</header>')]
+    assert re.findall(r'<div class="card-tools"><button type="button" class="tool-btn" id="seat-odds-download" hidden '
+                      r'[^>]*data-file="([^"]+)">.*?Descargar</button></div>', head) == ['demoscopio-escanos-es-la-coruna.png']
     # the line of the filters, for the image only, is born hidden and empty: the script writes it
     assert '<p class="so-filter-line shot-only" id="map-filter-line" hidden></p>' in card
     assert 'id="mp-all" data-slug="" data-label=""' in card

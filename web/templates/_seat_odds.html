@@ -80,8 +80,8 @@
 {% endcall %}
 {%- endmacro %}
 
-{#- The card «Escaños que bailan» of the event page (`odds`, `seat_odds_card`), in the section `#escanos`: one image
-    button, the selector of views (radios `sv`: the map, open, or the columns of the parties; `site.css` shows one with
+{#- The card «Escaños que bailan» of the event page (`odds`, `seat_odds_card`), in the section `#escanos`: the
+    «Descargar» button of the image of the card, the selector of views (radios `sv`: the map, open, or the columns of the parties; `site.css` shows one with
     `:has()`, and both without it), the view of the map with its two filters (radios `mp` and `ms`), `stamp` (the line
     of the image: election, estimate and date) and, side by side from 1,200 px, the map and the block of the district
     chosen (each tile the label of a radio `d`; the `<style>` of the head of the page shows its block), and the view of
@@ -89,9 +89,11 @@
     image after what is on view, writes the line of the filters (`#map-filter-line`, for the image only) and reveals
     the dropdown of districts (`#district-select`, under 720 px only). -#}
 {% macro card(odds, stamp) -%}
-<section class="card shot so-card" id="seat-odds" data-file-base="{{ odds.image_base }}">
-  {{ m.card_image_button(odds.image_file, odds.image_sign) }}
+<section class="card so-card" id="seat-odds" data-file-base="{{ odds.image_base }}">
   <header class="card-head">
+    {#- the same «Descargar» button of the other cards (Luis, 2026-12-03), here for the image of the whole card
+        (`card-image.js`), as «Cambios por encuestadora» -#}
+    <div class="card-tools">{{ m.download_button('seat-odds-download', 'Escaños que bailan', '', odds.image_sign, odds.image_file) }}</div>
     <h2>Escaños que bailan</h2>
     <p class="lead">Qué escaños tiene seguros cada partido, cuáles son probables y cuáles están en juego, según las {{ odds.n_sim|int }} simulaciones del modelo.</p>
   </header>
