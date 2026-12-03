@@ -820,7 +820,8 @@ def promedios_context(state: dict, region=None) -> dict:
 
     context['headline'] = current
     summary = seats['summary']
-    results = last_results(scope, parties)
+    # the election before the one of the run: once held and published, the run is not compared with its own result
+    results = last_results(scope, parties, before=meta.get('event_date'))
     # the deltas follow the lineage of the smap: a successor compares with the parties it absorbs
     previous = inherited_results(results, meta)
     context['result_rows'] = result_rows(summary, previous)
