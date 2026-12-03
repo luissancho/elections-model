@@ -2785,6 +2785,38 @@ def test_ranked_results_go_by_seats_then_vote_with_the_rest_last():
     assert pages.elecciones.ranked_results([]) == []
 
 
+def test_cycle_parties_follow_the_results_and_drop_the_parties_no_poll_gives():
+    """Las columnas de «Todas las encuestas» de una elección pasada van en el orden de sus resultados (escaños y
+    luego voto); detrás, los partidos sin resultado, por su media en los sondeos que los traen, y los que sólo traen
+    escaños. Un partido que ningún sondeo trae, ni voto ni escaños, no tiene columna, aunque tenga resultado."""
+    results = [{'party': 'PP'}, {'party': 'PSOE'}, {'party': 'VOX'}, {'party': 'FA'}, {'party': 'PACMA'},
+               {'party': pages.REST_PARTY}]
+    polls = [{'PSOE': 30.0, 'PP': 33.0, 'SUMAR': 1.0, 'UPN': None, 'FA': 9.0, 'VOX': 17.0, 'TE': None, 'AC': 2.0},
+             {'PSOE': 29.0, 'PP': 34.0, 'SUMAR': 2.0, 'FA': 8.0, 'VOX': 18.0, 'AC': None, 'seats': {'BNG': [1, 2]}}]
+    parties = ['PSOE', 'PP', 'VOX', 'SUMAR', 'UPN', 'TE', 'BNG', 'PACMA', 'AC', 'FA']
+    assert pages.elecciones.cycle_parties(parties, results, polls) == ['PP', 'PSOE', 'VOX', 'FA', 'AC', 'SUMAR', 'BNG']
+    assert pages.elecciones.cycle_parties([], results, polls) == []
+    assert pages.elecciones.cycle_parties(parties, results, []) == []
+
+
+def test_eleccion_detail_orders_the_polls_table_as_the_results(events_site, monkeypatch):
+    """La tabla del ciclo, su desplegable y los datos del navegador siguen el orden de los resultados, no el de la
+    parte (el del catálogo: PSOE antes que el PP aunque el PP ganara)."""
+    real = pages.elecciones.event_part
+
+    def part(scope, date, name):
+        data = real(scope, date, name)
+        if name == 'cycle':
+            data = {**data, 'parties': ['VOX', 'PSOE', 'PP']}
+        return data
+
+    monkeypatch.setattr(pages.elecciones, 'event_part', part)
+    context = pages.eleccion_context(pages.parse_state({'scope': 'es'}), '2023-07-23')
+    order = [row['party'] for row in context['results_rows'] if row['party'] in ('PP', 'PSOE', 'VOX')]
+    assert context['table_parties'] == order and context['initial']['polls']['parties'] == order
+    assert order != ['VOX', 'PSOE', 'PP']
+
+
 def test_eleccion_detail_ranks_parties_and_blocks_as_promedios(events_site, monkeypatch):
     """En «Resultados por partido» y en su vista Bloques, el orden de Promedios: escaños y luego voto."""
     real = pages.elecciones.event_part
