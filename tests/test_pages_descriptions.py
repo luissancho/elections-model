@@ -192,11 +192,11 @@ def test_election_without_results_keeps_its_sentence(houses, fresh_app):
     write_results(fresh_app.fs, '2023-07-23', [])
     status, _, body = call(houses, '/elecciones/es/generales/2019-11')
     page = html(body)
-    assert status == 200 and 'Lo que dijo el modelo' not in page
+    assert status == 200 and 'La predicción del modelo' not in page
     assert description_of(page) == ('Generales 2023: el resultado oficial y cuánto se equivocaron frente a él los '
                                     'sondeos y cada encuestadora.')
     page = html(call(houses, '/elecciones/es/generales/2023-07')[2])
-    assert 'Lo que dijo el modelo' in page
+    assert 'La predicción del modelo' in page
     assert description_of(page) == ('Generales 2023: el resultado oficial y cuánto se equivocaron frente a él los '
                                     'sondeos, cada encuestadora y el modelo.')
 

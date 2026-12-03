@@ -855,6 +855,8 @@ body:has(.consent:not([hidden])) #site-footer { padding-bottom: 130px; }
 .shot-image .hc-wrap { overflow: visible; }
 /* The image leaves the switch out and names its view with the pill of the title, which the page does not show */
 .shot-image #changes-metric { display: none; }
+/* «La predicción del modelo»: its image leaves out the horizon selector; the line over each table says the horizon */
+.shot-image #model-horizon { display: none; }
 .card:not(.shot-image) .shot-only { display: none; }
 .hc { width: 100%; border-collapse: collapse; }
 .hc th, .hc td { padding: 8px 10px; text-align: center; white-space: nowrap; font-variant-numeric: tabular-nums; border-bottom: 1px solid var(--color-line); }

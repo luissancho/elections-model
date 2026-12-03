@@ -364,7 +364,12 @@
       {% if horizon_tables or model_districts %}
       <section class="event-section" id="modelo">
       {% if horizon_tables %}
-      {{ m.card_start('model', 'Lo que dijo el modelo', 'El voto y los escaños que el modelo habría publicado a cada distancia de la elección, frente al resultado' ~ ('; de entrada, a ' ~ horizon_tables[0].horizon|int ~ ' días, el último día con sondeos.' if horizon_tables else '.')) }}
+      {#- the «Descargar» button downloads the whole card (`card-image.js`), as «Cambios por encuestadora»: the tables of
+          the horizon chosen, its name in the file (`elecciones.js`) and the election in the signature (the title is on
+          the card) -#}
+      {{ m.card_start('model', 'La predicción del modelo', 'Lo que decía nuestro modelo sobre el porcentaje de voto y escaños de cada partido y bloque, frente al resultado final.',
+                      tools=m.download_button('model-download', image_title, 'La predicción del modelo', image_title ~ ' · ' ~ image_sign,
+                                              image_file('modelo')) if horizon_tables else None) }}
         <fieldset id="model-horizon" class="seg" hidden>
           <legend>Horizonte</legend>
           {% for table in horizon_tables %}
@@ -562,7 +567,7 @@
           una provincia y uno de menos en otra se compensan en el total, pero aquí cuentan los dos.
         </p>
         <p>
-          El selector cambia la distancia a la elección, como en «Lo que dijo el modelo», y sus totales son los de esa
+          El selector cambia la distancia a la elección, como en «La predicción del modelo», y sus totales son los de esa
           tarjeta.
         </p>
         {% endcall %}
