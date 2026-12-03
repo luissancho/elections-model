@@ -110,13 +110,14 @@
           <p>Es el resultado, no una previsión: aquí no hay simulaciones ni intervalos.</p>
           {% endcall %}
         {{ m.card_end() }}
-        {{ m.card_start('results', 'Resultados por partido', 'El resultado oficial de la elección: el voto en porcentaje y los escaños de cada partido' ~ (', de los ' ~ n_seats|int ~ ' de la cámara' if n_seats else '') ~ '.') }}
+        {{ m.card_start('results', 'Resultados por partido', 'El resultado oficial de la elección: los votos, el porcentaje y los escaños de cada partido' ~ (', de los ' ~ n_seats|int ~ ' de la cámara' if n_seats else '') ~ '.') }}
           <div class="table-wrap">
             <table id="results-table">
               <caption class="sr-only">Resultado oficial por partido; {{ n_seats|int }} escaños.</caption>
               <thead>
                 <tr>
                   <th scope="col">Partido</th>
+                  <th scope="col" title="Votos de la candidatura en el resultado oficial">Votos</th>
                   <th scope="col">% Voto</th>
                   {% if has_changes %}
                   <th scope="col" title="Cambio del voto, en puntos, frente al {{ previous.date|date }}">{{ previous.label }}</th>
@@ -133,6 +134,7 @@
                 {% set source = (' title="Frente a ' ~ row.prev_from|join(' + ') ~ ' el ' ~ previous.date|date ~ '"') if row.prev_from else '' %}
                 <tr{% if not row.shown %} hidden{% endif %}>
                   <td title="{{ 'Resto de candidaturas' if rest else row.fullname }}"><span class="pn"><span class="dot" style="background-color: {{ row.color }}"></span>{{ 'Otros' if rest else row.party }}</span></td>
+                  <td>{{ row.votes|int }}</td>
                   <td>{{ row.pct|pct }}</td>
                   {% if has_changes %}
                   <td{{ source|safe }}>{{ m.badge(row.pct_change, 1) }}</td>
@@ -151,8 +153,9 @@
           {% endif %}
           {% call m.how() %}
           <p>
-            Cada fila es un partido, con su voto en porcentaje y sus escaños según el resultado oficial. La tabla
-            enseña los partidos principales de la elección; «Ver más» destapa el resto.
+            Cada fila es un partido, con sus votos, su voto en porcentaje y sus escaños según el resultado oficial.
+            El porcentaje se da sobre los votos válidos, que incluyen los votos en blanco, como en el escrutinio
+            oficial. La tabla enseña los partidos principales de la elección; «Ver más» destapa el resto.
           </p>
           {% if has_changes %}
           <p>
@@ -168,7 +171,7 @@
           {% endcall %}
         {{ m.card_end() }}
         {% if block_result_rows %}
-        {{ m.card_start('results-blocks', 'Resultados por bloque', 'El resultado oficial sumado por bloques: el voto en porcentaje y los escaños de cada bloque.', hidden=True) }}
+        {{ m.card_start('results-blocks', 'Resultados por bloque', 'El resultado oficial sumado por bloques: los votos, el porcentaje y los escaños de cada bloque.', hidden=True) }}
           <div class="table-wrap">
             <table id="blocks-result-table">
               {#- the parties of each block, as the caption of the table of blocks of Promedios (Luis, 2026-12-02):
@@ -178,6 +181,7 @@
               <thead>
                 <tr>
                   <th scope="col">Bloque</th>
+                  <th scope="col" title="Votos de las candidaturas del bloque en el resultado oficial">Votos</th>
                   <th scope="col">% Voto</th>
                   {% if has_block_changes %}
                   <th scope="col" title="Cambio del voto, en puntos, frente al {{ previous.date|date }}, con sus partidos agrupados en los bloques de esta elección">{{ previous.label }}</th>
@@ -192,6 +196,7 @@
                 {% for row in block_result_rows %}
                 <tr>
                   <td><span class="pn"><span class="dot" style="background-color: {{ row.color }}"></span>{{ row.name }}</span></td>
+                  <td>{{ row.votes|int }}</td>
                   <td>{{ row.pct|pct }}</td>
                   {% if has_block_changes %}
                   <td>{{ m.badge(row.pct_change, 1) }}</td>
@@ -206,7 +211,7 @@
             </table>
           </div>
           {% call m.how() %}
-          <p>Izquierda y Derecha suman el voto y los escaños de sus partidos, los que nombra la cabecera de la tabla; Otros es el resto hasta 100 y hasta la cámara.</p>
+          <p>Izquierda y Derecha suman los votos, el porcentaje y los escaños de sus partidos, los que nombra la cabecera de la tabla; Otros es el resto: el de los votos de las candidaturas, hasta 100 y hasta la cámara.</p>
           {% if has_block_changes %}
           <p>
             Las columnas «{{ previous.label }}» comparan con la elección del <a href="{{ previous.href }}">{{ previous.date|date }}</a>,

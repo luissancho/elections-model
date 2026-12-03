@@ -2532,9 +2532,10 @@ def test_eleccion_detail_renders_results_last_polls_bullseye_and_model(events_si
     # parámetros, Izquierda = PSOE
     assert '<fieldset id="results-view" class="seg" hidden>' in page and 'name="rview"' in page
     blocks = re.search(r'<section class="card" id="results-blocks" hidden>(.*?)</section>', page, re.S).group(1)
-    assert re.findall(r'<th scope="col">(.*?)</th>', blocks) == ['Bloque', '% Voto', 'Escaños']
-    assert re.findall(r'</span>(\w+)</span></td>\s*<td>(.*?)</td>\s*(?:<td>.*?</td>\s*)?<td><strong>(\d+)</strong>', blocks) == [
-        ('Derecha', '45,5%', '200'), ('Izquierda', '31,4%', '150'), ('Otros', '23,1%', '0')]  # escaños y voto, como Promedios
+    assert re.findall(r'<th scope="col"[^>]*>(.*?)</th>', blocks) == ['Bloque', 'Votos', '% Voto', 'vs 2019', 'Escaños', 'vs 2019']
+    # escaños y voto, como Promedios; los votos de Otros son el resto de las candidaturas (aquí, las cuatro del fixture)
+    assert re.findall(r'</span>(\w+)</span></td>\s*<td>(.*?)</td>\s*<td>(.*?)</td>\s*(?:<td>.*?</td>\s*)?<td><strong>(\d+)</strong>', blocks) == [
+        ('Derecha', '11.212.635', '45,5%', '200'), ('Izquierda', '7.760.970', '31,4%', '150'), ('Otros', '0', '23,1%', '0')]
     data = initial(body)
     assert set(data) == {'state', 'meta', 'results', 'last', 'blocks', 'split', 'block_colors', 'poll_errors', 'catalog', 'polls',
                          'series', 'result', 'model_last', 'inks', 'model_point', 'key_dates', 'territory'}
@@ -2767,14 +2768,15 @@ def test_eleccion_detail_helpers_of_the_shown_parties_and_the_blocks():
     assert pages.party_blocks(names, {}, None) == dict.fromkeys(names, 'Otros')
     blocks = pages.party_blocks(names, params, meta_blocks)
     assert pages.event_block_rows(rows, blocks, lambda block: block[0]) == [
-        {'name': 'Derecha', 'pct': 33.19, 'seats': 160, 'color': 'D'}, {'name': 'Izquierda', 'pct': 31.44, 'seats': 150, 'color': 'I'},
-        {'name': 'Otros', 'pct': 35.37, 'seats': 7, 'color': 'O'}]
+        {'name': 'Derecha', 'votes': None, 'pct': 33.19, 'seats': 160, 'color': 'D'},
+        {'name': 'Izquierda', 'votes': None, 'pct': 31.44, 'seats': 150, 'color': 'I'},
+        {'name': 'Otros', 'votes': None, 'pct': 35.37, 'seats': 7, 'color': 'O'}]
     # sin un lado, Otros no tiene valor
     assert pages.event_block_rows([{'party': 'X', 'pct': None, 'seats': None}, {'party': 'Y', 'pct': 5.0, 'seats': 3}],
                                   {'X': 'Izquierda', 'Y': 'Otros'}, str) == [
-        {'name': 'Izquierda', 'pct': None, 'seats': None, 'color': 'Izquierda'},
-        {'name': 'Derecha', 'pct': None, 'seats': None, 'color': 'Derecha'},
-        {'name': 'Otros', 'pct': None, 'seats': None, 'color': 'Otros'}]
+        {'name': 'Izquierda', 'votes': None, 'pct': None, 'seats': None, 'color': 'Izquierda'},
+        {'name': 'Derecha', 'votes': None, 'pct': None, 'seats': None, 'color': 'Derecha'},
+        {'name': 'Otros', 'votes': None, 'pct': None, 'seats': None, 'color': 'Otros'}]
     assert pages.event_block_rows(rows, {}, str) == []
 
 
@@ -3017,14 +3019,16 @@ def test_party_blocks_use_the_vs_of_the_election_and_send_the_rest_to_otros():
 
 
 def test_event_block_rows_make_otros_the_rest_of_the_vote_and_the_chamber():
-    rows = [{'party': 'PP', 'pct': 33.0, 'seats': 137}, {'party': 'PSOE', 'pct': 31.7, 'seats': 121},
-            {'party': 'VOX', 'pct': 12.4, 'seats': 33}, {'party': 'PNV', 'pct': 1.1, 'seats': 5},
-            {'party': 'X', 'pct': 0.3, 'seats': None}]
+    rows = [{'party': 'PP', 'votes': 330, 'pct': 33.0, 'seats': 137}, {'party': 'PSOE', 'votes': 317, 'pct': 31.7, 'seats': 121},
+            {'party': 'VOX', 'votes': 124, 'pct': 12.4, 'seats': 33}, {'party': 'PNV', 'votes': 11, 'pct': 1.1, 'seats': 5},
+            {'party': 'X', 'votes': 3, 'pct': 0.3, 'seats': None}]
     blocks = {'PP': 'Derecha', 'VOX': 'Derecha', 'PSOE': 'Izquierda', 'PNV': 'Otros', 'X': 'Otros'}
     out = pages.event_block_rows(rows, blocks, lambda b: '#000')
     assert [r['name'] for r in out] == ['Derecha', 'Izquierda', 'Otros']  # como Promedios: escaños y luego voto
     assert out[1]['seats'] == 121 and out[0]['seats'] == 170
     assert out[2]['pct'] == round(100 - 31.7 - 45.4, 2) and out[2]['seats'] == 296 - 121 - 170
+    # los votos, como los escaños: los bloques suman los de sus partidos y Otros es el resto de las candidaturas
+    assert [r['votes'] for r in out] == [454, 317, 14]
 
 
 def test_curve_block_colors_follow_the_page_then_the_first_party():
@@ -8692,7 +8696,12 @@ def test_eleccion_detail_compares_the_results_with_the_election_before(events_si
     page = html(body)
     table = re.search(r'<table id="results-table">(.*?)</table>', page, re.S).group(1)
     heads = [re.sub(r'<.*?>', '', th) for th in re.findall(r'<th scope="col"[^>]*>(.*?)</th>', table)]
-    assert heads == ['Partido', '% Voto', 'vs 2019', 'Escaños', 'vs 2019'] and 'frente al 10 nov 2019' in table
+    assert heads == ['Partido', 'Votos', '% Voto', 'vs 2019', 'Escaños', 'vs 2019'] and 'frente al 10 nov 2019' in table
+    # los votos de cada partido, la primera columna tras el nombre (Luis, 2026-12-03), y los de cada bloque
+    first = re.search(r'<tbody>\s*<tr[^>]*>(.*?)</tr>', table, re.S).group(1)
+    assert re.findall(r'<td[^>]*>(.*?)</td>', first, re.S)[1] == '8.160.837'
+    blocks = re.search(r'<table id="blocks-result-table">(.*?)</table>', page, re.S).group(1)
+    assert [re.sub(r'<.*?>', '', th) for th in re.findall(r'<th scope="col"[^>]*>(.*?)</th>', blocks)][:3] == ['Bloque', 'Votos', '% Voto']
     assert 'href="/elecciones/es/generales/2019-11"' in page and 'class="bar"' not in table
     _, _, body = call(events_site, '/elecciones/es/generales/2019-11')
     assert 'vs 2015' not in html(body)  # the first election of the scope has nothing to compare with
@@ -8838,9 +8847,9 @@ def test_eleccion_detail_names_the_rest_otros_without_a_change(events_site, fres
     cells = [re.findall(r'<td[^>]*>(.*?)</td>', row, re.S) for row in rows]
     other = [row for row in cells if 'Otros' in row[0]][0]
     assert 'Resto de candidaturas' in table and '>-<' not in table
-    assert other[2] == other[4] == '<span class="dlt flat">–</span>'
+    assert other[3] == other[5] == '<span class="dlt flat">–</span>'
     new = [row for row in cells if 'XX' in row[0]][0]
-    assert new[2] == new[4] == '<span class="dlt flat">–</span>' and 'nuevo' not in table
+    assert new[3] == new[5] == '<span class="dlt flat">–</span>' and 'nuevo' not in table
 
 
 def test_eleccion_detail_blocks_table_has_the_changes_and_the_parties_of_each_block(events_site):
@@ -8849,7 +8858,7 @@ def test_eleccion_detail_blocks_table_has_the_changes_and_the_parties_of_each_bl
     page = html(call(events_site, '/elecciones/es/generales/2023-07')[2])
     table = re.search(r'<table id="blocks-result-table">(.*?)</table>', page, re.S).group(1)
     heads = [re.sub(r'<.*?>', '', th) for th in re.findall(r'<th scope="col"[^>]*>(.*?)</th>', table)]
-    assert heads == ['Bloque', '% Voto', 'vs 2019', 'Escaños', 'vs 2019']
+    assert heads == ['Bloque', 'Votos', '% Voto', 'vs 2019', 'Escaños', 'vs 2019']
     caption = re.search(r'<caption class="bm-caption">(.*?)</caption>', table, re.S).group(1)
     # the parties of the fixture that stood, in the order of the results table; Otros is not named
     assert [re.sub(r'<.*?>', '', span) for span in re.findall(r'<span>(.*?)</span>', caption)] == [
