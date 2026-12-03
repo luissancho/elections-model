@@ -842,7 +842,7 @@ def event_block_rows(rows: list, blocks: dict, color: Callable) -> list:
     Parameters
     ----------
     rows : list of dict
-        Results rows with ``party``, ``pct`` and ``seats``.
+        Results rows with ``party``, ``votes``, ``pct`` and ``seats``.
     blocks : dict
         Block of each party (``party_blocks``, Izquierda or Derecha); a party without one counts toward Otros,
         through the totals of the table.
@@ -852,29 +852,29 @@ def event_block_rows(rows: list, blocks: dict, color: Callable) -> list:
     Returns
     -------
     list of dict
-        ``{'name', 'pct', 'seats', 'color'}`` for Izquierda, Derecha and Otros, by seats and then by vote, both
+        ``{'name', 'votes', 'pct', 'seats', 'color'}`` for Izquierda, Derecha and Otros, by seats and then by vote, both
         descending, as the blocks of Promedios (``promedios.block_result_rows``; a missing figure counts as 0; Luis
         2026-12-01, until then in ``BLOCK_ORDER``), empty when no party is in Izquierda or Derecha. Izquierda and Derecha are the sums of their parties (``pct`` to 2
-        decimals; ``None`` when no party has the value); Otros is the rest: ``pct`` 100 minus both, ``seats`` the
-        seats of every row minus both, and ``None`` when Izquierda or Derecha has no value.
+        decimals; ``None`` when no party has the value); Otros is the rest: ``pct`` 100 minus both, ``seats`` and
+        ``votes`` those of every row minus both, and ``None`` when Izquierda or Derecha has no value.
     """
-    totals = {block: {'pct': None, 'seats': None} for block in BLOCK_ORDER}
-    whole = None
+    totals = {block: {'votes': None, 'pct': None, 'seats': None} for block in BLOCK_ORDER}
+    whole = {'votes': None, 'seats': None}
     assigned = False
 
     for row in rows:
         block = blocks.get(row.get('party'))
-        seats = row.get('seats')
 
-        if seats is not None:
-            whole = seats if whole is None else whole + seats
+        for key in whole:
+            if row.get(key) is not None:
+                whole[key] = row[key] if whole[key] is None else whole[key] + row[key]
 
         if block not in ('Izquierda', 'Derecha'):
             continue
 
         assigned = True
 
-        for key in ('pct', 'seats'):
+        for key in ('votes', 'pct', 'seats'):
             value = row.get(key)
 
             if value is not None:
@@ -886,10 +886,13 @@ def event_block_rows(rows: list, blocks: dict, color: Callable) -> list:
     left, right = totals['Izquierda'], totals['Derecha']
     both = None not in (left['pct'], right['pct'])
     totals[REST_BLOCK]['pct'] = round(100 - left['pct'] - right['pct'], 2) if both else None
-    both = None not in (left['seats'], right['seats'], whole)
-    totals[REST_BLOCK]['seats'] = whole - left['seats'] - right['seats'] if both else None
 
-    rows = [{'name': block, 'pct': None if totals[block]['pct'] is None else round(totals[block]['pct'], 2),
+    for key in ('votes', 'seats'):
+        both = None not in (left[key], right[key], whole[key])
+        totals[REST_BLOCK][key] = whole[key] - left[key] - right[key] if both else None
+
+    rows = [{'name': block, 'votes': totals[block]['votes'],
+             'pct': None if totals[block]['pct'] is None else round(totals[block]['pct'], 2),
              'seats': totals[block]['seats'], 'color': color(block)} for block in BLOCK_ORDER]
 
     return sorted(rows, key=lambda row: _by_seats_then_vote(row, 'pct'))
@@ -2019,7 +2022,8 @@ def eleccion_context(state: dict, date: str, active: str = '/elecciones') -> dic
     catalog = context['catalog']
     results_rows = with_changes(mark_shown(ranked_results([
         {'party': row['party'], 'fullname': catalog[row['party']]['fullname'],
-         'color': catalog[row['party']]['color'], 'pct': row.get('pct'), 'seats': row.get('seats')}
+         'color': catalog[row['party']]['color'], 'votes': row.get('votes'), 'pct': row.get('pct'),
+         'seats': row.get('seats')}
         for row in results.get('rows') or []
     ]), shown_parties(params)), previous)
     blocks_of = party_blocks([row['party'] for row in results_rows], params, meta.get('blocks'))
