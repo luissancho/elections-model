@@ -17,9 +17,12 @@ PROFILE_SOURCES = [
      'url': INFOELECTORAL_URL},
 ]
 
-# Decimals of the figures of the parts; the p-values keep significant digits instead (a p of 1e-12 must not become 0)
+# Decimals of the figures of the parts; the p-values and the multiplicative figures (odds ratios, relative risks and the
+# bounds of the odds ratios) keep significant digits instead: a p of 1e-12 or a bound of 0.0004 must not become 0
 DECIMALS = 3
-P_KEYS = ('p', 'p_holm')
+SIGNIFICANT_KEYS = ('p', 'p_holm', 'odds_ratio', 'relative_risk')
+SIGNIFICANT_BOUNDS = ('lo', 'hi')
+LAYERS = ('alone', 'adjusted')
 P_DIGITS = 3
 
 ESTIMATE_COLUMNS = ['version', 'party', 'estimate', 'result', 'error']
@@ -28,7 +31,7 @@ ESTIMATE_FIELDS = (('or_{layer}', 'odds_ratio'), ('se_{layer}', 'se'), ('lo_{lay
                    ('p_{layer}', 'p'), ('p_{layer}_holm', 'p_holm'))
 PROFILE_COLUMNS = (['vote', 'variable', 'category', 'n', 'pct', 'se', 'lo', 'hi', 'reference', 'relative_risk',
                     'test_statistic', 'test_df', 'test_p']
-                   + [name.format(layer=layer) for layer in ('alone', 'adjusted') for name, _ in ESTIMATE_FIELDS]
+                   + [name.format(layer=layer) for layer in LAYERS for name, _ in ESTIMATE_FIELDS]
                    + ['fades'])
 
 
@@ -53,17 +56,20 @@ def compute_for_publish(data: FileSystem, writer: bundle.BundleWriter):
     return compute_profile(bundle.BundleReader(writer.fs, prefix=bundle.PREFIX), data)
 
 
-def _tidy(obj, key: Optional[str] = None):
-    """Plain numbers rounded to ``DECIMALS`` decimals (the p-values to ``P_DIGITS`` significant digits), ``None`` for
-    NaN; the study already gives ``None`` for a missing figure."""
+def _tidy(obj, key: Optional[str] = None, parent: Optional[str] = None):
+    """Plain numbers rounded to ``DECIMALS`` decimals, ``None`` for NaN; the study already gives ``None`` for a
+    missing figure. The p-values, the odds ratios, the relative risks and the bounds of the odds ratios (``lo`` and
+    ``hi`` inside ``alone`` and ``adjusted``) keep ``P_DIGITS`` significant digits instead."""
     if isinstance(obj, dict):
-        return {name: _tidy(value, name) for name, value in obj.items()}
+        return {name: _tidy(value, name, key) for name, value in obj.items()}
     if isinstance(obj, (list, tuple)):
-        return [_tidy(value, key) for value in obj]
+        return [_tidy(value, key, parent) for value in obj]
     if isinstance(obj, float):
         if obj != obj or obj in (float('inf'), float('-inf')):
             return None
-        return float(f'{obj:.{P_DIGITS}g}') if key in P_KEYS else round(obj, DECIMALS)
+        if key in SIGNIFICANT_KEYS or (key in SIGNIFICANT_BOUNDS and parent in LAYERS):
+            return float(f'{obj:.{P_DIGITS}g}')
+        return round(obj, DECIMALS)
     return obj
 
 
@@ -97,11 +103,17 @@ def export_profile_estimate(study) -> tuple:
     -------
     tuple
         ``(data, {'estimate': frame})``: ``data`` for ``perfil-voto-estimate``; the frame has one row per version
-        (the five of the cooking and ``published``) and party (or margin) with ``estimate``, ``result`` and
-        ``error``.
+        (the five of the cooking and ``published``) and party with ``estimate``, ``result`` and ``error``. The
+        ``party`` column also carries the two margins as the rows ``psoe_pp`` and ``block_margin``.
+
+    Raises
+    ------
+    KeyError
+        If a row of the errors lacks one of the columns.
     """
     data = _tidy(study.estimate)
-    frame = pd.DataFrame(data['errors'], columns=ESTIMATE_COLUMNS)
+    frame = pd.DataFrame([{column: row[column] for column in ESTIMATE_COLUMNS} for row in data['errors']],
+                         columns=ESTIMATE_COLUMNS)
     return data, {'estimate': frame}
 
 
@@ -114,7 +126,7 @@ def _flat_profile(row: dict) -> dict:
     test = row['test'] or {}
     flat |= {'test_statistic': test.get('statistic'), 'test_df': test.get('df'), 'test_p': test.get('p')}
 
-    for layer in ('alone', 'adjusted'):
+    for layer in LAYERS:
         estimates = row[layer] or {}
 
         for name, key in ESTIMATE_FIELDS:
@@ -155,7 +167,7 @@ def _points(value: float) -> str:
 
 def _subtitle(summary: dict, election: dict) -> str:
     """Write the subtitle from the summary: how far the margin between the blocks is from the result with the
-    weights of the survey and with the weights calibrated by the recall of 2023. Without both figures, a plain
+    weights of the survey and with our cooking (recall of 2023, turnout and undecided). Without both figures, a plain
     sentence."""
     raw, cooked = summary.get('block_margin_error_raw'), summary.get('block_margin_error_cooked')
 
@@ -166,8 +178,8 @@ def _subtitle(summary: dict, election: dict) -> str:
     provisional = ' (resultado provisional)' if election['provisional'] else ''
 
     return (f'Con los pesos del CIS, el margen entre el bloque de la izquierda y el de la derecha se desvía '
-            f'{_points(raw)} puntos del resultado del 29-N{provisional}; con los mismos datos calibrados por el '
-            f'recuerdo de voto de 2023, {_points(cooked)} puntos.')
+            f'{_points(raw)} puntos del resultado del 29-N{provisional}; con los mismos datos y nuestra cocina '
+            f'(recuerdo de voto de 2023, participación e indecisos), {_points(cooked)} puntos.')
 
 
 def export_profile_meta(study, study_id: str = 'perfil-voto', registration: Optional[dict] = None,
@@ -188,8 +200,8 @@ def export_profile_meta(study, study_id: str = 'perfil-voto', registration: Opti
     prov = prov or {'commit': None, 'dirty': False, 'versions': {}}
     data = {
         'study': study_id, 'title': title, 'subtitle': _subtitle(study.summary, study.election),
-        'election': study.election, 'params': study.params,
-        'inputs': study.inputs | {'provisional': bool(study.election['provisional'])},
+        'election': _tidy(study.election), 'params': _tidy(study.params),
+        'inputs': _tidy(study.inputs | {'provisional': bool(study.election['provisional'])}),
         'sources': [dict(s) for s in PROFILE_SOURCES],
         'commit': prov['commit'], 'dirty': bool(prov['dirty']), 'versions': prov['versions'], 'seconds': seconds or {},
     }

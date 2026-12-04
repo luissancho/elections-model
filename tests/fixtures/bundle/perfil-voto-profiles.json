@@ -36,13 +36,13 @@
         "se": 5.74,
         "lo": 22.477,
         "hi": 44.98,
-        "relative_risk": 1.066,
+        "relative_risk": 1.07,
         "reference": false,
         "alone": {
-          "odds_ratio": 1.099,
+          "odds_ratio": 1.1,
           "se": 0.35,
           "lo": 0.553,
-          "hi": 2.184,
+          "hi": 2.18,
           "p": 0.787,
           "p_holm": 1.0
         },
@@ -50,7 +50,7 @@
           "odds_ratio": 0.842,
           "se": 0.334,
           "lo": 0.437,
-          "hi": 1.621,
+          "hi": 1.62,
           "p": 0.607,
           "p_holm": 1.0
         },
@@ -95,8 +95,8 @@
         "alone": {
           "odds_ratio": 0.456,
           "se": 0.877,
-          "lo": 0.082,
-          "hi": 2.545,
+          "lo": 0.0817,
+          "hi": 2.55,
           "p": 0.371,
           "p_holm": 1.0
         },
@@ -104,7 +104,7 @@
           "odds_ratio": 0.352,
           "se": 0.775,
           "lo": 0.077,
-          "hi": 1.608,
+          "hi": 1.61,
           "p": 0.178,
           "p_holm": 1.0
         },
@@ -130,7 +130,7 @@
           "odds_ratio": 0.589,
           "se": 0.669,
           "lo": 0.159,
-          "hi": 2.186,
+          "hi": 2.19,
           "p": 0.429,
           "p_holm": 1.0
         },
@@ -138,7 +138,7 @@
           "odds_ratio": 0.868,
           "se": 0.622,
           "lo": 0.257,
-          "hi": 2.936,
+          "hi": 2.94,
           "p": 0.82,
           "p_holm": 1.0
         },
@@ -164,7 +164,7 @@
           "odds_ratio": 0.451,
           "se": 0.573,
           "lo": 0.147,
-          "hi": 1.386,
+          "hi": 1.39,
           "p": 0.165,
           "p_holm": 1.0
         },
@@ -172,7 +172,7 @@
           "odds_ratio": 0.434,
           "se": 0.629,
           "lo": 0.126,
-          "hi": 1.489,
+          "hi": 1.49,
           "p": 0.184,
           "p_holm": 1.0
         },
@@ -198,7 +198,7 @@
           "odds_ratio": 0.754,
           "se": 0.662,
           "lo": 0.206,
-          "hi": 2.756,
+          "hi": 2.76,
           "p": 0.669,
           "p_holm": 1.0
         },
@@ -206,7 +206,7 @@
           "odds_ratio": 0.978,
           "se": 0.579,
           "lo": 0.314,
-          "hi": 3.039,
+          "hi": 3.04,
           "p": 0.969,
           "p_holm": 1.0
         },
@@ -232,7 +232,7 @@
           "odds_ratio": 0.398,
           "se": 0.613,
           "lo": 0.12,
-          "hi": 1.324,
+          "hi": 1.32,
           "p": 0.133,
           "p_holm": 1.0
         },
@@ -240,7 +240,7 @@
           "odds_ratio": 0.428,
           "se": 0.672,
           "lo": 0.115,
-          "hi": 1.598,
+          "hi": 1.6,
           "p": 0.207,
           "p_holm": 1.0
         },
@@ -266,7 +266,7 @@
           "odds_ratio": 0.558,
           "se": 0.546,
           "lo": 0.191,
-          "hi": 1.627,
+          "hi": 1.63,
           "p": 0.285,
           "p_holm": 1.0
         },
@@ -274,7 +274,7 @@
           "odds_ratio": 0.74,
           "se": 0.484,
           "lo": 0.286,
-          "hi": 1.912,
+          "hi": 1.91,
           "p": 0.534,
           "p_holm": 1.0
         },
@@ -314,21 +314,21 @@
         "se": 6.858,
         "lo": 31.702,
         "hi": 58.584,
-        "relative_risk": 4.186,
+        "relative_risk": 4.19,
         "reference": false,
         "alone": {
-          "odds_ratio": 6.808,
+          "odds_ratio": 6.81,
           "se": 0.56,
           "lo": 2.27,
-          "hi": 20.42,
+          "hi": 20.4,
           "p": 0.00062,
           "p_holm": 0.148
         },
         "adjusted": {
-          "odds_ratio": 5.915,
+          "odds_ratio": 5.91,
           "se": 0.679,
-          "lo": 1.562,
-          "hi": 22.391,
+          "lo": 1.56,
+          "hi": 22.4,
           "p": 0.00887,
           "p_holm": 1.0
         },
@@ -348,21 +348,21 @@
         "se": 8.802,
         "lo": 18.321,
         "hi": 52.824,
-        "relative_risk": 3.299,
+        "relative_risk": 3.3,
         "reference": false,
         "alone": {
-          "odds_ratio": 4.568,
+          "odds_ratio": 4.57,
           "se": 0.62,
-          "lo": 1.354,
-          "hi": 15.409,
+          "lo": 1.35,
+          "hi": 15.4,
           "p": 0.0143,
           "p_holm": 1.0
         },
         "adjusted": {
-          "odds_ratio": 3.354,
+          "odds_ratio": 3.35,
           "se": 0.682,
           "lo": 0.88,
-          "hi": 12.776,
+          "hi": 12.8,
           "p": 0.0762,
           "p_holm": 1.0
         },
@@ -382,21 +382,21 @@
         "se": 6.996,
         "lo": 9.418,
         "hi": 36.841,
-        "relative_risk": 2.145,
+        "relative_risk": 2.14,
         "reference": false,
         "alone": {
-          "odds_ratio": 2.489,
+          "odds_ratio": 2.49,
           "se": 0.626,
           "lo": 0.73,
-          "hi": 8.495,
+          "hi": 8.49,
           "p": 0.145,
           "p_holm": 1.0
         },
         "adjusted": {
-          "odds_ratio": 2.532,
+          "odds_ratio": 2.53,
           "se": 0.771,
           "lo": 0.559,
-          "hi": 11.48,
+          "hi": 11.5,
           "p": 0.228,
           "p_holm": 1.0
         },
@@ -419,18 +419,18 @@
         "relative_risk": 3.12,
         "reference": false,
         "alone": {
-          "odds_ratio": 4.196,
+          "odds_ratio": 4.2,
           "se": 0.661,
-          "lo": 1.148,
-          "hi": 15.329,
+          "lo": 1.15,
+          "hi": 15.3,
           "p": 0.0301,
           "p_holm": 1.0
         },
         "adjusted": {
-          "odds_ratio": 3.449,
+          "odds_ratio": 3.45,
           "se": 0.716,
           "lo": 0.848,
-          "hi": 14.03,
+          "hi": 14.0,
           "p": 0.0837,
           "p_holm": 1.0
         },
@@ -476,7 +476,7 @@
           "odds_ratio": 0.909,
           "se": 0.53,
           "lo": 0.322,
-          "hi": 2.571,
+          "hi": 2.57,
           "p": 0.858,
           "p_holm": 1.0
         },
@@ -484,7 +484,7 @@
           "odds_ratio": 0.795,
           "se": 0.57,
           "lo": 0.26,
-          "hi": 2.431,
+          "hi": 2.43,
           "p": 0.688,
           "p_holm": 1.0
         },
@@ -510,15 +510,15 @@
           "odds_ratio": 0.977,
           "se": 0.599,
           "lo": 0.302,
-          "hi": 3.158,
+          "hi": 3.16,
           "p": 0.969,
           "p_holm": 1.0
         },
         "adjusted": {
-          "odds_ratio": 1.132,
+          "odds_ratio": 1.13,
           "se": 0.634,
           "lo": 0.326,
-          "hi": 3.923,
+          "hi": 3.92,
           "p": 0.845,
           "p_holm": 1.0
         },
@@ -538,18 +538,18 @@
         "se": 9.871,
         "lo": 33.532,
         "hi": 72.226,
-        "relative_risk": 1.933,
+        "relative_risk": 1.93,
         "reference": false,
         "alone": {
-          "odds_ratio": 2.981,
+          "odds_ratio": 2.98,
           "se": 0.546,
-          "lo": 1.022,
-          "hi": 8.692,
+          "lo": 1.02,
+          "hi": 8.69,
           "p": 0.0455,
           "p_holm": 1.0
         },
         "adjusted": {
-          "odds_ratio": 2.124,
+          "odds_ratio": 2.12,
           "se": 0.556,
           "lo": 0.714,
           "hi": 6.32,
@@ -572,13 +572,13 @@
         "se": 7.169,
         "lo": 17.596,
         "hi": 45.696,
-        "relative_risk": 1.157,
+        "relative_risk": 1.16,
         "reference": false,
         "alone": {
           "odds_ratio": 1.23,
           "se": 0.501,
           "lo": 0.461,
-          "hi": 3.283,
+          "hi": 3.28,
           "p": 0.68,
           "p_holm": 1.0
         },
@@ -586,7 +586,7 @@
           "odds_ratio": 1.29,
           "se": 0.574,
           "lo": 0.419,
-          "hi": 3.974,
+          "hi": 3.97,
           "p": 0.657,
           "p_holm": 1.0
         },
@@ -612,7 +612,7 @@
           "odds_ratio": 0.852,
           "se": 0.558,
           "lo": 0.286,
-          "hi": 2.542,
+          "hi": 2.54,
           "p": 0.774,
           "p_holm": 1.0
         },
@@ -620,7 +620,7 @@
           "odds_ratio": 0.806,
           "se": 0.62,
           "lo": 0.239,
-          "hi": 2.717,
+          "hi": 2.72,
           "p": 0.728,
           "p_holm": 1.0
         },
@@ -660,21 +660,21 @@
         "se": 9.437,
         "lo": 22.702,
         "hi": 59.692,
-        "relative_risk": 1.418,
+        "relative_risk": 1.42,
         "reference": false,
         "alone": {
-          "odds_ratio": 1.711,
+          "odds_ratio": 1.71,
           "se": 0.548,
           "lo": 0.585,
-          "hi": 5.006,
+          "hi": 5.01,
           "p": 0.327,
           "p_holm": 1.0
         },
         "adjusted": {
-          "odds_ratio": 1.257,
+          "odds_ratio": 1.26,
           "se": 0.644,
           "lo": 0.356,
-          "hi": 4.441,
+          "hi": 4.44,
           "p": 0.722,
           "p_holm": 1.0
         },
@@ -697,18 +697,18 @@
         "relative_risk": 1.23,
         "reference": false,
         "alone": {
-          "odds_ratio": 1.358,
+          "odds_ratio": 1.36,
           "se": 0.537,
           "lo": 0.474,
-          "hi": 3.895,
+          "hi": 3.89,
           "p": 0.569,
           "p_holm": 1.0
         },
         "adjusted": {
-          "odds_ratio": 1.069,
+          "odds_ratio": 1.07,
           "se": 0.605,
           "lo": 0.327,
-          "hi": 3.497,
+          "hi": 3.5,
           "p": 0.913,
           "p_holm": 1.0
         },
@@ -728,21 +728,21 @@
         "se": 8.697,
         "lo": 14.687,
         "hi": 48.777,
-        "relative_risk": 1.092,
+        "relative_risk": 1.09,
         "reference": false,
         "alone": {
-          "odds_ratio": 1.135,
+          "odds_ratio": 1.13,
           "se": 0.556,
           "lo": 0.381,
-          "hi": 3.378,
+          "hi": 3.38,
           "p": 0.82,
           "p_holm": 1.0
         },
         "adjusted": {
-          "odds_ratio": 1.335,
+          "odds_ratio": 1.34,
           "se": 0.609,
           "lo": 0.404,
-          "hi": 4.409,
+          "hi": 4.41,
           "p": 0.635,
           "p_holm": 1.0
         },
@@ -762,13 +762,13 @@
         "se": 9.736,
         "lo": 10.718,
         "hi": 48.881,
-        "relative_risk": 1.026,
+        "relative_risk": 1.03,
         "reference": false,
         "alone": {
-          "odds_ratio": 1.037,
+          "odds_ratio": 1.04,
           "se": 0.604,
           "lo": 0.317,
-          "hi": 3.387,
+          "hi": 3.39,
           "p": 0.953,
           "p_holm": 1.0
         },
@@ -796,21 +796,21 @@
         "se": 9.209,
         "lo": 13.025,
         "hi": 49.124,
-        "relative_risk": 1.069,
+        "relative_risk": 1.07,
         "reference": false,
         "alone": {
-          "odds_ratio": 1.101,
+          "odds_ratio": 1.1,
           "se": 0.577,
           "lo": 0.355,
-          "hi": 3.413,
+          "hi": 3.41,
           "p": 0.868,
           "p_holm": 1.0
         },
         "adjusted": {
-          "odds_ratio": 1.049,
+          "odds_ratio": 1.05,
           "se": 0.609,
           "lo": 0.318,
-          "hi": 3.462,
+          "hi": 3.46,
           "p": 0.937,
           "p_holm": 1.0
         },
@@ -856,15 +856,15 @@
           "odds_ratio": 0.813,
           "se": 0.595,
           "lo": 0.253,
-          "hi": 2.608,
+          "hi": 2.61,
           "p": 0.728,
           "p_holm": 1.0
         },
         "adjusted": {
-          "odds_ratio": 1.411,
+          "odds_ratio": 1.41,
           "se": 0.525,
           "lo": 0.505,
-          "hi": 3.945,
+          "hi": 3.95,
           "p": 0.512,
           "p_holm": 1.0
         },
@@ -884,18 +884,18 @@
         "se": 8.388,
         "lo": 21.658,
         "hi": 54.539,
-        "relative_risk": 1.058,
+        "relative_risk": 1.06,
         "reference": false,
         "alone": {
-          "odds_ratio": 1.094,
+          "odds_ratio": 1.09,
           "se": 0.579,
           "lo": 0.351,
-          "hi": 3.406,
+          "hi": 3.41,
           "p": 0.877,
           "p_holm": 1.0
         },
         "adjusted": {
-          "odds_ratio": 1.535,
+          "odds_ratio": 1.54,
           "se": 0.592,
           "lo": 0.481,
           "hi": 4.9,
@@ -918,13 +918,13 @@
         "se": 13.141,
         "lo": 21.3,
         "hi": 72.81,
-        "relative_risk": 1.307,
+        "relative_risk": 1.31,
         "reference": false,
         "alone": {
           "odds_ratio": 1.58,
           "se": 0.698,
           "lo": 0.402,
-          "hi": 6.207,
+          "hi": 6.21,
           "p": 0.513,
           "p_holm": 1.0
         },
@@ -958,7 +958,7 @@
           "odds_ratio": 0.365,
           "se": 0.627,
           "lo": 0.107,
-          "hi": 1.248,
+          "hi": 1.25,
           "p": 0.108,
           "p_holm": 1.0
         },
@@ -966,7 +966,7 @@
           "odds_ratio": 0.78,
           "se": 0.654,
           "lo": 0.216,
-          "hi": 2.813,
+          "hi": 2.81,
           "p": 0.704,
           "p_holm": 1.0
         },
@@ -992,7 +992,7 @@
           "odds_ratio": 0.751,
           "se": 0.621,
           "lo": 0.222,
-          "hi": 2.535,
+          "hi": 2.54,
           "p": 0.644,
           "p_holm": 1.0
         },
@@ -1000,7 +1000,7 @@
           "odds_ratio": 0.943,
           "se": 0.596,
           "lo": 0.293,
-          "hi": 3.033,
+          "hi": 3.03,
           "p": 0.921,
           "p_holm": 1.0
         },
@@ -1040,21 +1040,21 @@
         "se": 7.837,
         "lo": 15.455,
         "hi": 46.175,
-        "relative_risk": 1.185,
+        "relative_risk": 1.19,
         "reference": false,
         "alone": {
-          "odds_ratio": 1.268,
+          "odds_ratio": 1.27,
           "se": 0.502,
           "lo": 0.474,
-          "hi": 3.388,
+          "hi": 3.39,
           "p": 0.636,
           "p_holm": 1.0
         },
         "adjusted": {
-          "odds_ratio": 1.324,
+          "odds_ratio": 1.32,
           "se": 0.524,
           "lo": 0.474,
-          "hi": 3.701,
+          "hi": 3.7,
           "p": 0.592,
           "p_holm": 1.0
         },
@@ -1074,21 +1074,21 @@
         "se": 9.311,
         "lo": 17.857,
         "hi": 54.356,
-        "relative_risk": 1.389,
+        "relative_risk": 1.39,
         "reference": false,
         "alone": {
-          "odds_ratio": 1.608,
+          "odds_ratio": 1.61,
           "se": 0.529,
           "lo": 0.571,
-          "hi": 4.532,
+          "hi": 4.53,
           "p": 0.369,
           "p_holm": 1.0
         },
         "adjusted": {
-          "odds_ratio": 1.932,
+          "odds_ratio": 1.93,
           "se": 0.552,
           "lo": 0.654,
-          "hi": 5.704,
+          "hi": 5.7,
           "p": 0.233,
           "p_holm": 1.0
         },
@@ -1108,21 +1108,21 @@
         "se": 9.698,
         "lo": 14.204,
         "hi": 52.218,
-        "relative_risk": 1.277,
+        "relative_risk": 1.28,
         "reference": false,
         "alone": {
-          "odds_ratio": 1.415,
+          "odds_ratio": 1.42,
           "se": 0.555,
           "lo": 0.477,
-          "hi": 4.197,
+          "hi": 4.2,
           "p": 0.531,
           "p_holm": 1.0
         },
         "adjusted": {
-          "odds_ratio": 1.055,
+          "odds_ratio": 1.05,
           "se": 0.56,
           "lo": 0.352,
-          "hi": 3.159,
+          "hi": 3.16,
           "p": 0.924,
           "p_holm": 1.0
         },
@@ -1142,21 +1142,21 @@
         "se": 9.517,
         "lo": 19.698,
         "hi": 57.006,
-        "relative_risk": 1.475,
+        "relative_risk": 1.48,
         "reference": false,
         "alone": {
-          "odds_ratio": 1.771,
+          "odds_ratio": 1.77,
           "se": 0.528,
           "lo": 0.629,
-          "hi": 4.981,
+          "hi": 4.98,
           "p": 0.279,
           "p_holm": 1.0
         },
         "adjusted": {
-          "odds_ratio": 1.426,
+          "odds_ratio": 1.43,
           "se": 0.527,
           "lo": 0.508,
-          "hi": 4.003,
+          "hi": 4.0,
           "p": 0.5,
           "p_holm": 1.0
         },
@@ -1196,13 +1196,13 @@
         "se": 14.675,
         "lo": 0.0,
         "hi": 56.571,
-        "relative_risk": 1.024,
+        "relative_risk": 1.02,
         "reference": false,
         "alone": {
-          "odds_ratio": 1.033,
+          "odds_ratio": 1.03,
           "se": 0.829,
           "lo": 0.203,
-          "hi": 5.242,
+          "hi": 5.24,
           "p": 0.969,
           "p_holm": 1.0
         },
@@ -1210,7 +1210,7 @@
           "odds_ratio": 0.876,
           "se": 0.688,
           "lo": 0.228,
-          "hi": 3.372,
+          "hi": 3.37,
           "p": 0.847,
           "p_holm": 1.0
         },
@@ -1230,21 +1230,21 @@
         "se": 9.848,
         "lo": 17.895,
         "hi": 56.498,
-        "relative_risk": 1.369,
+        "relative_risk": 1.37,
         "reference": false,
         "alone": {
-          "odds_ratio": 1.588,
+          "odds_ratio": 1.59,
           "se": 0.575,
           "lo": 0.515,
-          "hi": 4.898,
+          "hi": 4.9,
           "p": 0.421,
           "p_holm": 1.0
         },
         "adjusted": {
-          "odds_ratio": 2.285,
+          "odds_ratio": 2.29,
           "se": 0.588,
           "lo": 0.722,
-          "hi": 7.234,
+          "hi": 7.23,
           "p": 0.16,
           "p_holm": 1.0
         },
@@ -1264,21 +1264,21 @@
         "se": 9.221,
         "lo": 16.056,
         "hi": 52.202,
-        "relative_risk": 1.256,
+        "relative_risk": 1.26,
         "reference": false,
         "alone": {
-          "odds_ratio": 1.389,
+          "odds_ratio": 1.39,
           "se": 0.566,
           "lo": 0.458,
-          "hi": 4.216,
+          "hi": 4.22,
           "p": 0.562,
           "p_holm": 1.0
         },
         "adjusted": {
-          "odds_ratio": 1.221,
+          "odds_ratio": 1.22,
           "se": 0.579,
           "lo": 0.393,
-          "hi": 3.797,
+          "hi": 3.8,
           "p": 0.73,
           "p_holm": 1.0
         },
@@ -1298,21 +1298,21 @@
         "se": 9.368,
         "lo": 9.009,
         "hi": 45.732,
-        "relative_risk": 1.008,
+        "relative_risk": 1.01,
         "reference": false,
         "alone": {
           "odds_ratio": 1.01,
           "se": 0.612,
           "lo": 0.304,
-          "hi": 3.353,
+          "hi": 3.35,
           "p": 0.986,
           "p_holm": 1.0
         },
         "adjusted": {
-          "odds_ratio": 1.167,
+          "odds_ratio": 1.17,
           "se": 0.634,
           "lo": 0.337,
-          "hi": 4.042,
+          "hi": 4.04,
           "p": 0.807,
           "p_holm": 1.0
         },
@@ -1332,10 +1332,10 @@
         "se": 7.289,
         "lo": 19.376,
         "hi": 47.948,
-        "relative_risk": 1.239,
+        "relative_risk": 1.24,
         "reference": false,
         "alone": {
-          "odds_ratio": 1.361,
+          "odds_ratio": 1.36,
           "se": 0.509,
           "lo": 0.502,
           "hi": 3.69,
@@ -1343,10 +1343,10 @@
           "p_holm": 1.0
         },
         "adjusted": {
-          "odds_ratio": 1.076,
+          "odds_ratio": 1.08,
           "se": 0.561,
           "lo": 0.358,
-          "hi": 3.232,
+          "hi": 3.23,
           "p": 0.896,
           "p_holm": 1.0
         },
@@ -1366,21 +1366,21 @@
         "se": 11.803,
         "lo": 16.776,
         "hi": 63.045,
-        "relative_risk": 1.469,
+        "relative_risk": 1.47,
         "reference": false,
         "alone": {
-          "odds_ratio": 1.781,
+          "odds_ratio": 1.78,
           "se": 0.628,
           "lo": 0.52,
-          "hi": 6.102,
+          "hi": 6.1,
           "p": 0.358,
           "p_holm": 1.0
         },
         "adjusted": {
-          "odds_ratio": 2.171,
+          "odds_ratio": 2.17,
           "se": 0.609,
           "lo": 0.658,
-          "hi": 7.158,
+          "hi": 7.16,
           "p": 0.203,
           "p_holm": 1.0
         },
@@ -1420,13 +1420,13 @@
         "se": 8.488,
         "lo": 14.525,
         "hi": 47.797,
-        "relative_risk": 1.025,
+        "relative_risk": 1.02,
         "reference": false,
         "alone": {
-          "odds_ratio": 1.036,
+          "odds_ratio": 1.04,
           "se": 0.54,
           "lo": 0.359,
-          "hi": 2.983,
+          "hi": 2.98,
           "p": 0.948,
           "p_holm": 1.0
         },
@@ -1460,7 +1460,7 @@
           "odds_ratio": 0.722,
           "se": 0.518,
           "lo": 0.262,
-          "hi": 1.992,
+          "hi": 1.99,
           "p": 0.529,
           "p_holm": 1.0
         },
@@ -1468,7 +1468,7 @@
           "odds_ratio": 0.784,
           "se": 0.489,
           "lo": 0.301,
-          "hi": 2.045,
+          "hi": 2.04,
           "p": 0.619,
           "p_holm": 1.0
         },
@@ -1488,21 +1488,21 @@
         "se": 6.643,
         "lo": 26.027,
         "hi": 52.066,
-        "relative_risk": 1.284,
+        "relative_risk": 1.28,
         "reference": false,
         "alone": {
-          "odds_ratio": 1.466,
+          "odds_ratio": 1.47,
           "se": 0.461,
           "lo": 0.593,
-          "hi": 3.619,
+          "hi": 3.62,
           "p": 0.407,
           "p_holm": 1.0
         },
         "adjusted": {
-          "odds_ratio": 1.556,
+          "odds_ratio": 1.56,
           "se": 0.428,
           "lo": 0.673,
-          "hi": 3.598,
+          "hi": 3.6,
           "p": 0.302,
           "p_holm": 1.0
         },
@@ -1542,21 +1542,21 @@
         "se": 12.015,
         "lo": 10.802,
         "hi": 57.9,
-        "relative_risk": 1.052,
+        "relative_risk": 1.05,
         "reference": false,
         "alone": {
-          "odds_ratio": 1.079,
+          "odds_ratio": 1.08,
           "se": 0.563,
           "lo": 0.358,
-          "hi": 3.255,
+          "hi": 3.26,
           "p": 0.893,
           "p_holm": 1.0
         },
         "adjusted": {
-          "odds_ratio": 1.093,
+          "odds_ratio": 1.09,
           "se": 0.678,
           "lo": 0.29,
-          "hi": 4.123,
+          "hi": 4.12,
           "p": 0.896,
           "p_holm": 1.0
         },
@@ -1596,21 +1596,21 @@
         "se": 5.675,
         "lo": 24.648,
         "hi": 46.893,
-        "relative_risk": 1.338,
+        "relative_risk": 1.34,
         "reference": false,
         "alone": {
-          "odds_ratio": 1.525,
+          "odds_ratio": 1.53,
           "se": 0.349,
           "lo": 0.77,
-          "hi": 3.023,
+          "hi": 3.02,
           "p": 0.226,
           "p_holm": 1.0
         },
         "adjusted": {
-          "odds_ratio": 2.453,
+          "odds_ratio": 2.45,
           "se": 0.311,
-          "lo": 1.333,
-          "hi": 4.514,
+          "lo": 1.33,
+          "hi": 4.51,
           "p": 0.00394,
           "p_holm": 0.922
         },
@@ -1656,7 +1656,7 @@
           "odds_ratio": 0.428,
           "se": 0.64,
           "lo": 0.122,
-          "hi": 1.503,
+          "hi": 1.5,
           "p": 0.185,
           "p_holm": 1.0
         },
@@ -1664,7 +1664,7 @@
           "odds_ratio": 0.632,
           "se": 0.693,
           "lo": 0.163,
-          "hi": 2.456,
+          "hi": 2.46,
           "p": 0.507,
           "p_holm": 1.0
         },
@@ -1690,7 +1690,7 @@
           "odds_ratio": 0.648,
           "se": 0.639,
           "lo": 0.185,
-          "hi": 2.266,
+          "hi": 2.27,
           "p": 0.497,
           "p_holm": 1.0
         },
@@ -1698,7 +1698,7 @@
           "odds_ratio": 0.781,
           "se": 0.657,
           "lo": 0.216,
-          "hi": 2.828,
+          "hi": 2.83,
           "p": 0.706,
           "p_holm": 1.0
         },
@@ -1724,12 +1724,12 @@
           "odds_ratio": 0.8,
           "se": 0.579,
           "lo": 0.257,
-          "hi": 2.488,
+          "hi": 2.49,
           "p": 0.7,
           "p_holm": 1.0
         },
         "adjusted": {
-          "odds_ratio": 1.249,
+          "odds_ratio": 1.25,
           "se": 0.615,
           "lo": 0.374,
           "hi": 4.17,
@@ -1752,21 +1752,21 @@
         "se": 11.775,
         "lo": 12.325,
         "hi": 58.482,
-        "relative_risk": 1.266,
+        "relative_risk": 1.27,
         "reference": false,
         "alone": {
-          "odds_ratio": 1.412,
+          "odds_ratio": 1.41,
           "se": 0.698,
           "lo": 0.36,
-          "hi": 5.544,
+          "hi": 5.54,
           "p": 0.621,
           "p_holm": 1.0
         },
         "adjusted": {
-          "odds_ratio": 1.989,
+          "odds_ratio": 1.99,
           "se": 0.606,
           "lo": 0.607,
-          "hi": 6.519,
+          "hi": 6.52,
           "p": 0.256,
           "p_holm": 1.0
         },
@@ -1786,21 +1786,21 @@
         "se": 11.426,
         "lo": 23.104,
         "hi": 67.893,
-        "relative_risk": 1.628,
+        "relative_risk": 1.63,
         "reference": false,
         "alone": {
-          "odds_ratio": 2.151,
+          "odds_ratio": 2.15,
           "se": 0.659,
           "lo": 0.592,
-          "hi": 7.824,
+          "hi": 7.82,
           "p": 0.245,
           "p_holm": 1.0
         },
         "adjusted": {
-          "odds_ratio": 2.807,
+          "odds_ratio": 2.81,
           "se": 0.663,
           "lo": 0.766,
-          "hi": 10.29,
+          "hi": 10.3,
           "p": 0.119,
           "p_holm": 1.0
         },
@@ -1820,21 +1820,21 @@
         "se": 8.011,
         "lo": 23.692,
         "hi": 55.095,
-        "relative_risk": 1.409,
+        "relative_risk": 1.41,
         "reference": false,
         "alone": {
-          "odds_ratio": 1.675,
+          "odds_ratio": 1.68,
           "se": 0.578,
           "lo": 0.54,
-          "hi": 5.201,
+          "hi": 5.2,
           "p": 0.372,
           "p_holm": 1.0
         },
         "adjusted": {
-          "odds_ratio": 1.963,
+          "odds_ratio": 1.96,
           "se": 0.51,
           "lo": 0.722,
-          "hi": 5.337,
+          "hi": 5.34,
           "p": 0.186,
           "p_holm": 1.0
         },
@@ -1880,7 +1880,7 @@
           "odds_ratio": 0.415,
           "se": 0.524,
           "lo": 0.149,
-          "hi": 1.157,
+          "hi": 1.16,
           "p": 0.0928,
           "p_holm": 1.0
         },
@@ -1914,7 +1914,7 @@
           "odds_ratio": 0.669,
           "se": 0.597,
           "lo": 0.208,
-          "hi": 2.159,
+          "hi": 2.16,
           "p": 0.502,
           "p_holm": 1.0
         },
@@ -1922,7 +1922,7 @@
           "odds_ratio": 0.382,
           "se": 0.517,
           "lo": 0.139,
-          "hi": 1.052,
+          "hi": 1.05,
           "p": 0.0627,
           "p_holm": 1.0
         },
@@ -1947,15 +1947,15 @@
         "alone": {
           "odds_ratio": 0.32,
           "se": 0.617,
-          "lo": 0.095,
-          "hi": 1.072,
+          "lo": 0.0954,
+          "hi": 1.07,
           "p": 0.0648,
           "p_holm": 1.0
         },
         "adjusted": {
           "odds_ratio": 0.233,
           "se": 0.505,
-          "lo": 0.087,
+          "lo": 0.0867,
           "hi": 0.627,
           "p": 0.00392,
           "p_holm": 0.922
@@ -1982,7 +1982,7 @@
           "odds_ratio": 0.384,
           "se": 0.578,
           "lo": 0.124,
-          "hi": 1.191,
+          "hi": 1.19,
           "p": 0.0973,
           "p_holm": 1.0
         },
@@ -2030,18 +2030,18 @@
         "se": 9.649,
         "lo": 18.925,
         "hi": 56.747,
-        "relative_risk": 1.574,
+        "relative_risk": 1.57,
         "reference": false,
         "alone": {
-          "odds_ratio": 1.923,
+          "odds_ratio": 1.92,
           "se": 0.526,
           "lo": 0.686,
-          "hi": 5.391,
+          "hi": 5.39,
           "p": 0.214,
           "p_holm": 1.0
         },
         "adjusted": {
-          "odds_ratio": 2.035,
+          "odds_ratio": 2.03,
           "se": 0.547,
           "lo": 0.696,
           "hi": 5.95,
@@ -2067,18 +2067,18 @@
         "relative_risk": 1.69,
         "reference": false,
         "alone": {
-          "odds_ratio": 2.163,
+          "odds_ratio": 2.16,
           "se": 0.536,
           "lo": 0.756,
-          "hi": 6.189,
+          "hi": 6.19,
           "p": 0.15,
           "p_holm": 1.0
         },
         "adjusted": {
-          "odds_ratio": 1.571,
+          "odds_ratio": 1.57,
           "se": 0.585,
           "lo": 0.5,
-          "hi": 4.943,
+          "hi": 4.94,
           "p": 0.44,
           "p_holm": 1.0
         },
@@ -2109,10 +2109,10 @@
           "p_holm": 1.0
         },
         "adjusted": {
-          "odds_ratio": 1.197,
+          "odds_ratio": 1.2,
           "se": 0.576,
           "lo": 0.387,
-          "hi": 3.704,
+          "hi": 3.7,
           "p": 0.755,
           "p_holm": 1.0
         },
@@ -2132,13 +2132,13 @@
         "se": 8.691,
         "lo": 15.122,
         "hi": 49.19,
-        "relative_risk": 1.338,
+        "relative_risk": 1.34,
         "reference": false,
         "alone": {
-          "odds_ratio": 1.498,
+          "odds_ratio": 1.5,
           "se": 0.517,
           "lo": 0.544,
-          "hi": 4.124,
+          "hi": 4.12,
           "p": 0.434,
           "p_holm": 1.0
         },
@@ -2146,7 +2146,7 @@
           "odds_ratio": 0.904,
           "se": 0.536,
           "lo": 0.316,
-          "hi": 2.586,
+          "hi": 2.59,
           "p": 0.851,
           "p_holm": 1.0
         },
@@ -2166,21 +2166,21 @@
         "se": 8.015,
         "lo": 12.289,
         "hi": 43.707,
-        "relative_risk": 1.165,
+        "relative_risk": 1.16,
         "reference": false,
         "alone": {
-          "odds_ratio": 1.229,
+          "odds_ratio": 1.23,
           "se": 0.516,
           "lo": 0.447,
-          "hi": 3.379,
+          "hi": 3.38,
           "p": 0.69,
           "p_holm": 1.0
         },
         "adjusted": {
-          "odds_ratio": 1.408,
+          "odds_ratio": 1.41,
           "se": 0.567,
           "lo": 0.463,
-          "hi": 4.275,
+          "hi": 4.28,
           "p": 0.546,
           "p_holm": 1.0
         },
@@ -2226,15 +2226,15 @@
           "odds_ratio": 0.881,
           "se": 0.508,
           "lo": 0.325,
-          "hi": 2.384,
+          "hi": 2.38,
           "p": 0.802,
           "p_holm": 1.0
         },
         "adjusted": {
-          "odds_ratio": 1.271,
+          "odds_ratio": 1.27,
           "se": 0.563,
           "lo": 0.422,
-          "hi": 3.831,
+          "hi": 3.83,
           "p": 0.67,
           "p_holm": 1.0
         },
@@ -2259,7 +2259,7 @@
         "alone": {
           "odds_ratio": 0.301,
           "se": 0.602,
-          "lo": 0.093,
+          "lo": 0.0926,
           "hi": 0.981,
           "p": 0.0464,
           "p_holm": 1.0
@@ -2294,14 +2294,14 @@
           "odds_ratio": 0.467,
           "se": 0.674,
           "lo": 0.125,
-          "hi": 1.751,
+          "hi": 1.75,
           "p": 0.259,
           "p_holm": 1.0
         },
         "adjusted": {
           "odds_ratio": 0.311,
           "se": 0.596,
-          "lo": 0.097,
+          "lo": 0.0966,
           "hi": 0.998,
           "p": 0.0497,
           "p_holm": 1.0
@@ -2328,15 +2328,15 @@
           "odds_ratio": 0.97,
           "se": 0.56,
           "lo": 0.323,
-          "hi": 2.906,
+          "hi": 2.91,
           "p": 0.956,
           "p_holm": 1.0
         },
         "adjusted": {
-          "odds_ratio": 1.054,
+          "odds_ratio": 1.05,
           "se": 0.532,
           "lo": 0.372,
-          "hi": 2.991,
+          "hi": 2.99,
           "p": 0.921,
           "p_holm": 1.0
         },
@@ -2362,7 +2362,7 @@
           "odds_ratio": 0.557,
           "se": 0.544,
           "lo": 0.192,
-          "hi": 1.617,
+          "hi": 1.62,
           "p": 0.282,
           "p_holm": 1.0
         },
@@ -2416,7 +2416,7 @@
           "odds_ratio": 0.538,
           "se": 0.531,
           "lo": 0.19,
-          "hi": 1.524,
+          "hi": 1.52,
           "p": 0.243,
           "p_holm": 1.0
         },
@@ -2424,7 +2424,7 @@
           "odds_ratio": 0.726,
           "se": 0.519,
           "lo": 0.263,
-          "hi": 2.006,
+          "hi": 2.01,
           "p": 0.537,
           "p_holm": 1.0
         },
@@ -2450,7 +2450,7 @@
           "odds_ratio": 0.489,
           "se": 0.596,
           "lo": 0.152,
-          "hi": 1.574,
+          "hi": 1.57,
           "p": 0.231,
           "p_holm": 1.0
         },
@@ -2458,7 +2458,7 @@
           "odds_ratio": 0.373,
           "se": 0.536,
           "lo": 0.13,
-          "hi": 1.067,
+          "hi": 1.07,
           "p": 0.0658,
           "p_holm": 1.0
         },
@@ -2484,7 +2484,7 @@
           "odds_ratio": 0.596,
           "se": 0.648,
           "lo": 0.167,
-          "hi": 2.122,
+          "hi": 2.12,
           "p": 0.425,
           "p_holm": 1.0
         },
@@ -2492,7 +2492,7 @@
           "odds_ratio": 0.438,
           "se": 0.655,
           "lo": 0.121,
-          "hi": 1.581,
+          "hi": 1.58,
           "p": 0.207,
           "p_holm": 1.0
         },
@@ -2512,21 +2512,21 @@
         "se": 10.677,
         "lo": 30.72,
         "hi": 72.572,
-        "relative_risk": 1.419,
+        "relative_risk": 1.42,
         "reference": false,
         "alone": {
-          "odds_ratio": 1.866,
+          "odds_ratio": 1.87,
           "se": 0.592,
           "lo": 0.584,
-          "hi": 5.959,
+          "hi": 5.96,
           "p": 0.292,
           "p_holm": 1.0
         },
         "adjusted": {
-          "odds_ratio": 1.956,
+          "odds_ratio": 1.96,
           "se": 0.533,
           "lo": 0.689,
-          "hi": 5.558,
+          "hi": 5.56,
           "p": 0.208,
           "p_holm": 1.0
         },
@@ -2552,7 +2552,7 @@
           "odds_ratio": 0.96,
           "se": 0.609,
           "lo": 0.291,
-          "hi": 3.168,
+          "hi": 3.17,
           "p": 0.946,
           "p_holm": 1.0
         },
@@ -2560,7 +2560,7 @@
           "odds_ratio": 1.5,
           "se": 0.559,
           "lo": 0.502,
-          "hi": 4.484,
+          "hi": 4.48,
           "p": 0.468,
           "p_holm": 1.0
         },
@@ -2600,21 +2600,21 @@
         "se": 8.851,
         "lo": 24.533,
         "hi": 59.23,
-        "relative_risk": 1.996,
+        "relative_risk": 2.0,
         "reference": false,
         "alone": {
-          "odds_ratio": 2.714,
+          "odds_ratio": 2.71,
           "se": 0.531,
           "lo": 0.958,
-          "hi": 7.683,
+          "hi": 7.68,
           "p": 0.0601,
           "p_holm": 1.0
         },
         "adjusted": {
-          "odds_ratio": 3.462,
+          "odds_ratio": 3.46,
           "se": 0.474,
-          "lo": 1.367,
-          "hi": 8.765,
+          "lo": 1.37,
+          "hi": 8.76,
           "p": 0.00879,
           "p_holm": 1.0
         },
@@ -2634,21 +2634,21 @@
         "se": 7.4,
         "lo": 7.902,
         "hi": 36.909,
-        "relative_risk": 1.068,
+        "relative_risk": 1.07,
         "reference": false,
         "alone": {
-          "odds_ratio": 1.087,
+          "odds_ratio": 1.09,
           "se": 0.575,
           "lo": 0.352,
-          "hi": 3.357,
+          "hi": 3.36,
           "p": 0.884,
           "p_holm": 1.0
         },
         "adjusted": {
-          "odds_ratio": 1.685,
+          "odds_ratio": 1.68,
           "se": 0.508,
           "lo": 0.622,
-          "hi": 4.562,
+          "hi": 4.56,
           "p": 0.305,
           "p_holm": 1.0
         },
@@ -2668,21 +2668,21 @@
         "se": 8.686,
         "lo": 13.636,
         "hi": 47.683,
-        "relative_risk": 1.461,
+        "relative_risk": 1.46,
         "reference": false,
         "alone": {
-          "odds_ratio": 1.665,
+          "odds_ratio": 1.66,
           "se": 0.563,
           "lo": 0.553,
-          "hi": 5.016,
+          "hi": 5.02,
           "p": 0.365,
           "p_holm": 1.0
         },
         "adjusted": {
-          "odds_ratio": 3.301,
+          "odds_ratio": 3.3,
           "se": 0.497,
-          "lo": 1.246,
-          "hi": 8.748,
+          "lo": 1.25,
+          "hi": 8.75,
           "p": 0.0163,
           "p_holm": 1.0
         },
@@ -2702,21 +2702,21 @@
         "se": 9.015,
         "lo": 23.145,
         "hi": 58.485,
-        "relative_risk": 1.945,
+        "relative_risk": 1.95,
         "reference": false,
         "alone": {
-          "odds_ratio": 2.597,
+          "odds_ratio": 2.6,
           "se": 0.538,
           "lo": 0.905,
-          "hi": 7.448,
+          "hi": 7.45,
           "p": 0.0759,
           "p_holm": 1.0
         },
         "adjusted": {
-          "odds_ratio": 3.808,
+          "odds_ratio": 3.81,
           "se": 0.461,
-          "lo": 1.543,
-          "hi": 9.396,
+          "lo": 1.54,
+          "hi": 9.4,
           "p": 0.00372,
           "p_holm": 0.877
         },
@@ -2756,21 +2756,21 @@
         "se": 13.869,
         "lo": 14.911,
         "hi": 69.276,
-        "relative_risk": 1.447,
+        "relative_risk": 1.45,
         "reference": false,
         "alone": {
-          "odds_ratio": 1.771,
+          "odds_ratio": 1.77,
           "se": 0.664,
           "lo": 0.482,
-          "hi": 6.503,
+          "hi": 6.5,
           "p": 0.389,
           "p_holm": 1.0
         },
         "adjusted": {
-          "odds_ratio": 1.362,
+          "odds_ratio": 1.36,
           "se": 0.601,
           "lo": 0.42,
-          "hi": 4.423,
+          "hi": 4.42,
           "p": 0.607,
           "p_holm": 1.0
         },
@@ -2796,7 +2796,7 @@
           "odds_ratio": 0.629,
           "se": 0.487,
           "lo": 0.242,
-          "hi": 1.634,
+          "hi": 1.63,
           "p": 0.341,
           "p_holm": 1.0
         },
@@ -2804,7 +2804,7 @@
           "odds_ratio": 0.663,
           "se": 0.574,
           "lo": 0.215,
-          "hi": 2.041,
+          "hi": 2.04,
           "p": 0.473,
           "p_holm": 1.0
         },
@@ -2824,21 +2824,21 @@
         "se": 10.107,
         "lo": 14.584,
         "hi": 54.205,
-        "relative_risk": 1.182,
+        "relative_risk": 1.18,
         "reference": false,
         "alone": {
-          "odds_ratio": 1.277,
+          "odds_ratio": 1.28,
           "se": 0.563,
           "lo": 0.424,
-          "hi": 3.853,
+          "hi": 3.85,
           "p": 0.664,
           "p_holm": 1.0
         },
         "adjusted": {
-          "odds_ratio": 1.096,
+          "odds_ratio": 1.1,
           "se": 0.504,
           "lo": 0.408,
-          "hi": 2.941,
+          "hi": 2.94,
           "p": 0.856,
           "p_holm": 1.0
         },
@@ -2864,7 +2864,7 @@
           "odds_ratio": 0.601,
           "se": 0.54,
           "lo": 0.209,
-          "hi": 1.732,
+          "hi": 1.73,
           "p": 0.346,
           "p_holm": 1.0
         },
@@ -2872,7 +2872,7 @@
           "odds_ratio": 0.535,
           "se": 0.554,
           "lo": 0.181,
-          "hi": 1.584,
+          "hi": 1.58,
           "p": 0.259,
           "p_holm": 1.0
         },
@@ -2892,18 +2892,18 @@
         "se": 9.345,
         "lo": 24.66,
         "hi": 61.294,
-        "relative_risk": 1.477,
+        "relative_risk": 1.48,
         "reference": false,
         "alone": {
-          "odds_ratio": 1.836,
+          "odds_ratio": 1.84,
           "se": 0.512,
           "lo": 0.673,
-          "hi": 5.009,
+          "hi": 5.01,
           "p": 0.235,
           "p_holm": 1.0
         },
         "adjusted": {
-          "odds_ratio": 2.084,
+          "odds_ratio": 2.08,
           "se": 0.489,
           "lo": 0.799,
           "hi": 5.43,
@@ -2926,13 +2926,13 @@
         "se": 10.598,
         "lo": 11.092,
         "hi": 52.636,
-        "relative_risk": 1.095,
+        "relative_risk": 1.1,
         "reference": false,
         "alone": {
-          "odds_ratio": 1.139,
+          "odds_ratio": 1.14,
           "se": 0.596,
           "lo": 0.354,
-          "hi": 3.663,
+          "hi": 3.66,
           "p": 0.827,
           "p_holm": 1.0
         },
@@ -2940,7 +2940,7 @@
           "odds_ratio": 0.929,
           "se": 0.592,
           "lo": 0.291,
-          "hi": 2.966,
+          "hi": 2.97,
           "p": 0.901,
           "p_holm": 1.0
         },
@@ -2986,7 +2986,7 @@
           "odds_ratio": 0.664,
           "se": 0.568,
           "lo": 0.218,
-          "hi": 2.022,
+          "hi": 2.02,
           "p": 0.471,
           "p_holm": 1.0
         },
@@ -2994,7 +2994,7 @@
           "odds_ratio": 0.49,
           "se": 0.51,
           "lo": 0.181,
-          "hi": 1.332,
+          "hi": 1.33,
           "p": 0.162,
           "p_holm": 1.0
         },
@@ -3014,13 +3014,13 @@
         "se": 8.996,
         "lo": 22.234,
         "hi": 57.497,
-        "relative_risk": 1.183,
+        "relative_risk": 1.18,
         "reference": false,
         "alone": {
-          "odds_ratio": 1.304,
+          "odds_ratio": 1.3,
           "se": 0.549,
           "lo": 0.445,
-          "hi": 3.823,
+          "hi": 3.82,
           "p": 0.629,
           "p_holm": 1.0
         },
@@ -3028,7 +3028,7 @@
           "odds_ratio": 2.14,
           "se": 0.479,
           "lo": 0.837,
-          "hi": 5.471,
+          "hi": 5.47,
           "p": 0.112,
           "p_holm": 1.0
         },
@@ -3062,7 +3062,7 @@
           "odds_ratio": 0.859,
           "se": 0.432,
           "lo": 0.368,
-          "hi": 2.005,
+          "hi": 2.01,
           "p": 0.726,
           "p_holm": 1.0
         },
@@ -3102,21 +3102,21 @@
         "se": 14.342,
         "lo": 8.739,
         "hi": 64.959,
-        "relative_risk": 1.181,
+        "relative_risk": 1.18,
         "reference": false,
         "alone": {
-          "odds_ratio": 1.287,
+          "odds_ratio": 1.29,
           "se": 0.643,
           "lo": 0.365,
-          "hi": 4.535,
+          "hi": 4.53,
           "p": 0.694,
           "p_holm": 1.0
         },
         "adjusted": {
-          "odds_ratio": 1.138,
+          "odds_ratio": 1.14,
           "se": 0.539,
           "lo": 0.396,
-          "hi": 3.277,
+          "hi": 3.28,
           "p": 0.81,
           "p_holm": 1.0
         },
@@ -3156,21 +3156,21 @@
         "se": 3.926,
         "lo": 5.225,
         "hi": 20.613,
-        "relative_risk": 1.507,
+        "relative_risk": 1.51,
         "reference": false,
         "alone": {
-          "odds_ratio": 1.583,
+          "odds_ratio": 1.58,
           "se": 0.501,
           "lo": 0.593,
-          "hi": 4.224,
+          "hi": 4.22,
           "p": 0.36,
           "p_holm": 1.0
         },
         "adjusted": {
-          "odds_ratio": 1.028,
+          "odds_ratio": 1.03,
           "se": 0.538,
           "lo": 0.358,
-          "hi": 2.948,
+          "hi": 2.95,
           "p": 0.96,
           "p_holm": 1.0
         },
@@ -3210,21 +3210,21 @@
         "se": 7.021,
         "lo": 0.0,
         "hi": 27.261,
-        "relative_risk": 2.555,
+        "relative_risk": 2.56,
         "reference": false,
         "alone": {
-          "odds_ratio": 2.798,
+          "odds_ratio": 2.8,
           "se": 0.954,
           "lo": 0.431,
-          "hi": 18.15,
+          "hi": 18.1,
           "p": 0.281,
           "p_holm": 1.0
         },
         "adjusted": {
-          "odds_ratio": 6.592,
+          "odds_ratio": 6.59,
           "se": 1.035,
           "lo": 0.867,
-          "hi": 50.137,
+          "hi": 50.1,
           "p": 0.0685,
           "p_holm": 1.0
         },
@@ -3244,21 +3244,21 @@
         "se": 10.557,
         "lo": 0.0,
         "hi": 36.287,
-        "relative_risk": 2.952,
+        "relative_risk": 2.95,
         "reference": false,
         "alone": {
-          "odds_ratio": 3.313,
+          "odds_ratio": 3.31,
           "se": 1.092,
           "lo": 0.39,
-          "hi": 28.145,
+          "hi": 28.1,
           "p": 0.273,
           "p_holm": 1.0
         },
         "adjusted": {
-          "odds_ratio": 1.301,
+          "odds_ratio": 1.3,
           "se": 1.021,
           "lo": 0.176,
-          "hi": 9.616,
+          "hi": 9.62,
           "p": 0.796,
           "p_holm": 1.0
         },
@@ -3278,21 +3278,21 @@
         "se": 9.029,
         "lo": 2.365,
         "hi": 37.757,
-        "relative_risk": 3.797,
+        "relative_risk": 3.8,
         "reference": false,
         "alone": {
-          "odds_ratio": 4.499,
+          "odds_ratio": 4.5,
           "se": 0.93,
           "lo": 0.727,
-          "hi": 27.863,
+          "hi": 27.9,
           "p": 0.106,
           "p_holm": 1.0
         },
         "adjusted": {
-          "odds_ratio": 3.384,
+          "odds_ratio": 3.38,
           "se": 0.81,
           "lo": 0.692,
-          "hi": 16.557,
+          "hi": 16.6,
           "p": 0.132,
           "p_holm": 1.0
         },
@@ -3312,21 +3312,21 @@
         "se": 6.985,
         "lo": 0.0,
         "hi": 23.683,
-        "relative_risk": 1.892,
+        "relative_risk": 1.89,
         "reference": false,
         "alone": {
           "odds_ratio": 1.99,
           "se": 1.073,
           "lo": 0.243,
-          "hi": 16.309,
+          "hi": 16.3,
           "p": 0.521,
           "p_holm": 1.0
         },
         "adjusted": {
-          "odds_ratio": 1.712,
+          "odds_ratio": 1.71,
           "se": 1.322,
           "lo": 0.128,
-          "hi": 22.862,
+          "hi": 22.9,
           "p": 0.684,
           "p_holm": 1.0
         },
@@ -3346,21 +3346,21 @@
         "se": 4.41,
         "lo": 0.0,
         "hi": 16.317,
-        "relative_risk": 1.453,
+        "relative_risk": 1.45,
         "reference": false,
         "alone": {
           "odds_ratio": 1.49,
           "se": 0.967,
           "lo": 0.224,
-          "hi": 9.924,
+          "hi": 9.92,
           "p": 0.68,
           "p_holm": 1.0
         },
         "adjusted": {
-          "odds_ratio": 2.776,
+          "odds_ratio": 2.78,
           "se": 0.835,
           "lo": 0.541,
-          "hi": 14.251,
+          "hi": 14.3,
           "p": 0.221,
           "p_holm": 1.0
         },
@@ -3380,21 +3380,21 @@
         "se": 3.985,
         "lo": 1.203,
         "hi": 16.825,
-        "relative_risk": 1.706,
+        "relative_risk": 1.71,
         "reference": false,
         "alone": {
-          "odds_ratio": 1.776,
+          "odds_ratio": 1.78,
           "se": 0.886,
           "lo": 0.313,
-          "hi": 10.08,
+          "hi": 10.1,
           "p": 0.517,
           "p_holm": 1.0
         },
         "adjusted": {
-          "odds_ratio": 1.246,
+          "odds_ratio": 1.25,
           "se": 0.944,
           "lo": 0.196,
-          "hi": 7.921,
+          "hi": 7.92,
           "p": 0.816,
           "p_holm": 1.0
         },
@@ -3439,7 +3439,7 @@
         "alone": {
           "odds_ratio": 0.206,
           "se": 0.738,
-          "lo": 0.048,
+          "lo": 0.0484,
           "hi": 0.873,
           "p": 0.032,
           "p_holm": 1.0
@@ -3447,7 +3447,7 @@
         "adjusted": {
           "odds_ratio": 0.165,
           "se": 0.759,
-          "lo": 0.037,
+          "lo": 0.0371,
           "hi": 0.729,
           "p": 0.0175,
           "p_holm": 1.0
@@ -3481,8 +3481,8 @@
         "adjusted": {
           "odds_ratio": 0.663,
           "se": 1.137,
-          "lo": 0.071,
-          "hi": 6.154,
+          "lo": 0.0715,
+          "hi": 6.15,
           "p": 0.718,
           "p_holm": 1.0
         },
@@ -3507,16 +3507,16 @@
         "alone": {
           "odds_ratio": 0.422,
           "se": 0.853,
-          "lo": 0.079,
-          "hi": 2.246,
+          "lo": 0.0793,
+          "hi": 2.25,
           "p": 0.312,
           "p_holm": 1.0
         },
         "adjusted": {
           "odds_ratio": 0.197,
           "se": 0.911,
-          "lo": 0.033,
-          "hi": 1.178,
+          "lo": 0.0331,
+          "hi": 1.18,
           "p": 0.0751,
           "p_holm": 1.0
         },
@@ -3542,7 +3542,7 @@
           "odds_ratio": 0.655,
           "se": 0.84,
           "lo": 0.126,
-          "hi": 3.402,
+          "hi": 3.4,
           "p": 0.615,
           "p_holm": 1.0
         },
@@ -3550,7 +3550,7 @@
           "odds_ratio": 0.553,
           "se": 0.769,
           "lo": 0.122,
-          "hi": 2.498,
+          "hi": 2.5,
           "p": 0.441,
           "p_holm": 1.0
         },
@@ -3593,17 +3593,17 @@
         "relative_risk": 0.093,
         "reference": false,
         "alone": {
-          "odds_ratio": 0.07,
+          "odds_ratio": 0.0705,
           "se": 0.978,
-          "lo": 0.01,
+          "lo": 0.0104,
           "hi": 0.48,
           "p": 0.00671,
           "p_holm": 1.0
         },
         "adjusted": {
-          "odds_ratio": 0.021,
+          "odds_ratio": 0.0211,
           "se": 0.99,
-          "lo": 0.003,
+          "lo": 0.00303,
           "hi": 0.147,
           "p": 9.73e-05,
           "p_holm": 0.0233
@@ -3629,16 +3629,16 @@
         "alone": {
           "odds_ratio": 0.231,
           "se": 0.797,
-          "lo": 0.048,
-          "hi": 1.102,
+          "lo": 0.0485,
+          "hi": 1.1,
           "p": 0.0661,
           "p_holm": 1.0
         },
         "adjusted": {
           "odds_ratio": 0.254,
           "se": 0.778,
-          "lo": 0.055,
-          "hi": 1.168,
+          "lo": 0.0552,
+          "hi": 1.17,
           "p": 0.0783,
           "p_holm": 1.0
         },
@@ -3663,7 +3663,7 @@
         "alone": {
           "odds_ratio": 0.158,
           "se": 0.743,
-          "lo": 0.037,
+          "lo": 0.0368,
           "hi": 0.678,
           "p": 0.013,
           "p_holm": 1.0
@@ -3671,7 +3671,7 @@
         "adjusted": {
           "odds_ratio": 0.142,
           "se": 1.02,
-          "lo": 0.019,
+          "lo": 0.0193,
           "hi": 1.05,
           "p": 0.0559,
           "p_holm": 1.0
@@ -3698,7 +3698,7 @@
           "odds_ratio": 0.648,
           "se": 0.743,
           "lo": 0.151,
-          "hi": 2.777,
+          "hi": 2.78,
           "p": 0.559,
           "p_holm": 1.0
         },
@@ -3706,7 +3706,7 @@
           "odds_ratio": 0.767,
           "se": 0.766,
           "lo": 0.171,
-          "hi": 3.441,
+          "hi": 3.44,
           "p": 0.729,
           "p_holm": 1.0
         },
@@ -3732,15 +3732,15 @@
           "odds_ratio": 0.454,
           "se": 0.843,
           "lo": 0.087,
-          "hi": 2.369,
+          "hi": 2.37,
           "p": 0.349,
           "p_holm": 1.0
         },
         "adjusted": {
           "odds_ratio": 0.228,
           "se": 0.777,
-          "lo": 0.05,
-          "hi": 1.046,
+          "lo": 0.0497,
+          "hi": 1.05,
           "p": 0.0571,
           "p_holm": 1.0
         },
@@ -3786,15 +3786,15 @@
           "odds_ratio": 0.436,
           "se": 0.955,
           "lo": 0.067,
-          "hi": 2.831,
+          "hi": 2.83,
           "p": 0.384,
           "p_holm": 1.0
         },
         "adjusted": {
           "odds_ratio": 0.351,
           "se": 1.262,
-          "lo": 0.03,
-          "hi": 4.165,
+          "lo": 0.0295,
+          "hi": 4.16,
           "p": 0.407,
           "p_holm": 1.0
         },
@@ -3814,21 +3814,21 @@
         "se": 5.955,
         "lo": 3.663,
         "hi": 27.008,
-        "relative_risk": 3.904,
+        "relative_risk": 3.9,
         "reference": false,
         "alone": {
           "odds_ratio": 4.43,
           "se": 0.762,
           "lo": 0.995,
-          "hi": 19.728,
+          "hi": 19.7,
           "p": 0.0508,
           "p_holm": 1.0
         },
         "adjusted": {
-          "odds_ratio": 8.399,
+          "odds_ratio": 8.4,
           "se": 0.884,
-          "lo": 1.485,
-          "hi": 47.52,
+          "lo": 1.48,
+          "hi": 47.5,
           "p": 0.0161,
           "p_holm": 1.0
         },
@@ -3848,21 +3848,21 @@
         "se": 8.986,
         "lo": 3.822,
         "hi": 39.045,
-        "relative_risk": 5.456,
+        "relative_risk": 5.46,
         "reference": false,
         "alone": {
-          "odds_ratio": 6.671,
+          "odds_ratio": 6.67,
           "se": 0.809,
-          "lo": 1.365,
+          "lo": 1.37,
           "hi": 32.6,
           "p": 0.019,
           "p_holm": 1.0
         },
         "adjusted": {
-          "odds_ratio": 11.675,
+          "odds_ratio": 11.7,
           "se": 1.069,
-          "lo": 1.435,
-          "hi": 94.974,
+          "lo": 1.44,
+          "hi": 95.0,
           "p": 0.0216,
           "p_holm": 1.0
         },
@@ -3882,21 +3882,21 @@
         "se": 4.352,
         "lo": 0.014,
         "hi": 17.075,
-        "relative_risk": 2.175,
+        "relative_risk": 2.18,
         "reference": false,
         "alone": {
-          "odds_ratio": 2.285,
+          "odds_ratio": 2.28,
           "se": 0.825,
           "lo": 0.454,
-          "hi": 11.511,
+          "hi": 11.5,
           "p": 0.317,
           "p_holm": 1.0
         },
         "adjusted": {
-          "odds_ratio": 3.998,
+          "odds_ratio": 4.0,
           "se": 1.26,
           "lo": 0.338,
-          "hi": 47.268,
+          "hi": 47.3,
           "p": 0.272,
           "p_holm": 1.0
         },
@@ -3916,21 +3916,21 @@
         "se": 6.343,
         "lo": 0.0,
         "hi": 23.737,
-        "relative_risk": 2.878,
+        "relative_risk": 2.88,
         "reference": false,
         "alone": {
-          "odds_ratio": 3.117,
+          "odds_ratio": 3.12,
           "se": 0.878,
           "lo": 0.558,
-          "hi": 17.416,
+          "hi": 17.4,
           "p": 0.195,
           "p_holm": 1.0
         },
         "adjusted": {
-          "odds_ratio": 2.101,
+          "odds_ratio": 2.1,
           "se": 0.941,
           "lo": 0.332,
-          "hi": 13.279,
+          "hi": 13.3,
           "p": 0.43,
           "p_holm": 1.0
         },
@@ -3970,18 +3970,18 @@
         "se": 6.785,
         "lo": 0.844,
         "hi": 27.442,
-        "relative_risk": 1.557,
+        "relative_risk": 1.56,
         "reference": false,
         "alone": {
-          "odds_ratio": 1.649,
+          "odds_ratio": 1.65,
           "se": 0.758,
           "lo": 0.373,
-          "hi": 7.289,
+          "hi": 7.29,
           "p": 0.51,
           "p_holm": 1.0
         },
         "adjusted": {
-          "odds_ratio": 1.028,
+          "odds_ratio": 1.03,
           "se": 0.777,
           "lo": 0.224,
           "hi": 4.71,
@@ -4010,7 +4010,7 @@
           "odds_ratio": 0.84,
           "se": 0.741,
           "lo": 0.197,
-          "hi": 3.589,
+          "hi": 3.59,
           "p": 0.814,
           "p_holm": 1.0
         },
@@ -4043,15 +4043,15 @@
         "alone": {
           "odds_ratio": 0.873,
           "se": 1.155,
-          "lo": 0.091,
-          "hi": 8.388,
+          "lo": 0.0908,
+          "hi": 8.39,
           "p": 0.906,
           "p_holm": 1.0
         },
         "adjusted": {
           "odds_ratio": 0.61,
           "se": 1.1,
-          "lo": 0.071,
+          "lo": 0.0706,
           "hi": 5.27,
           "p": 0.653,
           "p_holm": 1.0
@@ -4078,15 +4078,15 @@
           "odds_ratio": 0.771,
           "se": 0.821,
           "lo": 0.154,
-          "hi": 3.851,
+          "hi": 3.85,
           "p": 0.751,
           "p_holm": 1.0
         },
         "adjusted": {
           "odds_ratio": 0.348,
           "se": 0.95,
-          "lo": 0.054,
-          "hi": 2.238,
+          "lo": 0.0541,
+          "hi": 2.24,
           "p": 0.266,
           "p_holm": 1.0
         },
@@ -4106,21 +4106,21 @@
         "se": 8.268,
         "lo": 3.008,
         "hi": 35.417,
-        "relative_risk": 2.115,
+        "relative_risk": 2.12,
         "reference": false,
         "alone": {
-          "odds_ratio": 2.381,
+          "odds_ratio": 2.38,
           "se": 0.739,
           "lo": 0.559,
-          "hi": 10.137,
+          "hi": 10.1,
           "p": 0.241,
           "p_holm": 1.0
         },
         "adjusted": {
-          "odds_ratio": 4.634,
+          "odds_ratio": 4.63,
           "se": 0.778,
-          "lo": 1.008,
-          "hi": 21.294,
+          "lo": 1.01,
+          "hi": 21.3,
           "p": 0.0488,
           "p_holm": 1.0
         },
@@ -4166,15 +4166,15 @@
           "odds_ratio": 0.342,
           "se": 0.599,
           "lo": 0.106,
-          "hi": 1.107,
+          "hi": 1.11,
           "p": 0.0734,
           "p_holm": 1.0
         },
         "adjusted": {
           "odds_ratio": 0.353,
           "se": 1.016,
-          "lo": 0.048,
-          "hi": 2.587,
+          "lo": 0.0482,
+          "hi": 2.59,
           "p": 0.306,
           "p_holm": 1.0
         },
@@ -4200,15 +4200,15 @@
           "odds_ratio": 0.646,
           "se": 0.744,
           "lo": 0.151,
-          "hi": 2.775,
+          "hi": 2.78,
           "p": 0.557,
           "p_holm": 1.0
         },
         "adjusted": {
           "odds_ratio": 0.283,
           "se": 0.704,
-          "lo": 0.071,
-          "hi": 1.123,
+          "lo": 0.0712,
+          "hi": 1.12,
           "p": 0.0727,
           "p_holm": 1.0
         },
@@ -4233,15 +4233,15 @@
         "alone": {
           "odds_ratio": 0.278,
           "se": 0.805,
-          "lo": 0.057,
-          "hi": 1.348,
+          "lo": 0.0574,
+          "hi": 1.35,
           "p": 0.112,
           "p_holm": 1.0
         },
         "adjusted": {
-          "odds_ratio": 0.09,
+          "odds_ratio": 0.0897,
           "se": 1.002,
-          "lo": 0.013,
+          "lo": 0.0126,
           "hi": 0.64,
           "p": 0.0161,
           "p_holm": 1.0
@@ -4267,15 +4267,15 @@
         "alone": {
           "odds_ratio": 0.115,
           "se": 0.696,
-          "lo": 0.03,
+          "lo": 0.0295,
           "hi": 0.452,
           "p": 0.00192,
           "p_holm": 0.456
         },
         "adjusted": {
-          "odds_ratio": 0.037,
+          "odds_ratio": 0.0369,
           "se": 0.986,
-          "lo": 0.005,
+          "lo": 0.00533,
           "hi": 0.255,
           "p": 0.000818,
           "p_holm": 0.195
@@ -4321,7 +4321,7 @@
         "alone": {
           "odds_ratio": 0.359,
           "se": 0.836,
-          "lo": 0.07,
+          "lo": 0.0698,
           "hi": 1.85,
           "p": 0.221,
           "p_holm": 1.0
@@ -4329,7 +4329,7 @@
         "adjusted": {
           "odds_ratio": 0.7,
           "se": 1.319,
-          "lo": 0.053,
+          "lo": 0.0528,
           "hi": 9.3,
           "p": 0.787,
           "p_holm": 1.0
@@ -4355,15 +4355,15 @@
         "alone": {
           "odds_ratio": 0.208,
           "se": 0.857,
-          "lo": 0.039,
-          "hi": 1.117,
+          "lo": 0.0388,
+          "hi": 1.12,
           "p": 0.0671,
           "p_holm": 1.0
         },
         "adjusted": {
           "odds_ratio": 0.102,
           "se": 0.998,
-          "lo": 0.014,
+          "lo": 0.0143,
           "hi": 0.718,
           "p": 0.022,
           "p_holm": 1.0
@@ -4390,15 +4390,15 @@
           "odds_ratio": 0.569,
           "se": 0.886,
           "lo": 0.1,
-          "hi": 3.234,
+          "hi": 3.23,
           "p": 0.525,
           "p_holm": 1.0
         },
         "adjusted": {
-          "odds_ratio": 1.002,
+          "odds_ratio": 1.0,
           "se": 0.939,
           "lo": 0.159,
-          "hi": 6.306,
+          "hi": 6.31,
           "p": 0.998,
           "p_holm": 1.0
         },
@@ -4429,10 +4429,10 @@
           "p_holm": 1.0
         },
         "adjusted": {
-          "odds_ratio": 1.202,
+          "odds_ratio": 1.2,
           "se": 0.924,
           "lo": 0.196,
-          "hi": 7.348,
+          "hi": 7.35,
           "p": 0.842,
           "p_holm": 1.0
         },
@@ -4452,20 +4452,20 @@
         "se": 1.412,
         "lo": 0.0,
         "hi": 4.178,
-        "relative_risk": 0.067,
+        "relative_risk": 0.0666,
         "reference": false,
         "alone": {
-          "odds_ratio": 0.053,
+          "odds_ratio": 0.0533,
           "se": 1.135,
-          "lo": 0.006,
+          "lo": 0.00576,
           "hi": 0.493,
           "p": 0.00982,
           "p_holm": 1.0
         },
         "adjusted": {
-          "odds_ratio": 0.034,
+          "odds_ratio": 0.0344,
           "se": 1.675,
-          "lo": 0.001,
+          "lo": 0.00129,
           "hi": 0.916,
           "p": 0.0442,
           "p_holm": 1.0
@@ -4491,8 +4491,8 @@
         "alone": {
           "odds_ratio": 0.387,
           "se": 0.751,
-          "lo": 0.089,
-          "hi": 1.686,
+          "lo": 0.0889,
+          "hi": 1.69,
           "p": 0.206,
           "p_holm": 1.0
         },
@@ -4500,7 +4500,7 @@
           "odds_ratio": 0.537,
           "se": 0.991,
           "lo": 0.077,
-          "hi": 3.748,
+          "hi": 3.75,
           "p": 0.531,
           "p_holm": 1.0
         },
@@ -4543,18 +4543,18 @@
         "relative_risk": 2.98,
         "reference": false,
         "alone": {
-          "odds_ratio": 3.429,
+          "odds_ratio": 3.43,
           "se": 0.74,
           "lo": 0.804,
-          "hi": 14.633,
+          "hi": 14.6,
           "p": 0.096,
           "p_holm": 1.0
         },
         "adjusted": {
-          "odds_ratio": 5.811,
+          "odds_ratio": 5.81,
           "se": 0.706,
-          "lo": 1.455,
-          "hi": 23.202,
+          "lo": 1.46,
+          "hi": 23.2,
           "p": 0.0127,
           "p_holm": 1.0
         },
@@ -4574,13 +4574,13 @@
         "se": 5.584,
         "lo": 0.0,
         "hi": 20.293,
-        "relative_risk": 1.506,
+        "relative_risk": 1.51,
         "reference": false,
         "alone": {
-          "odds_ratio": 1.558,
+          "odds_ratio": 1.56,
           "se": 0.865,
           "lo": 0.286,
-          "hi": 8.483,
+          "hi": 8.48,
           "p": 0.608,
           "p_holm": 1.0
         },
@@ -4588,7 +4588,7 @@
           "odds_ratio": 0.717,
           "se": 0.917,
           "lo": 0.119,
-          "hi": 4.327,
+          "hi": 4.33,
           "p": 0.717,
           "p_holm": 1.0
         },
@@ -4608,21 +4608,21 @@
         "se": 3.678,
         "lo": 2.966,
         "hi": 17.385,
-        "relative_risk": 1.639,
+        "relative_risk": 1.64,
         "reference": false,
         "alone": {
-          "odds_ratio": 1.711,
+          "odds_ratio": 1.71,
           "se": 0.69,
           "lo": 0.443,
-          "hi": 6.611,
+          "hi": 6.61,
           "p": 0.436,
           "p_holm": 1.0
         },
         "adjusted": {
-          "odds_ratio": 1.479,
+          "odds_ratio": 1.48,
           "se": 0.771,
           "lo": 0.326,
-          "hi": 6.707,
+          "hi": 6.71,
           "p": 0.612,
           "p_holm": 1.0
         },
@@ -4722,15 +4722,15 @@
           "odds_ratio": 0.752,
           "se": 0.521,
           "lo": 0.271,
-          "hi": 2.088,
+          "hi": 2.09,
           "p": 0.585,
           "p_holm": 1.0
         },
         "adjusted": {
-          "odds_ratio": 1.173,
+          "odds_ratio": 1.17,
           "se": 0.505,
           "lo": 0.436,
-          "hi": 3.155,
+          "hi": 3.15,
           "p": 0.751,
           "p_holm": 1.0
         },
@@ -4770,13 +4770,13 @@
         "se": 14.154,
         "lo": 0.0,
         "hi": 46.15,
-        "relative_risk": 1.802,
+        "relative_risk": 1.8,
         "reference": false,
         "alone": {
-          "odds_ratio": 1.983,
+          "odds_ratio": 1.98,
           "se": 1.096,
           "lo": 0.232,
-          "hi": 16.99,
+          "hi": 17.0,
           "p": 0.532,
           "p_holm": 1.0
         },
@@ -4784,7 +4784,7 @@
           "odds_ratio": 0.525,
           "se": 0.714,
           "lo": 0.13,
-          "hi": 2.127,
+          "hi": 2.13,
           "p": 0.367,
           "p_holm": 1.0
         },
@@ -4810,15 +4810,15 @@
           "odds_ratio": 0.561,
           "se": 0.758,
           "lo": 0.127,
-          "hi": 2.479,
+          "hi": 2.48,
           "p": 0.446,
           "p_holm": 1.0
         },
         "adjusted": {
           "odds_ratio": 0.497,
           "se": 0.829,
-          "lo": 0.098,
-          "hi": 2.525,
+          "lo": 0.0979,
+          "hi": 2.52,
           "p": 0.399,
           "p_holm": 1.0
         },
@@ -4838,21 +4838,21 @@
         "se": 3.937,
         "lo": 2.616,
         "hi": 18.049,
-        "relative_risk": 1.012,
+        "relative_risk": 1.01,
         "reference": false,
         "alone": {
-          "odds_ratio": 1.013,
+          "odds_ratio": 1.01,
           "se": 0.702,
           "lo": 0.256,
-          "hi": 4.013,
+          "hi": 4.01,
           "p": 0.985,
           "p_holm": 1.0
         },
         "adjusted": {
           "odds_ratio": 0.565,
           "se": 0.885,
-          "lo": 0.1,
-          "hi": 3.199,
+          "lo": 0.0998,
+          "hi": 3.2,
           "p": 0.519,
           "p_holm": 1.0
         },
@@ -4877,16 +4877,16 @@
         "alone": {
           "odds_ratio": 0.414,
           "se": 0.779,
-          "lo": 0.09,
-          "hi": 1.904,
+          "lo": 0.0899,
+          "hi": 1.9,
           "p": 0.257,
           "p_holm": 1.0
         },
         "adjusted": {
           "odds_ratio": 0.409,
           "se": 0.906,
-          "lo": 0.069,
-          "hi": 2.418,
+          "lo": 0.0693,
+          "hi": 2.42,
           "p": 0.324,
           "p_holm": 1.0
         },
@@ -4906,21 +4906,21 @@
         "se": 9.658,
         "lo": 0.0,
         "hi": 37.707,
-        "relative_risk": 1.839,
+        "relative_risk": 1.84,
         "reference": false,
         "alone": {
-          "odds_ratio": 2.032,
+          "odds_ratio": 2.03,
           "se": 0.845,
           "lo": 0.388,
-          "hi": 10.645,
+          "hi": 10.6,
           "p": 0.401,
           "p_holm": 1.0
         },
         "adjusted": {
-          "odds_ratio": 1.419,
+          "odds_ratio": 1.42,
           "se": 0.719,
           "lo": 0.347,
-          "hi": 5.807,
+          "hi": 5.81,
           "p": 0.627,
           "p_holm": 1.0
         },
@@ -4946,7 +4946,7 @@
           "odds_ratio": 0.645,
           "se": 0.697,
           "lo": 0.165,
-          "hi": 2.526,
+          "hi": 2.53,
           "p": 0.529,
           "p_holm": 1.0
         },
@@ -4954,7 +4954,7 @@
           "odds_ratio": 0.598,
           "se": 0.657,
           "lo": 0.165,
-          "hi": 2.166,
+          "hi": 2.17,
           "p": 0.434,
           "p_holm": 1.0
         },
@@ -4994,13 +4994,13 @@
         "se": 2.611,
         "lo": 3.747,
         "hi": 13.98,
-        "relative_risk": 1.161,
+        "relative_risk": 1.16,
         "reference": false,
         "alone": {
-          "odds_ratio": 1.177,
+          "odds_ratio": 1.18,
           "se": 0.523,
           "lo": 0.422,
-          "hi": 3.282,
+          "hi": 3.28,
           "p": 0.755,
           "p_holm": 1.0
         },
@@ -5008,7 +5008,7 @@
           "odds_ratio": 0.783,
           "se": 0.617,
           "lo": 0.234,
-          "hi": 2.625,
+          "hi": 2.63,
           "p": 0.692,
           "p_holm": 1.0
         },
@@ -5034,15 +5034,15 @@
           "odds_ratio": 0.782,
           "se": 0.727,
           "lo": 0.188,
-          "hi": 3.253,
+          "hi": 3.25,
           "p": 0.735,
           "p_holm": 1.0
         },
         "adjusted": {
           "odds_ratio": 0.337,
           "se": 0.849,
-          "lo": 0.064,
-          "hi": 1.778,
+          "lo": 0.0637,
+          "hi": 1.78,
           "p": 0.2,
           "p_holm": 1.0
         },
@@ -5062,10 +5062,10 @@
         "se": 9.761,
         "lo": 0.0,
         "hi": 36.101,
-        "relative_risk": 2.224,
+        "relative_risk": 2.22,
         "reference": false,
         "alone": {
-          "odds_ratio": 2.474,
+          "odds_ratio": 2.47,
           "se": 0.806,
           "lo": 0.51,
           "hi": 12.0,
@@ -5073,10 +5073,10 @@
           "p_holm": 1.0
         },
         "adjusted": {
-          "odds_ratio": 1.751,
+          "odds_ratio": 1.75,
           "se": 0.673,
           "lo": 0.468,
-          "hi": 6.553,
+          "hi": 6.55,
           "p": 0.405,
           "p_holm": 1.0
         },
@@ -5099,15 +5099,15 @@
         "relative_risk": 1.9,
         "reference": false,
         "alone": {
-          "odds_ratio": 2.053,
+          "odds_ratio": 2.05,
           "se": 0.794,
           "lo": 0.433,
-          "hi": 9.725,
+          "hi": 9.73,
           "p": 0.365,
           "p_holm": 1.0
         },
         "adjusted": {
-          "odds_ratio": 1.444,
+          "odds_ratio": 1.44,
           "se": 0.784,
           "lo": 0.311,
           "hi": 6.71,
@@ -5150,21 +5150,21 @@
         "se": 7.212,
         "lo": 0.0,
         "hi": 28.003,
-        "relative_risk": 2.659,
+        "relative_risk": 2.66,
         "reference": false,
         "alone": {
-          "odds_ratio": 2.926,
+          "odds_ratio": 2.93,
           "se": 0.854,
           "lo": 0.549,
-          "hi": 15.603,
+          "hi": 15.6,
           "p": 0.209,
           "p_holm": 1.0
         },
         "adjusted": {
-          "odds_ratio": 6.245,
+          "odds_ratio": 6.25,
           "se": 0.981,
           "lo": 0.913,
-          "hi": 42.708,
+          "hi": 42.7,
           "p": 0.0618,
           "p_holm": 1.0
         },
@@ -5184,21 +5184,21 @@
         "se": 8.01,
         "lo": 0.524,
         "hi": 31.922,
-        "relative_risk": 3.111,
+        "relative_risk": 3.11,
         "reference": false,
         "alone": {
           "odds_ratio": 3.52,
           "se": 0.844,
           "lo": 0.673,
-          "hi": 18.396,
+          "hi": 18.4,
           "p": 0.136,
           "p_holm": 1.0
         },
         "adjusted": {
-          "odds_ratio": 3.158,
+          "odds_ratio": 3.16,
           "se": 0.88,
           "lo": 0.563,
-          "hi": 17.715,
+          "hi": 17.7,
           "p": 0.191,
           "p_holm": 1.0
         },
@@ -5218,21 +5218,21 @@
         "se": 3.797,
         "lo": 0.0,
         "hi": 14.031,
-        "relative_risk": 1.263,
+        "relative_risk": 1.26,
         "reference": false,
         "alone": {
-          "odds_ratio": 1.282,
+          "odds_ratio": 1.28,
           "se": 0.863,
           "lo": 0.236,
-          "hi": 6.962,
+          "hi": 6.96,
           "p": 0.773,
           "p_holm": 1.0
         },
         "adjusted": {
-          "odds_ratio": 1.706,
+          "odds_ratio": 1.71,
           "se": 1.087,
           "lo": 0.203,
-          "hi": 14.367,
+          "hi": 14.4,
           "p": 0.623,
           "p_holm": 1.0
         },
@@ -5252,21 +5252,21 @@
         "se": 2.969,
         "lo": 2.518,
         "hi": 14.156,
-        "relative_risk": 1.599,
+        "relative_risk": 1.6,
         "reference": false,
         "alone": {
-          "odds_ratio": 1.653,
+          "odds_ratio": 1.65,
           "se": 0.718,
           "lo": 0.405,
-          "hi": 6.753,
+          "hi": 6.75,
           "p": 0.484,
           "p_holm": 1.0
         },
         "adjusted": {
-          "odds_ratio": 2.512,
+          "odds_ratio": 2.51,
           "se": 1.067,
           "lo": 0.31,
-          "hi": 20.335,
+          "hi": 20.3,
           "p": 0.388,
           "p_holm": 1.0
         },
@@ -5286,13 +5286,13 @@
         "se": 3.211,
         "lo": 2.066,
         "hi": 14.653,
-        "relative_risk": 1.603,
+        "relative_risk": 1.6,
         "reference": false,
         "alone": {
-          "odds_ratio": 1.658,
+          "odds_ratio": 1.66,
           "se": 0.735,
           "lo": 0.393,
-          "hi": 7.003,
+          "hi": 7.0,
           "p": 0.492,
           "p_holm": 1.0
         },
@@ -5300,7 +5300,7 @@
           "odds_ratio": 0.926,
           "se": 1.086,
           "lo": 0.11,
-          "hi": 7.785,
+          "hi": 7.78,
           "p": 0.944,
           "p_holm": 1.0
         },
@@ -5345,16 +5345,16 @@
         "alone": {
           "odds_ratio": 0.239,
           "se": 1.034,
-          "lo": 0.032,
-          "hi": 1.818,
+          "lo": 0.0315,
+          "hi": 1.82,
           "p": 0.167,
           "p_holm": 1.0
         },
         "adjusted": {
           "odds_ratio": 0.356,
           "se": 1.326,
-          "lo": 0.027,
-          "hi": 4.794,
+          "lo": 0.0265,
+          "hi": 4.79,
           "p": 0.437,
           "p_holm": 1.0
         },
@@ -5374,21 +5374,21 @@
         "se": 6.528,
         "lo": 3.728,
         "hi": 29.318,
-        "relative_risk": 1.508,
+        "relative_risk": 1.51,
         "reference": false,
         "alone": {
-          "odds_ratio": 1.609,
+          "odds_ratio": 1.61,
           "se": 0.695,
           "lo": 0.412,
-          "hi": 6.277,
+          "hi": 6.28,
           "p": 0.494,
           "p_holm": 1.0
         },
         "adjusted": {
-          "odds_ratio": 2.121,
+          "odds_ratio": 2.12,
           "se": 0.619,
           "lo": 0.63,
-          "hi": 7.139,
+          "hi": 7.14,
           "p": 0.225,
           "p_holm": 1.0
         },
@@ -5408,13 +5408,13 @@
         "se": 6.492,
         "lo": 0.0,
         "hi": 24.791,
-        "relative_risk": 1.102,
+        "relative_risk": 1.1,
         "reference": false,
         "alone": {
-          "odds_ratio": 1.115,
+          "odds_ratio": 1.12,
           "se": 0.795,
           "lo": 0.235,
-          "hi": 5.303,
+          "hi": 5.3,
           "p": 0.891,
           "p_holm": 1.0
         },
@@ -5422,7 +5422,7 @@
           "odds_ratio": 0.799,
           "se": 0.842,
           "lo": 0.153,
-          "hi": 4.161,
+          "hi": 4.16,
           "p": 0.79,
           "p_holm": 1.0
         },
@@ -5447,7 +5447,7 @@
         "alone": {
           "odds_ratio": 0.177,
           "se": 0.731,
-          "lo": 0.042,
+          "lo": 0.0422,
           "hi": 0.742,
           "p": 0.0179,
           "p_holm": 1.0
@@ -5455,7 +5455,7 @@
         "adjusted": {
           "odds_ratio": 0.126,
           "se": 0.853,
-          "lo": 0.024,
+          "lo": 0.0237,
           "hi": 0.672,
           "p": 0.0152,
           "p_holm": 1.0
@@ -5476,21 +5476,21 @@
         "se": 6.586,
         "lo": 0.138,
         "hi": 25.955,
-        "relative_risk": 1.191,
+        "relative_risk": 1.19,
         "reference": false,
         "alone": {
           "odds_ratio": 1.22,
           "se": 0.772,
           "lo": 0.269,
-          "hi": 5.534,
+          "hi": 5.53,
           "p": 0.797,
           "p_holm": 1.0
         },
         "adjusted": {
-          "odds_ratio": 1.128,
+          "odds_ratio": 1.13,
           "se": 0.637,
           "lo": 0.324,
-          "hi": 3.931,
+          "hi": 3.93,
           "p": 0.85,
           "p_holm": 1.0
         },
@@ -5530,13 +5530,13 @@
         "se": 6.317,
         "lo": 1.126,
         "hi": 25.888,
-        "relative_risk": 3.031,
+        "relative_risk": 3.03,
         "reference": false,
         "alone": {
-          "odds_ratio": 3.348,
+          "odds_ratio": 3.35,
           "se": 0.765,
           "lo": 0.748,
-          "hi": 14.993,
+          "hi": 15.0,
           "p": 0.114,
           "p_holm": 1.0
         },
@@ -5544,7 +5544,7 @@
           "odds_ratio": 0.915,
           "se": 0.866,
           "lo": 0.168,
-          "hi": 4.992,
+          "hi": 4.99,
           "p": 0.918,
           "p_holm": 1.0
         },
@@ -5567,10 +5567,10 @@
         "relative_risk": 1.07,
         "reference": false,
         "alone": {
-          "odds_ratio": 1.073,
+          "odds_ratio": 1.07,
           "se": 0.673,
           "lo": 0.287,
-          "hi": 4.013,
+          "hi": 4.01,
           "p": 0.916,
           "p_holm": 1.0
         },
@@ -5578,7 +5578,7 @@
           "odds_ratio": 0.785,
           "se": 0.872,
           "lo": 0.142,
-          "hi": 4.339,
+          "hi": 4.34,
           "p": 0.782,
           "p_holm": 1.0
         },
@@ -5598,21 +5598,21 @@
         "se": 4.828,
         "lo": 0.0,
         "hi": 18.907,
-        "relative_risk": 2.119,
+        "relative_risk": 2.12,
         "reference": false,
         "alone": {
-          "odds_ratio": 2.236,
+          "odds_ratio": 2.24,
           "se": 0.782,
           "lo": 0.483,
-          "hi": 10.352,
+          "hi": 10.4,
           "p": 0.303,
           "p_holm": 1.0
         },
         "adjusted": {
-          "odds_ratio": 2.199,
+          "odds_ratio": 2.2,
           "se": 0.936,
           "lo": 0.351,
-          "hi": 13.766,
+          "hi": 13.8,
           "p": 0.4,
           "p_holm": 1.0
         },
@@ -5632,21 +5632,21 @@
         "se": 9.142,
         "lo": 1.433,
         "hi": 37.271,
-        "relative_risk": 4.342,
+        "relative_risk": 4.34,
         "reference": false,
         "alone": {
-          "odds_ratio": 5.144,
+          "odds_ratio": 5.14,
           "se": 0.797,
-          "lo": 1.078,
-          "hi": 24.552,
+          "lo": 1.08,
+          "hi": 24.6,
           "p": 0.04,
           "p_holm": 1.0
         },
         "adjusted": {
-          "odds_ratio": 3.703,
+          "odds_ratio": 3.7,
           "se": 0.836,
           "lo": 0.719,
-          "hi": 19.056,
+          "hi": 19.1,
           "p": 0.117,
           "p_holm": 1.0
         },
@@ -5666,21 +5666,21 @@
         "se": 5.47,
         "lo": 0.0,
         "hi": 19.647,
-        "relative_risk": 2.003,
+        "relative_risk": 2.0,
         "reference": false,
         "alone": {
-          "odds_ratio": 2.101,
+          "odds_ratio": 2.1,
           "se": 0.863,
           "lo": 0.387,
-          "hi": 11.414,
+          "hi": 11.4,
           "p": 0.39,
           "p_holm": 1.0
         },
         "adjusted": {
-          "odds_ratio": 1.003,
+          "odds_ratio": 1.0,
           "se": 0.881,
           "lo": 0.178,
-          "hi": 5.631,
+          "hi": 5.63,
           "p": 0.998,
           "p_holm": 1.0
         },
@@ -5726,14 +5726,14 @@
           "odds_ratio": 0.619,
           "se": 0.777,
           "lo": 0.135,
-          "hi": 2.838,
+          "hi": 2.84,
           "p": 0.537,
           "p_holm": 1.0
         },
         "adjusted": {
           "odds_ratio": 0.195,
           "se": 0.779,
-          "lo": 0.042,
+          "lo": 0.0424,
           "hi": 0.898,
           "p": 0.0359,
           "p_holm": 1.0
@@ -5759,7 +5759,7 @@
         "alone": {
           "odds_ratio": 0.154,
           "se": 0.685,
-          "lo": 0.04,
+          "lo": 0.0403,
           "hi": 0.59,
           "p": 0.00633,
           "p_holm": 1.0
@@ -5767,7 +5767,7 @@
         "adjusted": {
           "odds_ratio": 0.1,
           "se": 0.832,
-          "lo": 0.02,
+          "lo": 0.0197,
           "hi": 0.513,
           "p": 0.00576,
           "p_holm": 1.0
@@ -5794,7 +5794,7 @@
           "odds_ratio": 0.643,
           "se": 0.694,
           "lo": 0.165,
-          "hi": 2.506,
+          "hi": 2.51,
           "p": 0.524,
           "p_holm": 1.0
         },
@@ -5827,16 +5827,16 @@
         "alone": {
           "odds_ratio": 0.263,
           "se": 0.687,
-          "lo": 0.068,
-          "hi": 1.012,
+          "lo": 0.0684,
+          "hi": 1.01,
           "p": 0.0521,
           "p_holm": 1.0
         },
         "adjusted": {
           "odds_ratio": 0.247,
           "se": 0.764,
-          "lo": 0.055,
-          "hi": 1.103,
+          "lo": 0.0552,
+          "hi": 1.1,
           "p": 0.067,
           "p_holm": 1.0
         },
@@ -5876,21 +5876,21 @@
         "se": 4.853,
         "lo": 0.0,
         "hi": 18.463,
-        "relative_risk": 1.235,
+        "relative_risk": 1.23,
         "reference": false,
         "alone": {
-          "odds_ratio": 1.258,
+          "odds_ratio": 1.26,
           "se": 0.722,
           "lo": 0.306,
-          "hi": 5.179,
+          "hi": 5.18,
           "p": 0.75,
           "p_holm": 1.0
         },
         "adjusted": {
-          "odds_ratio": 1.274,
+          "odds_ratio": 1.27,
           "se": 0.859,
           "lo": 0.237,
-          "hi": 6.862,
+          "hi": 6.86,
           "p": 0.778,
           "p_holm": 1.0
         },
@@ -5923,8 +5923,8 @@
         "adjusted": {
           "odds_ratio": 0.546,
           "se": 0.938,
-          "lo": 0.087,
-          "hi": 3.436,
+          "lo": 0.0868,
+          "hi": 3.44,
           "p": 0.519,
           "p_holm": 1.0
         },
@@ -5944,21 +5944,21 @@
         "se": 6.994,
         "lo": 0.0,
         "hi": 26.359,
-        "relative_risk": 1.745,
+        "relative_risk": 1.75,
         "reference": false,
         "alone": {
-          "odds_ratio": 1.853,
+          "odds_ratio": 1.85,
           "se": 0.753,
           "lo": 0.424,
-          "hi": 8.111,
+          "hi": 8.11,
           "p": 0.413,
           "p_holm": 1.0
         },
         "adjusted": {
-          "odds_ratio": 1.958,
+          "odds_ratio": 1.96,
           "se": 0.87,
           "lo": 0.356,
-          "hi": 10.77,
+          "hi": 10.8,
           "p": 0.44,
           "p_holm": 1.0
         },
@@ -5978,21 +5978,21 @@
         "se": 10.54,
         "lo": 2.339,
         "hi": 43.654,
-        "relative_risk": 3.173,
+        "relative_risk": 3.17,
         "reference": false,
         "alone": {
-          "odds_ratio": 3.822,
+          "odds_ratio": 3.82,
           "se": 0.722,
           "lo": 0.929,
-          "hi": 15.727,
+          "hi": 15.7,
           "p": 0.0633,
           "p_holm": 1.0
         },
         "adjusted": {
-          "odds_ratio": 3.431,
+          "odds_ratio": 3.43,
           "se": 0.693,
           "lo": 0.883,
-          "hi": 13.339,
+          "hi": 13.3,
           "p": 0.0751,
           "p_holm": 1.0
         },
@@ -6018,7 +6018,7 @@
           "odds_ratio": 0.987,
           "se": 0.628,
           "lo": 0.288,
-          "hi": 3.378,
+          "hi": 3.38,
           "p": 0.983,
           "p_holm": 1.0
         },
@@ -6026,7 +6026,7 @@
           "odds_ratio": 0.798,
           "se": 0.928,
           "lo": 0.129,
-          "hi": 4.918,
+          "hi": 4.92,
           "p": 0.808,
           "p_holm": 1.0
         },
@@ -6052,15 +6052,15 @@
           "odds_ratio": 0.818,
           "se": 0.61,
           "lo": 0.247,
-          "hi": 2.707,
+          "hi": 2.71,
           "p": 0.743,
           "p_holm": 1.0
         },
         "adjusted": {
           "odds_ratio": 0.45,
           "se": 0.871,
-          "lo": 0.082,
-          "hi": 2.481,
+          "lo": 0.0817,
+          "hi": 2.48,
           "p": 0.359,
           "p_holm": 1.0
         },
@@ -6103,18 +6103,18 @@
         "relative_risk": 1.01,
         "reference": false,
         "alone": {
-          "odds_ratio": 1.011,
+          "odds_ratio": 1.01,
           "se": 0.699,
           "lo": 0.257,
-          "hi": 3.982,
+          "hi": 3.98,
           "p": 0.987,
           "p_holm": 1.0
         },
         "adjusted": {
-          "odds_ratio": 1.131,
+          "odds_ratio": 1.13,
           "se": 0.515,
           "lo": 0.412,
-          "hi": 3.104,
+          "hi": 3.1,
           "p": 0.81,
           "p_holm": 1.0
         },
@@ -6134,10 +6134,10 @@
         "se": 8.655,
         "lo": 0.894,
         "hi": 34.82,
-        "relative_risk": 1.496,
+        "relative_risk": 1.5,
         "reference": false,
         "alone": {
-          "odds_ratio": 1.604,
+          "odds_ratio": 1.6,
           "se": 0.806,
           "lo": 0.33,
           "hi": 7.79,
@@ -6148,7 +6148,7 @@
           "odds_ratio": 0.529,
           "se": 0.634,
           "lo": 0.153,
-          "hi": 1.833,
+          "hi": 1.83,
           "p": 0.315,
           "p_holm": 1.0
         },
@@ -6173,15 +6173,15 @@
         "alone": {
           "odds_ratio": 0.338,
           "se": 0.648,
-          "lo": 0.095,
-          "hi": 1.202,
+          "lo": 0.0949,
+          "hi": 1.2,
           "p": 0.0936,
           "p_holm": 1.0
         },
         "adjusted": {
           "odds_ratio": 0.25,
           "se": 0.63,
-          "lo": 0.073,
+          "lo": 0.0728,
           "hi": 0.862,
           "p": 0.0281,
           "p_holm": 1.0
@@ -6222,21 +6222,21 @@
         "se": 14.14,
         "lo": 0.0,
         "hi": 51.426,
-        "relative_risk": 2.495,
+        "relative_risk": 2.5,
         "reference": false,
         "alone": {
           "odds_ratio": 2.96,
           "se": 0.83,
           "lo": 0.582,
-          "hi": 15.054,
+          "hi": 15.1,
           "p": 0.191,
           "p_holm": 1.0
         },
         "adjusted": {
-          "odds_ratio": 7.818,
+          "odds_ratio": 7.82,
           "se": 0.625,
-          "lo": 2.295,
-          "hi": 26.628,
+          "lo": 2.3,
+          "hi": 26.6,
           "p": 0.00101,
           "p_holm": 0.238
         },
@@ -6276,21 +6276,21 @@
         "se": 5.865,
         "lo": 33.585,
         "hi": 56.576,
-        "relative_risk": 1.135,
+        "relative_risk": 1.13,
         "reference": false,
         "alone": {
-          "odds_ratio": 1.245,
+          "odds_ratio": 1.25,
           "se": 0.33,
           "lo": 0.652,
-          "hi": 2.378,
+          "hi": 2.38,
           "p": 0.506,
           "p_holm": 1.0
         },
         "adjusted": {
           "odds_ratio": 2.07,
           "se": 0.305,
-          "lo": 1.138,
-          "hi": 3.766,
+          "lo": 1.14,
+          "hi": 3.77,
           "p": 0.0172,
           "p_holm": 1.0
         },
@@ -6336,7 +6336,7 @@
           "odds_ratio": 0.853,
           "se": 0.742,
           "lo": 0.199,
-          "hi": 3.651,
+          "hi": 3.65,
           "p": 0.83,
           "p_holm": 1.0
         },
@@ -6344,7 +6344,7 @@
           "odds_ratio": 0.697,
           "se": 0.634,
           "lo": 0.201,
-          "hi": 2.413,
+          "hi": 2.41,
           "p": 0.568,
           "p_holm": 1.0
         },
@@ -6370,7 +6370,7 @@
           "odds_ratio": 0.61,
           "se": 0.589,
           "lo": 0.192,
-          "hi": 1.935,
+          "hi": 1.93,
           "p": 0.401,
           "p_holm": 1.0
         },
@@ -6404,7 +6404,7 @@
           "odds_ratio": 0.82,
           "se": 0.54,
           "lo": 0.285,
-          "hi": 2.363,
+          "hi": 2.36,
           "p": 0.714,
           "p_holm": 1.0
         },
@@ -6412,7 +6412,7 @@
           "odds_ratio": 0.963,
           "se": 0.573,
           "lo": 0.313,
-          "hi": 2.961,
+          "hi": 2.96,
           "p": 0.947,
           "p_holm": 1.0
         },
@@ -6432,10 +6432,10 @@
         "se": 11.798,
         "lo": 20.464,
         "hi": 66.711,
-        "relative_risk": 1.129,
+        "relative_risk": 1.13,
         "reference": false,
         "alone": {
-          "odds_ratio": 1.229,
+          "odds_ratio": 1.23,
           "se": 0.64,
           "lo": 0.35,
           "hi": 4.31,
@@ -6443,10 +6443,10 @@
           "p_holm": 1.0
         },
         "adjusted": {
-          "odds_ratio": 1.423,
+          "odds_ratio": 1.42,
           "se": 0.588,
           "lo": 0.45,
-          "hi": 4.503,
+          "hi": 4.5,
           "p": 0.548,
           "p_holm": 1.0
         },
@@ -6466,21 +6466,21 @@
         "se": 9.56,
         "lo": 45.538,
         "hi": 83.014,
-        "relative_risk": 1.665,
+        "relative_risk": 1.67,
         "reference": false,
         "alone": {
-          "odds_ratio": 2.862,
+          "odds_ratio": 2.86,
           "se": 0.594,
           "lo": 0.893,
-          "hi": 9.169,
+          "hi": 9.17,
           "p": 0.0767,
           "p_holm": 1.0
         },
         "adjusted": {
-          "odds_ratio": 2.827,
+          "odds_ratio": 2.83,
           "se": 0.606,
           "lo": 0.863,
-          "hi": 9.263,
+          "hi": 9.26,
           "p": 0.0861,
           "p_holm": 1.0
         },
@@ -6500,13 +6500,13 @@
         "se": 8.047,
         "lo": 30.842,
         "hi": 62.387,
-        "relative_risk": 1.208,
+        "relative_risk": 1.21,
         "reference": false,
         "alone": {
-          "odds_ratio": 1.389,
+          "odds_ratio": 1.39,
           "se": 0.533,
           "lo": 0.489,
-          "hi": 3.948,
+          "hi": 3.95,
           "p": 0.538,
           "p_holm": 1.0
         },
@@ -6514,7 +6514,7 @@
           "odds_ratio": 1.43,
           "se": 0.489,
           "lo": 0.549,
-          "hi": 3.729,
+          "hi": 3.73,
           "p": 0.464,
           "p_holm": 1.0
         },
@@ -6560,14 +6560,14 @@
           "odds_ratio": 0.478,
           "se": 0.512,
           "lo": 0.175,
-          "hi": 1.305,
+          "hi": 1.3,
           "p": 0.15,
           "p_holm": 1.0
         },
         "adjusted": {
           "odds_ratio": 0.26,
           "se": 0.503,
-          "lo": 0.097,
+          "lo": 0.0969,
           "hi": 0.696,
           "p": 0.00734,
           "p_holm": 1.0
@@ -6594,14 +6594,14 @@
           "odds_ratio": 0.631,
           "se": 0.581,
           "lo": 0.202,
-          "hi": 1.969,
+          "hi": 1.97,
           "p": 0.428,
           "p_holm": 1.0
         },
         "adjusted": {
           "odds_ratio": 0.283,
           "se": 0.559,
-          "lo": 0.094,
+          "lo": 0.0944,
           "hi": 0.845,
           "p": 0.0238,
           "p_holm": 1.0
@@ -6628,7 +6628,7 @@
           "odds_ratio": 0.509,
           "se": 0.629,
           "lo": 0.148,
-          "hi": 1.748,
+          "hi": 1.75,
           "p": 0.283,
           "p_holm": 1.0
         },
@@ -6670,7 +6670,7 @@
           "odds_ratio": 0.396,
           "se": 0.575,
           "lo": 0.128,
-          "hi": 1.222,
+          "hi": 1.22,
           "p": 0.107,
           "p_holm": 1.0
         },
@@ -6710,21 +6710,21 @@
         "se": 10.031,
         "lo": 34.209,
         "hi": 73.532,
-        "relative_risk": 1.673,
+        "relative_risk": 1.67,
         "reference": false,
         "alone": {
-          "odds_ratio": 2.458,
+          "odds_ratio": 2.46,
           "se": 0.523,
           "lo": 0.882,
-          "hi": 6.855,
+          "hi": 6.86,
           "p": 0.0856,
           "p_holm": 1.0
         },
         "adjusted": {
-          "odds_ratio": 3.311,
+          "odds_ratio": 3.31,
           "se": 0.547,
-          "lo": 1.133,
-          "hi": 9.676,
+          "lo": 1.13,
+          "hi": 9.68,
           "p": 0.0287,
           "p_holm": 1.0
         },
@@ -6744,10 +6744,10 @@
         "se": 9.887,
         "lo": 37.484,
         "hi": 76.239,
-        "relative_risk": 1.766,
+        "relative_risk": 1.77,
         "reference": false,
         "alone": {
-          "odds_ratio": 2.775,
+          "odds_ratio": 2.77,
           "se": 0.523,
           "lo": 0.996,
           "hi": 7.73,
@@ -6755,10 +6755,10 @@
           "p_holm": 1.0
         },
         "adjusted": {
-          "odds_ratio": 1.794,
+          "odds_ratio": 1.79,
           "se": 0.562,
           "lo": 0.597,
-          "hi": 5.397,
+          "hi": 5.4,
           "p": 0.298,
           "p_holm": 1.0
         },
@@ -6784,12 +6784,12 @@
           "odds_ratio": 0.959,
           "se": 0.524,
           "lo": 0.343,
-          "hi": 2.677,
+          "hi": 2.68,
           "p": 0.936,
           "p_holm": 1.0
         },
         "adjusted": {
-          "odds_ratio": 1.399,
+          "odds_ratio": 1.4,
           "se": 0.527,
           "lo": 0.498,
           "hi": 3.93,
@@ -6812,10 +6812,10 @@
         "se": 8.608,
         "lo": 23.622,
         "hi": 57.364,
-        "relative_risk": 1.257,
+        "relative_risk": 1.26,
         "reference": false,
         "alone": {
-          "odds_ratio": 1.432,
+          "odds_ratio": 1.43,
           "se": 0.488,
           "lo": 0.55,
           "hi": 3.73,
@@ -6826,7 +6826,7 @@
           "odds_ratio": 0.915,
           "se": 0.522,
           "lo": 0.329,
-          "hi": 2.543,
+          "hi": 2.54,
           "p": 0.864,
           "p_holm": 1.0
         },
@@ -6846,21 +6846,21 @@
         "se": 8.656,
         "lo": 19.393,
         "hi": 53.322,
-        "relative_risk": 1.129,
+        "relative_risk": 1.13,
         "reference": false,
         "alone": {
-          "odds_ratio": 1.203,
+          "odds_ratio": 1.2,
           "se": 0.501,
           "lo": 0.451,
-          "hi": 3.209,
+          "hi": 3.21,
           "p": 0.713,
           "p_holm": 1.0
         },
         "adjusted": {
-          "odds_ratio": 1.319,
+          "odds_ratio": 1.32,
           "se": 0.552,
           "lo": 0.447,
-          "hi": 3.894,
+          "hi": 3.89,
           "p": 0.616,
           "p_holm": 1.0
         },
@@ -6906,7 +6906,7 @@
           "odds_ratio": 0.594,
           "se": 0.501,
           "lo": 0.223,
-          "hi": 1.586,
+          "hi": 1.59,
           "p": 0.299,
           "p_holm": 1.0
         },
@@ -6914,7 +6914,7 @@
           "odds_ratio": 0.759,
           "se": 0.603,
           "lo": 0.233,
-          "hi": 2.477,
+          "hi": 2.48,
           "p": 0.648,
           "p_holm": 1.0
         },
@@ -6940,7 +6940,7 @@
           "odds_ratio": 0.434,
           "se": 0.513,
           "lo": 0.159,
-          "hi": 1.185,
+          "hi": 1.19,
           "p": 0.103,
           "p_holm": 1.0
         },
@@ -6948,7 +6948,7 @@
           "odds_ratio": 0.442,
           "se": 0.568,
           "lo": 0.145,
-          "hi": 1.346,
+          "hi": 1.35,
           "p": 0.151,
           "p_holm": 1.0
         },
@@ -6974,7 +6974,7 @@
           "odds_ratio": 0.513,
           "se": 0.577,
           "lo": 0.166,
-          "hi": 1.588,
+          "hi": 1.59,
           "p": 0.247,
           "p_holm": 1.0
         },
@@ -6982,7 +6982,7 @@
           "odds_ratio": 0.359,
           "se": 0.605,
           "lo": 0.11,
-          "hi": 1.176,
+          "hi": 1.18,
           "p": 0.0907,
           "p_holm": 1.0
         },
@@ -7008,7 +7008,7 @@
           "odds_ratio": 0.666,
           "se": 0.547,
           "lo": 0.228,
-          "hi": 1.947,
+          "hi": 1.95,
           "p": 0.458,
           "p_holm": 1.0
         },
@@ -7016,7 +7016,7 @@
           "odds_ratio": 0.633,
           "se": 0.565,
           "lo": 0.209,
-          "hi": 1.916,
+          "hi": 1.92,
           "p": 0.418,
           "p_holm": 1.0
         },
@@ -7042,7 +7042,7 @@
           "odds_ratio": 0.633,
           "se": 0.519,
           "lo": 0.229,
-          "hi": 1.751,
+          "hi": 1.75,
           "p": 0.379,
           "p_holm": 1.0
         },
@@ -7050,7 +7050,7 @@
           "odds_ratio": 0.632,
           "se": 0.558,
           "lo": 0.212,
-          "hi": 1.887,
+          "hi": 1.89,
           "p": 0.411,
           "p_holm": 1.0
         },
@@ -7096,7 +7096,7 @@
           "odds_ratio": 0.889,
           "se": 0.527,
           "lo": 0.316,
-          "hi": 2.496,
+          "hi": 2.5,
           "p": 0.823,
           "p_holm": 1.0
         },
@@ -7104,7 +7104,7 @@
           "odds_ratio": 0.859,
           "se": 0.487,
           "lo": 0.331,
-          "hi": 2.231,
+          "hi": 2.23,
           "p": 0.756,
           "p_holm": 1.0
         },
@@ -7130,7 +7130,7 @@
           "odds_ratio": 0.556,
           "se": 0.55,
           "lo": 0.189,
-          "hi": 1.635,
+          "hi": 1.63,
           "p": 0.286,
           "p_holm": 1.0
         },
@@ -7138,7 +7138,7 @@
           "odds_ratio": 0.428,
           "se": 0.551,
           "lo": 0.145,
-          "hi": 1.259,
+          "hi": 1.26,
           "p": 0.123,
           "p_holm": 1.0
         },
@@ -7195,18 +7195,18 @@
         "relative_risk": 1.77,
         "reference": false,
         "alone": {
-          "odds_ratio": 3.784,
+          "odds_ratio": 3.78,
           "se": 0.56,
-          "lo": 1.263,
-          "hi": 11.339,
+          "lo": 1.26,
+          "hi": 11.3,
           "p": 0.0175,
           "p_holm": 1.0
         },
         "adjusted": {
-          "odds_ratio": 4.253,
+          "odds_ratio": 4.25,
           "se": 0.586,
-          "lo": 1.349,
-          "hi": 13.411,
+          "lo": 1.35,
+          "hi": 13.4,
           "p": 0.0135,
           "p_holm": 1.0
         },
@@ -7226,21 +7226,21 @@
         "se": 10.359,
         "lo": 24.08,
         "hi": 64.686,
-        "relative_risk": 1.086,
+        "relative_risk": 1.09,
         "reference": false,
         "alone": {
-          "odds_ratio": 1.155,
+          "odds_ratio": 1.15,
           "se": 0.58,
           "lo": 0.37,
-          "hi": 3.601,
+          "hi": 3.6,
           "p": 0.804,
           "p_holm": 1.0
         },
         "adjusted": {
-          "odds_ratio": 1.337,
+          "odds_ratio": 1.34,
           "se": 0.542,
           "lo": 0.462,
-          "hi": 3.866,
+          "hi": 3.87,
           "p": 0.592,
           "p_holm": 1.0
         },
@@ -7280,21 +7280,21 @@
         "se": 8.616,
         "lo": 36.742,
         "hi": 70.515,
-        "relative_risk": 1.329,
+        "relative_risk": 1.33,
         "reference": false,
         "alone": {
           "odds_ratio": 1.71,
           "se": 0.488,
           "lo": 0.657,
-          "hi": 4.453,
+          "hi": 4.45,
           "p": 0.272,
           "p_holm": 1.0
         },
         "adjusted": {
-          "odds_ratio": 1.704,
+          "odds_ratio": 1.7,
           "se": 0.454,
           "lo": 0.7,
-          "hi": 4.151,
+          "hi": 4.15,
           "p": 0.24,
           "p_holm": 1.0
         },
@@ -7320,7 +7320,7 @@
           "odds_ratio": 0.509,
           "se": 0.527,
           "lo": 0.181,
-          "hi": 1.429,
+          "hi": 1.43,
           "p": 0.2,
           "p_holm": 1.0
         },
@@ -7348,21 +7348,21 @@
         "se": 9.511,
         "lo": 25.368,
         "hi": 62.649,
-        "relative_risk": 1.091,
+        "relative_risk": 1.09,
         "reference": false,
         "alone": {
-          "odds_ratio": 1.163,
+          "odds_ratio": 1.16,
           "se": 0.517,
           "lo": 0.422,
-          "hi": 3.202,
+          "hi": 3.2,
           "p": 0.771,
           "p_holm": 1.0
         },
         "adjusted": {
-          "odds_ratio": 2.451,
+          "odds_ratio": 2.45,
           "se": 0.487,
           "lo": 0.944,
-          "hi": 6.367,
+          "hi": 6.37,
           "p": 0.0657,
           "p_holm": 1.0
         },
@@ -7382,21 +7382,21 @@
         "se": 9.153,
         "lo": 30.391,
         "hi": 66.271,
-        "relative_risk": 1.198,
+        "relative_risk": 1.2,
         "reference": false,
         "alone": {
-          "odds_ratio": 1.383,
+          "odds_ratio": 1.38,
           "se": 0.503,
           "lo": 0.517,
-          "hi": 3.705,
+          "hi": 3.71,
           "p": 0.518,
           "p_holm": 1.0
         },
         "adjusted": {
-          "odds_ratio": 1.803,
+          "odds_ratio": 1.8,
           "se": 0.428,
           "lo": 0.779,
-          "hi": 4.169,
+          "hi": 4.17,
           "p": 0.168,
           "p_holm": 1.0
         },
@@ -7436,21 +7436,21 @@
         "se": 14.02,
         "lo": 23.566,
         "hi": 78.524,
-        "relative_risk": 1.306,
+        "relative_risk": 1.31,
         "reference": false,
         "alone": {
-          "odds_ratio": 1.625,
+          "odds_ratio": 1.62,
           "se": 0.649,
           "lo": 0.456,
-          "hi": 5.795,
+          "hi": 5.8,
           "p": 0.454,
           "p_holm": 1.0
         },
         "adjusted": {
-          "odds_ratio": 1.274,
+          "odds_ratio": 1.27,
           "se": 0.593,
           "lo": 0.398,
-          "hi": 4.076,
+          "hi": 4.08,
           "p": 0.683,
           "p_holm": 1.0
         },
@@ -7476,7 +7476,7 @@
           "odds_ratio": 0.526,
           "se": 0.477,
           "lo": 0.206,
-          "hi": 1.338,
+          "hi": 1.34,
           "p": 0.177,
           "p_holm": 1.0
         },
@@ -7484,7 +7484,7 @@
           "odds_ratio": 0.595,
           "se": 0.565,
           "lo": 0.196,
-          "hi": 1.801,
+          "hi": 1.8,
           "p": 0.358,
           "p_holm": 1.0
         },
@@ -7504,10 +7504,10 @@
         "se": 10.374,
         "lo": 28.294,
         "hi": 68.958,
-        "relative_risk": 1.244,
+        "relative_risk": 1.24,
         "reference": false,
         "alone": {
-          "odds_ratio": 1.475,
+          "odds_ratio": 1.47,
           "se": 0.528,
           "lo": 0.524,
           "hi": 4.15,
@@ -7515,10 +7515,10 @@
           "p_holm": 1.0
         },
         "adjusted": {
-          "odds_ratio": 1.424,
+          "odds_ratio": 1.42,
           "se": 0.519,
           "lo": 0.515,
-          "hi": 3.936,
+          "hi": 3.94,
           "p": 0.496,
           "p_holm": 1.0
         },
@@ -7538,21 +7538,21 @@
         "se": 10.648,
         "lo": 23.327,
         "hi": 65.065,
-        "relative_risk": 1.131,
+        "relative_risk": 1.13,
         "reference": false,
         "alone": {
-          "odds_ratio": 1.234,
+          "odds_ratio": 1.23,
           "se": 0.541,
           "lo": 0.427,
-          "hi": 3.563,
+          "hi": 3.56,
           "p": 0.697,
           "p_holm": 1.0
         },
         "adjusted": {
-          "odds_ratio": 1.085,
+          "odds_ratio": 1.08,
           "se": 0.546,
           "lo": 0.372,
-          "hi": 3.165,
+          "hi": 3.16,
           "p": 0.882,
           "p_holm": 1.0
         },
@@ -7572,21 +7572,21 @@
         "se": 8.847,
         "lo": 33.994,
         "hi": 68.676,
-        "relative_risk": 1.313,
+        "relative_risk": 1.31,
         "reference": false,
         "alone": {
-          "odds_ratio": 1.644,
+          "odds_ratio": 1.64,
           "se": 0.481,
           "lo": 0.64,
-          "hi": 4.222,
+          "hi": 4.22,
           "p": 0.302,
           "p_holm": 1.0
         },
         "adjusted": {
-          "odds_ratio": 1.949,
+          "odds_ratio": 1.95,
           "se": 0.502,
           "lo": 0.729,
-          "hi": 5.211,
+          "hi": 5.21,
           "p": 0.183,
           "p_holm": 1.0
         },
@@ -7612,7 +7612,7 @@
           "odds_ratio": 0.95,
           "se": 0.564,
           "lo": 0.315,
-          "hi": 2.867,
+          "hi": 2.87,
           "p": 0.928,
           "p_holm": 1.0
         },
@@ -7620,7 +7620,7 @@
           "odds_ratio": 0.638,
           "se": 0.565,
           "lo": 0.211,
-          "hi": 1.929,
+          "hi": 1.93,
           "p": 0.426,
           "p_holm": 1.0
         },
@@ -7694,13 +7694,13 @@
         "se": 8.603,
         "lo": 42.159,
         "hi": 75.882,
-        "relative_risk": 1.268,
+        "relative_risk": 1.27,
         "reference": false,
         "alone": {
-          "odds_ratio": 1.654,
+          "odds_ratio": 1.65,
           "se": 0.512,
           "lo": 0.606,
-          "hi": 4.511,
+          "hi": 4.51,
           "p": 0.326,
           "p_holm": 1.0
         },
@@ -7708,7 +7708,7 @@
           "odds_ratio": 1.93,
           "se": 0.468,
           "lo": 0.771,
-          "hi": 4.831,
+          "hi": 4.83,
           "p": 0.16,
           "p_holm": 1.0
         },
@@ -7734,7 +7734,7 @@
           "odds_ratio": 0.631,
           "se": 0.446,
           "lo": 0.263,
-          "hi": 1.511,
+          "hi": 1.51,
           "p": 0.301,
           "p_holm": 1.0
         },
@@ -7742,7 +7742,7 @@
           "odds_ratio": 0.552,
           "se": 0.401,
           "lo": 0.252,
-          "hi": 1.212,
+          "hi": 1.21,
           "p": 0.139,
           "p_holm": 1.0
         },
@@ -7782,21 +7782,21 @@
         "se": 12.015,
         "lo": 42.1,
         "hi": 89.198,
-        "relative_risk": 1.583,
+        "relative_risk": 1.58,
         "reference": false,
         "alone": {
-          "odds_ratio": 2.699,
+          "odds_ratio": 2.7,
           "se": 0.56,
           "lo": 0.901,
-          "hi": 8.081,
+          "hi": 8.08,
           "p": 0.0761,
           "p_holm": 1.0
         },
         "adjusted": {
-          "odds_ratio": 3.273,
+          "odds_ratio": 3.27,
           "se": 0.58,
-          "lo": 1.049,
-          "hi": 10.208,
+          "lo": 1.05,
+          "hi": 10.2,
           "p": 0.0411,
           "p_holm": 1.0
         },
@@ -7850,7 +7850,7 @@
           "odds_ratio": 0.987,
           "se": 0.319,
           "lo": 0.528,
-          "hi": 1.846,
+          "hi": 1.85,
           "p": 0.968,
           "p_holm": 1.0
         },
@@ -7896,7 +7896,7 @@
           "odds_ratio": 0.676,
           "se": 0.741,
           "lo": 0.158,
-          "hi": 2.889,
+          "hi": 2.89,
           "p": 0.597,
           "p_holm": 1.0
         },
@@ -7904,7 +7904,7 @@
           "odds_ratio": 0.815,
           "se": 0.694,
           "lo": 0.209,
-          "hi": 3.172,
+          "hi": 3.17,
           "p": 0.767,
           "p_holm": 1.0
         },
@@ -7930,15 +7930,15 @@
           "odds_ratio": 0.915,
           "se": 0.641,
           "lo": 0.26,
-          "hi": 3.214,
+          "hi": 3.21,
           "p": 0.89,
           "p_holm": 1.0
         },
         "adjusted": {
-          "odds_ratio": 1.034,
+          "odds_ratio": 1.03,
           "se": 0.594,
           "lo": 0.323,
-          "hi": 3.309,
+          "hi": 3.31,
           "p": 0.956,
           "p_holm": 1.0
         },
@@ -7964,7 +7964,7 @@
           "odds_ratio": 0.875,
           "se": 0.566,
           "lo": 0.289,
-          "hi": 2.653,
+          "hi": 2.65,
           "p": 0.813,
           "p_holm": 1.0
         },
@@ -7972,7 +7972,7 @@
           "odds_ratio": 0.904,
           "se": 0.567,
           "lo": 0.297,
-          "hi": 2.745,
+          "hi": 2.75,
           "p": 0.858,
           "p_holm": 1.0
         },
@@ -7998,15 +7998,15 @@
           "odds_ratio": 0.917,
           "se": 0.637,
           "lo": 0.263,
-          "hi": 3.194,
+          "hi": 3.19,
           "p": 0.892,
           "p_holm": 1.0
         },
         "adjusted": {
-          "odds_ratio": 1.288,
+          "odds_ratio": 1.29,
           "se": 0.63,
           "lo": 0.375,
-          "hi": 4.426,
+          "hi": 4.43,
           "p": 0.688,
           "p_holm": 1.0
         },
@@ -8032,7 +8032,7 @@
           "odds_ratio": 0.469,
           "se": 0.593,
           "lo": 0.147,
-          "hi": 1.501,
+          "hi": 1.5,
           "p": 0.202,
           "p_holm": 1.0
         },
@@ -8040,7 +8040,7 @@
           "odds_ratio": 0.532,
           "se": 0.636,
           "lo": 0.153,
-          "hi": 1.852,
+          "hi": 1.85,
           "p": 0.322,
           "p_holm": 1.0
         },
@@ -8066,7 +8066,7 @@
           "odds_ratio": 0.668,
           "se": 0.528,
           "lo": 0.237,
-          "hi": 1.881,
+          "hi": 1.88,
           "p": 0.445,
           "p_holm": 1.0
         },
@@ -8117,18 +8117,18 @@
         "relative_risk": 1.61,
         "reference": false,
         "alone": {
-          "odds_ratio": 2.223,
+          "odds_ratio": 2.22,
           "se": 0.544,
           "lo": 0.766,
-          "hi": 6.456,
+          "hi": 6.46,
           "p": 0.142,
           "p_holm": 1.0
         },
         "adjusted": {
-          "odds_ratio": 2.611,
+          "odds_ratio": 2.61,
           "se": 0.534,
           "lo": 0.917,
-          "hi": 7.433,
+          "hi": 7.43,
           "p": 0.0721,
           "p_holm": 1.0
         },
@@ -8148,21 +8148,21 @@
         "se": 9.113,
         "lo": 28.779,
         "hi": 64.499,
-        "relative_risk": 1.498,
+        "relative_risk": 1.5,
         "reference": false,
         "alone": {
-          "odds_ratio": 1.933,
+          "odds_ratio": 1.93,
           "se": 0.599,
           "lo": 0.597,
-          "hi": 6.255,
+          "hi": 6.25,
           "p": 0.271,
           "p_holm": 1.0
         },
         "adjusted": {
-          "odds_ratio": 2.537,
+          "odds_ratio": 2.54,
           "se": 0.546,
           "lo": 0.87,
-          "hi": 7.396,
+          "hi": 7.4,
           "p": 0.0881,
           "p_holm": 1.0
         },
@@ -8182,21 +8182,21 @@
         "se": 8.78,
         "lo": 15.656,
         "hi": 50.073,
-        "relative_risk": 1.055,
+        "relative_risk": 1.06,
         "reference": false,
         "alone": {
-          "odds_ratio": 1.083,
+          "odds_ratio": 1.08,
           "se": 0.619,
           "lo": 0.322,
-          "hi": 3.643,
+          "hi": 3.64,
           "p": 0.898,
           "p_holm": 1.0
         },
         "adjusted": {
-          "odds_ratio": 1.555,
+          "odds_ratio": 1.55,
           "se": 0.565,
           "lo": 0.514,
-          "hi": 4.701,
+          "hi": 4.7,
           "p": 0.434,
           "p_holm": 1.0
         },
@@ -8216,13 +8216,13 @@
         "se": 10.514,
         "lo": 27.386,
         "hi": 68.602,
-        "relative_risk": 1.541,
+        "relative_risk": 1.54,
         "reference": false,
         "alone": {
-          "odds_ratio": 2.041,
+          "odds_ratio": 2.04,
           "se": 0.634,
           "lo": 0.589,
-          "hi": 7.076,
+          "hi": 7.08,
           "p": 0.261,
           "p_holm": 1.0
         },
@@ -8230,7 +8230,7 @@
           "odds_ratio": 2.17,
           "se": 0.569,
           "lo": 0.712,
-          "hi": 6.616,
+          "hi": 6.62,
           "p": 0.173,
           "p_holm": 1.0
         },
@@ -8310,7 +8310,7 @@
           "odds_ratio": 0.458,
           "se": 0.565,
           "lo": 0.151,
-          "hi": 1.384,
+          "hi": 1.38,
           "p": 0.166,
           "p_holm": 1.0
         },
@@ -8318,7 +8318,7 @@
           "odds_ratio": 0.602,
           "se": 0.608,
           "lo": 0.183,
-          "hi": 1.981,
+          "hi": 1.98,
           "p": 0.403,
           "p_holm": 1.0
         },
@@ -8338,13 +8338,13 @@
         "se": 9.591,
         "lo": 39.36,
         "hi": 76.958,
-        "relative_risk": 1.089,
+        "relative_risk": 1.09,
         "reference": false,
         "alone": {
-          "odds_ratio": 1.212,
+          "odds_ratio": 1.21,
           "se": 0.544,
           "lo": 0.417,
-          "hi": 3.521,
+          "hi": 3.52,
           "p": 0.724,
           "p_holm": 1.0
         },
@@ -8352,7 +8352,7 @@
           "odds_ratio": 0.862,
           "se": 0.516,
           "lo": 0.313,
-          "hi": 2.371,
+          "hi": 2.37,
           "p": 0.773,
           "p_holm": 1.0
         },
@@ -8378,15 +8378,15 @@
           "odds_ratio": 0.88,
           "se": 0.51,
           "lo": 0.324,
-          "hi": 2.389,
+          "hi": 2.39,
           "p": 0.802,
           "p_holm": 1.0
         },
         "adjusted": {
-          "odds_ratio": 1.037,
+          "odds_ratio": 1.04,
           "se": 0.501,
           "lo": 0.388,
-          "hi": 2.769,
+          "hi": 2.77,
           "p": 0.943,
           "p_holm": 1.0
         },
@@ -8412,7 +8412,7 @@
           "odds_ratio": 0.536,
           "se": 0.549,
           "lo": 0.183,
-          "hi": 1.573,
+          "hi": 1.57,
           "p": 0.256,
           "p_holm": 1.0
         },
@@ -8420,7 +8420,7 @@
           "odds_ratio": 0.508,
           "se": 0.581,
           "lo": 0.163,
-          "hi": 1.588,
+          "hi": 1.59,
           "p": 0.244,
           "p_holm": 1.0
         },
@@ -8460,21 +8460,21 @@
         "se": 9.431,
         "lo": 24.463,
         "hi": 61.431,
-        "relative_risk": 1.302,
+        "relative_risk": 1.3,
         "reference": false,
         "alone": {
-          "odds_ratio": 1.529,
+          "odds_ratio": 1.53,
           "se": 0.531,
           "lo": 0.54,
-          "hi": 4.331,
+          "hi": 4.33,
           "p": 0.424,
           "p_holm": 1.0
         },
         "adjusted": {
-          "odds_ratio": 1.209,
+          "odds_ratio": 1.21,
           "se": 0.637,
           "lo": 0.347,
-          "hi": 4.212,
+          "hi": 4.21,
           "p": 0.766,
           "p_holm": 1.0
         },
@@ -8494,10 +8494,10 @@
         "se": 8.769,
         "lo": 33.891,
         "hi": 68.265,
-        "relative_risk": 1.549,
+        "relative_risk": 1.55,
         "reference": false,
         "alone": {
-          "odds_ratio": 2.121,
+          "odds_ratio": 2.12,
           "se": 0.507,
           "lo": 0.785,
           "hi": 5.73,
@@ -8505,10 +8505,10 @@
           "p_holm": 1.0
         },
         "adjusted": {
-          "odds_ratio": 1.732,
+          "odds_ratio": 1.73,
           "se": 0.606,
           "lo": 0.528,
-          "hi": 5.675,
+          "hi": 5.67,
           "p": 0.365,
           "p_holm": 1.0
         },
@@ -8528,21 +8528,21 @@
         "se": 10.662,
         "lo": 32.269,
         "hi": 74.062,
-        "relative_risk": 1.612,
+        "relative_risk": 1.61,
         "reference": false,
         "alone": {
-          "odds_ratio": 2.306,
+          "odds_ratio": 2.31,
           "se": 0.563,
           "lo": 0.765,
-          "hi": 6.956,
+          "hi": 6.96,
           "p": 0.138,
           "p_holm": 1.0
         },
         "adjusted": {
-          "odds_ratio": 2.654,
+          "odds_ratio": 2.65,
           "se": 0.609,
           "lo": 0.805,
-          "hi": 8.749,
+          "hi": 8.75,
           "p": 0.109,
           "p_holm": 1.0
         },
@@ -8562,21 +8562,21 @@
         "se": 10.111,
         "lo": 18.527,
         "hi": 58.161,
-        "relative_risk": 1.163,
+        "relative_risk": 1.16,
         "reference": false,
         "alone": {
-          "odds_ratio": 1.264,
+          "odds_ratio": 1.26,
           "se": 0.563,
           "lo": 0.419,
-          "hi": 3.808,
+          "hi": 3.81,
           "p": 0.678,
           "p_holm": 1.0
         },
         "adjusted": {
-          "odds_ratio": 1.255,
+          "odds_ratio": 1.26,
           "se": 0.584,
           "lo": 0.399,
-          "hi": 3.944,
+          "hi": 3.94,
           "p": 0.697,
           "p_holm": 1.0
         },
@@ -8596,21 +8596,21 @@
         "se": 9.671,
         "lo": 23.426,
         "hi": 61.335,
-        "relative_risk": 1.285,
+        "relative_risk": 1.28,
         "reference": false,
         "alone": {
-          "odds_ratio": 1.494,
+          "odds_ratio": 1.49,
           "se": 0.539,
           "lo": 0.519,
-          "hi": 4.299,
+          "hi": 4.3,
           "p": 0.456,
           "p_holm": 1.0
         },
         "adjusted": {
-          "odds_ratio": 1.266,
+          "odds_ratio": 1.27,
           "se": 0.592,
           "lo": 0.397,
-          "hi": 4.036,
+          "hi": 4.04,
           "p": 0.69,
           "p_holm": 1.0
         },
@@ -8653,18 +8653,18 @@
         "relative_risk": 1.01,
         "reference": false,
         "alone": {
-          "odds_ratio": 1.018,
+          "odds_ratio": 1.02,
           "se": 0.547,
           "lo": 0.348,
-          "hi": 2.976,
+          "hi": 2.98,
           "p": 0.974,
           "p_holm": 1.0
         },
         "adjusted": {
-          "odds_ratio": 1.268,
+          "odds_ratio": 1.27,
           "se": 0.467,
           "lo": 0.508,
-          "hi": 3.168,
+          "hi": 3.17,
           "p": 0.611,
           "p_holm": 1.0
         },
@@ -8684,21 +8684,21 @@
         "se": 8.736,
         "lo": 28.715,
         "hi": 62.961,
-        "relative_risk": 1.017,
+        "relative_risk": 1.02,
         "reference": false,
         "alone": {
-          "odds_ratio": 1.031,
+          "odds_ratio": 1.03,
           "se": 0.545,
           "lo": 0.354,
-          "hi": 2.999,
+          "hi": 3.0,
           "p": 0.956,
           "p_holm": 1.0
         },
         "adjusted": {
-          "odds_ratio": 1.464,
+          "odds_ratio": 1.46,
           "se": 0.534,
           "lo": 0.514,
-          "hi": 4.173,
+          "hi": 4.17,
           "p": 0.476,
           "p_holm": 1.0
         },
@@ -8718,21 +8718,21 @@
         "se": 12.184,
         "lo": 31.193,
         "hi": 78.953,
-        "relative_risk": 1.222,
+        "relative_risk": 1.22,
         "reference": false,
         "alone": {
-          "odds_ratio": 1.493,
+          "odds_ratio": 1.49,
           "se": 0.645,
           "lo": 0.422,
-          "hi": 5.282,
+          "hi": 5.28,
           "p": 0.534,
           "p_holm": 1.0
         },
         "adjusted": {
-          "odds_ratio": 2.083,
+          "odds_ratio": 2.08,
           "se": 0.608,
           "lo": 0.632,
-          "hi": 6.861,
+          "hi": 6.86,
           "p": 0.228,
           "p_holm": 1.0
         },
@@ -8758,7 +8758,7 @@
           "odds_ratio": 0.388,
           "se": 0.58,
           "lo": 0.125,
-          "hi": 1.211,
+          "hi": 1.21,
           "p": 0.103,
           "p_holm": 1.0
         },
@@ -8766,7 +8766,7 @@
           "odds_ratio": 0.501,
           "se": 0.552,
           "lo": 0.17,
-          "hi": 1.478,
+          "hi": 1.48,
           "p": 0.211,
           "p_holm": 1.0
         },
@@ -8786,13 +8786,13 @@
         "se": 10.242,
         "lo": 28.829,
         "hi": 68.976,
-        "relative_risk": 1.085,
+        "relative_risk": 1.08,
         "reference": false,
         "alone": {
-          "odds_ratio": 1.166,
+          "odds_ratio": 1.17,
           "se": 0.584,
           "lo": 0.371,
-          "hi": 3.662,
+          "hi": 3.66,
           "p": 0.793,
           "p_holm": 1.0
         },
@@ -8800,7 +8800,7 @@
           "odds_ratio": 1.39,
           "se": 0.537,
           "lo": 0.485,
-          "hi": 3.984,
+          "hi": 3.98,
           "p": 0.54,
           "p_holm": 1.0
         },
@@ -8846,7 +8846,7 @@
           "odds_ratio": 0.729,
           "se": 0.476,
           "lo": 0.287,
-          "hi": 1.851,
+          "hi": 1.85,
           "p": 0.506,
           "p_holm": 1.0
         },
@@ -8854,7 +8854,7 @@
           "odds_ratio": 0.795,
           "se": 0.469,
           "lo": 0.317,
-          "hi": 1.995,
+          "hi": 1.99,
           "p": 0.626,
           "p_holm": 1.0
         },
@@ -8874,21 +8874,21 @@
         "se": 10.011,
         "lo": 30.995,
         "hi": 70.238,
-        "relative_risk": 1.082,
+        "relative_risk": 1.08,
         "reference": false,
         "alone": {
-          "odds_ratio": 1.165,
+          "odds_ratio": 1.17,
           "se": 0.517,
           "lo": 0.423,
-          "hi": 3.212,
+          "hi": 3.21,
           "p": 0.768,
           "p_holm": 1.0
         },
         "adjusted": {
-          "odds_ratio": 1.341,
+          "odds_ratio": 1.34,
           "se": 0.478,
           "lo": 0.525,
-          "hi": 3.424,
+          "hi": 3.42,
           "p": 0.539,
           "p_holm": 1.0
         },
@@ -8922,7 +8922,7 @@
           "odds_ratio": 0.433,
           "se": 0.546,
           "lo": 0.149,
-          "hi": 1.262,
+          "hi": 1.26,
           "p": 0.125,
           "p_holm": 1.0
         },
@@ -8948,7 +8948,7 @@
           "odds_ratio": 0.8,
           "se": 0.508,
           "lo": 0.295,
-          "hi": 2.164,
+          "hi": 2.16,
           "p": 0.66,
           "p_holm": 1.0
         },
@@ -8956,7 +8956,7 @@
           "odds_ratio": 0.536,
           "se": 0.465,
           "lo": 0.216,
-          "hi": 1.332,
+          "hi": 1.33,
           "p": 0.179,
           "p_holm": 1.0
         },
@@ -9002,7 +9002,7 @@
           "odds_ratio": 0.617,
           "se": 0.708,
           "lo": 0.154,
-          "hi": 2.475,
+          "hi": 2.47,
           "p": 0.496,
           "p_holm": 1.0
         },
@@ -9010,7 +9010,7 @@
           "odds_ratio": 0.689,
           "se": 0.615,
           "lo": 0.206,
-          "hi": 2.303,
+          "hi": 2.3,
           "p": 0.546,
           "p_holm": 1.0
         },
@@ -9044,7 +9044,7 @@
           "odds_ratio": 0.938,
           "se": 0.564,
           "lo": 0.31,
-          "hi": 2.836,
+          "hi": 2.84,
           "p": 0.91,
           "p_holm": 1.0
         },
@@ -9070,7 +9070,7 @@
           "odds_ratio": 0.963,
           "se": 0.54,
           "lo": 0.334,
-          "hi": 2.773,
+          "hi": 2.77,
           "p": 0.944,
           "p_holm": 1.0
         },
@@ -9078,7 +9078,7 @@
           "odds_ratio": 0.874,
           "se": 0.547,
           "lo": 0.299,
-          "hi": 2.556,
+          "hi": 2.56,
           "p": 0.806,
           "p_holm": 1.0
         },
@@ -9109,10 +9109,10 @@
           "p_holm": 1.0
         },
         "adjusted": {
-          "odds_ratio": 1.371,
+          "odds_ratio": 1.37,
           "se": 0.628,
           "lo": 0.4,
-          "hi": 4.696,
+          "hi": 4.7,
           "p": 0.616,
           "p_holm": 1.0
         },
@@ -9138,7 +9138,7 @@
           "odds_ratio": 0.578,
           "se": 0.476,
           "lo": 0.227,
-          "hi": 1.469,
+          "hi": 1.47,
           "p": 0.249,
           "p_holm": 1.0
         },
@@ -9146,7 +9146,7 @@
           "odds_ratio": 0.427,
           "se": 0.539,
           "lo": 0.148,
-          "hi": 1.229,
+          "hi": 1.23,
           "p": 0.115,
           "p_holm": 1.0
         },
@@ -9166,10 +9166,10 @@
         "se": 11.615,
         "lo": 26.552,
         "hi": 72.082,
-        "relative_risk": 1.021,
+        "relative_risk": 1.02,
         "reference": false,
         "alone": {
-          "odds_ratio": 1.041,
+          "odds_ratio": 1.04,
           "se": 0.579,
           "lo": 0.334,
           "hi": 3.24,
@@ -9177,10 +9177,10 @@
           "p_holm": 1.0
         },
         "adjusted": {
-          "odds_ratio": 1.542,
+          "odds_ratio": 1.54,
           "se": 0.562,
           "lo": 0.513,
-          "hi": 4.638,
+          "hi": 4.64,
           "p": 0.441,
           "p_holm": 1.0
         },
@@ -9220,21 +9220,21 @@
         "se": 9.108,
         "lo": 31.809,
         "hi": 67.512,
-        "relative_risk": 1.356,
+        "relative_risk": 1.36,
         "reference": false,
         "alone": {
-          "odds_ratio": 1.707,
+          "odds_ratio": 1.71,
           "se": 0.508,
           "lo": 0.63,
-          "hi": 4.625,
+          "hi": 4.62,
           "p": 0.293,
           "p_holm": 1.0
         },
         "adjusted": {
-          "odds_ratio": 2.049,
+          "odds_ratio": 2.05,
           "se": 0.486,
           "lo": 0.79,
-          "hi": 5.314,
+          "hi": 5.31,
           "p": 0.14,
           "p_holm": 1.0
         },
@@ -9260,7 +9260,7 @@
           "odds_ratio": 0.865,
           "se": 0.507,
           "lo": 0.32,
-          "hi": 2.338,
+          "hi": 2.34,
           "p": 0.775,
           "p_holm": 1.0
         },
@@ -9268,7 +9268,7 @@
           "odds_ratio": 0.917,
           "se": 0.488,
           "lo": 0.353,
-          "hi": 2.385,
+          "hi": 2.38,
           "p": 0.859,
           "p_holm": 1.0
         },
@@ -9288,10 +9288,10 @@
         "se": 6.488,
         "lo": 36.506,
         "hi": 61.937,
-        "relative_risk": 1.344,
+        "relative_risk": 1.34,
         "reference": false,
         "alone": {
-          "odds_ratio": 1.677,
+          "odds_ratio": 1.68,
           "se": 0.44,
           "lo": 0.709,
           "hi": 3.97,
@@ -9299,10 +9299,10 @@
           "p_holm": 1.0
         },
         "adjusted": {
-          "odds_ratio": 1.752,
+          "odds_ratio": 1.75,
           "se": 0.421,
           "lo": 0.767,
-          "hi": 4.002,
+          "hi": 4.0,
           "p": 0.183,
           "p_holm": 1.0
         },
@@ -9348,7 +9348,7 @@
           "odds_ratio": 0.666,
           "se": 0.56,
           "lo": 0.223,
-          "hi": 1.996,
+          "hi": 2.0,
           "p": 0.468,
           "p_holm": 1.0
         },
@@ -9356,7 +9356,7 @@
           "odds_ratio": 0.626,
           "se": 0.658,
           "lo": 0.173,
-          "hi": 2.273,
+          "hi": 2.27,
           "p": 0.477,
           "p_holm": 1.0
         },

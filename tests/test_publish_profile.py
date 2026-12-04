@@ -66,8 +66,10 @@ def test_every_part_validates_and_returns_its_csv_twins(study):
 
 
 def test_exported_json_has_no_nan_and_survives_a_round_trip(study):
-    for part in bundle.STUDY_PARTS['perfil-voto'][1:]:
-        data, _ = publish.STUDY_EXPORTERS['perfil-voto'][part](study)
+    meta, _ = publish.export_profile_meta(study, prov=fake_prov())
+    exported = [meta] + [publish.STUDY_EXPORTERS['perfil-voto'][part](study)[0]
+                         for part in bundle.STUDY_PARTS['perfil-voto'][1:]]
+    for data in exported:
         assert json.loads(json.dumps(data, allow_nan=False)) == data
 
 
@@ -110,6 +112,27 @@ def test_small_p_values_keep_three_significant_digits(study):
     assert frames['profiles'].iloc[0]['p_alone_holm'] == 4.57e-10
 
 
+def bundle_versions():
+    return ('direct', 'raw', 'recall', 'recall_turnout', 'cooked')
+
+
+def test_multiplicative_figures_keep_three_significant_digits_and_percentages_keep_decimals(study):
+    row = dict(study.profiles[1], relative_risk=0.00041234, pct=41.7504, lo=21.5473, hi=41.7504)
+    row['alone'] = dict(row['alone'], odds_ratio=0.0004123, lo=0.00041234, hi=1234.5, se=0.35012)
+    data, frames = publish.export_profile_profiles(dataclasses.replace(study, profiles=[row]))
+    out = data['rows'][0]
+    assert out['relative_risk'] == 0.000412 and out['alone']['odds_ratio'] == 0.000412
+    assert out['alone']['lo'] == 0.000412 and out['alone']['hi'] == 1230.0 and out['alone']['se'] == 0.35
+    assert out['pct'] == 41.75 and out['lo'] == 21.547 and out['hi'] == 41.75
+    assert frames['profiles'].iloc[0]['lo_alone'] == 0.000412
+
+
+def test_estimate_csv_raises_on_a_row_without_a_column(study):
+    broken = dataclasses.replace(study, estimate=study.estimate | {'errors': [{'version': 'raw', 'party': 'PP'}]})
+    with pytest.raises(KeyError):
+        publish.export_profile_estimate(broken)
+
+
 def test_estimate_csv_has_one_row_per_version_and_party(study):
     data, frames = publish.export_profile_estimate(study)
     frame = frames['estimate']
@@ -120,10 +143,6 @@ def test_estimate_csv_has_one_row_per_version_and_party(study):
     for key in ('versions', 'steps', 'errors', 'result', 'published', 'published_seats', 'seats', 'province_errors',
                 'calibration', 'undecided'):
         assert key in data
-
-
-def bundle_versions():
-    return ('direct', 'raw', 'recall', 'recall_turnout', 'cooked')
 
 
 def test_summary_sample_and_ideology_are_the_rows_of_the_study(study):
@@ -153,6 +172,8 @@ def test_meta_subtitle_states_the_two_errors_of_the_block_margin(study):
     changed = dataclasses.replace(study, summary=summary)
     text = publish.export_profile_meta(changed, prov=fake_prov())[0]['subtitle']
     assert '18,1 puntos' in text and '0,7 puntos' in text and '-' not in text.replace('29-N', '')
+    assert 'nuestra cocina (recuerdo de voto de 2023, participación e indecisos), 0,7 puntos' in text
+    assert 'calibrados' not in text
     assert 'provisional' in text
     final = dataclasses.replace(changed, election=study.election | {'provisional': False})
     assert 'provisional' not in publish.export_profile_meta(final, prov=fake_prov())[0]['subtitle']
