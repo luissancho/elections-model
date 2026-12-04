@@ -46,6 +46,8 @@ STUDY_TITLES = {'voto-cera': ('El voto CERA en España y el efecto de la «Ley d
                                 'puntos de media{tail}.'),
                 # The subtitle is not a template: ``ban._subtitle`` writes it from the summary, with ``BAN_INTRO``
                 # and the sentence the page says too (``studies.ban.texts.lead_sentence``)
+                # The subtitle is not a template: ``profile._subtitle`` writes it from the summary
+                'perfil-voto': ('Quién votó a quién el 29-N', None),
                 'andorra': ('El mercado de la fruta en Andorra: ¿aciertan más los sondeos «clandestinos» de última '
                             'hora?', None)}
 
@@ -681,6 +683,10 @@ from .shy import (  # noqa: E402
     export_shy_summary
 )
 
+from .profile import (  # noqa: E402
+    compute_for_publish as compute_profile_for_publish, export_profile_estimate, export_profile_ideology,
+    export_profile_meta, export_profile_profiles, export_profile_sample, export_profile_summary
+)
 from .ban import (  # noqa: E402
     compute_for_publish as compute_ban_for_publish, export_ban_cells, export_ban_elections, export_ban_houses,
     export_ban_latest, export_ban_meta, export_ban_pairs, export_ban_summary
@@ -700,11 +706,14 @@ STUDY_EXPORTERS = {'voto-cera': {'census': export_study_census, 'participation':
                                    'groups': export_shy_groups},
                    'andorra': {'summary': export_ban_summary, 'pairs': export_ban_pairs,
                                'elections': export_ban_elections, 'cells': export_ban_cells,
-                               'houses': export_ban_houses, 'latest': export_ban_latest}}
+                               'houses': export_ban_houses, 'latest': export_ban_latest},
+                   'perfil-voto': {'summary': export_profile_summary, 'sample': export_profile_sample,
+                                   'estimate': export_profile_estimate, 'profiles': export_profile_profiles,
+                                   'ideology': export_profile_ideology}}
 
 STUDY_META = {'voto-cera': export_study_meta, 'sesgo-cis': export_lean_meta, 'rebano': export_herd_meta,
               'voto-oculto': export_shy_meta,
-              'andorra': export_ban_meta}
+              'andorra': export_ban_meta, 'perfil-voto': export_profile_meta}
 
 # How each study is computed (``compute(data, writer)``), whether it has a registered prediction and whether its page
 # is live (recomputed with the data) rather than a fixed piece
@@ -712,7 +721,8 @@ STUDY_RUNNERS = {'voto-cera': {'compute': _cera_compute, 'registrable': True, 'l
                  'sesgo-cis': {'compute': compute_for_publish, 'registrable': False, 'live': True},
                  'rebano': {'compute': compute_herd_for_publish, 'registrable': False, 'live': True},
                  'voto-oculto': {'compute': compute_shy_for_publish, 'registrable': False, 'live': True},
-                 'andorra': {'compute': compute_ban_for_publish, 'registrable': False, 'live': True}}
+                 'andorra': {'compute': compute_ban_for_publish, 'registrable': False, 'live': True},
+                 'perfil-voto': {'compute': compute_profile_for_publish, 'registrable': False, 'live': False}}
 
 
 def publish_study(study_id: str, writer: BundleWriter, register: bool = False, force: bool = False,

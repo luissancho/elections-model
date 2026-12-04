@@ -33,7 +33,9 @@ class Publish(SequenceJob):
     or ``failed``.
 
     ``study`` computes a study (``voto-cera``, the CERA vote study, or ``sesgo-cis``, the lean of the CIS computed
-    from the published analyses and events, ``rebano`` or ``andorra``, the polls published abroad during the ban) and
+    from the published analyses and events, ``rebano`` or ``andorra``, the polls published abroad during the ban, or
+    ``perfil-voto``, the profile of the vote of the 29-N from the survey synthesis of the data folder and the published
+    event, which is not live: only this action publishes it) and
     overwrites ``studies/{study}/`` (``publish.publish_study``), updating its entry of the
     manifest. It needs ``study``, has no LOREG guard (it publishes no polls) and registers the prediction of the study
     only with ``register`` (and a clean tree; ``force`` replaces an existing registration;

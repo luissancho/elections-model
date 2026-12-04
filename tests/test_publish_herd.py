@@ -131,7 +131,7 @@ def test_publish_study_rebano_writes_every_part(tmp_path):
 
 def test_study_runners_know_which_studies_are_live():
     assert {s: r['live'] for s, r in publish.STUDY_RUNNERS.items()} == {
-        'voto-cera': False, 'sesgo-cis': True, 'rebano': True, 'voto-oculto': True, 'andorra': True}
+        'voto-cera': False, 'sesgo-cis': True, 'rebano': True, 'voto-oculto': True, 'andorra': True, 'perfil-voto': False}
 
 
 def test_export_herd_weeks_validates_and_flattens(study):

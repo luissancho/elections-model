@@ -31,7 +31,7 @@ lives under ``PREFIX`` (``DRY_PREFIX`` for dry runs) of ``app.fs`` and is immuta
             csv/
                 pollsters.csv polls.csv cycle.csv ban.csv ban-legal.csv results.csv districts.csv
                 model-shares.csv model-seats.csv model-blocks.csv model-ban.csv model-districts.csv series.csv
-        studies/{study}/                        one published study (voto-cera, sesgo-cis, rebano, voto-oculto, andorra), overwritten on each publication
+        studies/{study}/                        one published study (voto-cera, sesgo-cis, rebano, voto-oculto, andorra, perfil-voto), overwritten on each publication
             meta.json {part}.json               the parts of STUDY_PARTS[study]
             csv/
                 {name}.csv                      the tables of STUDY_CSV[study]
@@ -84,18 +84,20 @@ EVENT_PARTS = ('meta', 'pollsters', 'polls', 'cycle', 'ban', 'results', 'distric
 EVENT_SCHEMAS = {part: 'event-' + part for part in EVENT_PARTS}
 EVENT_CSV = ('pollsters', 'polls', 'cycle', 'ban', 'ban-legal', 'results', 'districts', 'model-shares', 'model-seats',
              'model-blocks', 'model-ban', 'model-districts', 'series')
-STUDIES = ('voto-cera', 'sesgo-cis', 'rebano', 'voto-oculto', 'andorra')
+STUDIES = ('voto-cera', 'sesgo-cis', 'rebano', 'voto-oculto', 'andorra', 'perfil-voto')
 STUDY_PARTS = {'voto-cera': ('meta', 'census', 'participation', 'vote', 'placement', 'prediction', 'sensitivity',
                            'majority', 'check'),
                'sesgo-cis': ('meta', 'summary', 'elections', 'houses', 'matrix', 'election'),
                'rebano': ('meta', 'summary', 'elections', 'current', 'weeks', 'chance'),
                'voto-oculto': ('meta', 'summary', 'elections', 'groups'),
-               'andorra': ('meta', 'summary', 'pairs', 'elections', 'cells', 'houses', 'latest')}
+               'andorra': ('meta', 'summary', 'pairs', 'elections', 'cells', 'houses', 'latest'),
+               'perfil-voto': ('meta', 'summary', 'sample', 'estimate', 'profiles', 'ideology')}
 STUDY_SCHEMAS = {'voto-cera': {part: 'study-' + part for part in STUDY_PARTS['voto-cera']},
                  'sesgo-cis': {part: 'sesgo-cis-' + part for part in STUDY_PARTS['sesgo-cis']},
                  'rebano': {part: 'rebano-' + part for part in STUDY_PARTS['rebano']},
                  'voto-oculto': {part: 'voto-oculto-' + part for part in STUDY_PARTS['voto-oculto']},
-                 'andorra': {part: 'andorra-' + part for part in STUDY_PARTS['andorra']}}
+                 'andorra': {part: 'andorra-' + part for part in STUDY_PARTS['andorra']},
+                 'perfil-voto': {part: 'perfil-voto-' + part for part in STUDY_PARTS['perfil-voto']}}
 STUDY_CSV = {'voto-cera': ('census-series', 'census-provinces', 'census-countries', 'participation', 'vote', 'ecological',
                            'last-seat', 'sensitivity-grid', 'sensitivity-scenarios', 'placement-grid',
                            'majority-grid', 'majority-new-electors', 'majority-placement', 'majority-provinces',
@@ -103,7 +105,8 @@ STUDY_CSV = {'voto-cera': ('census-series', 'census-provinces', 'census-countrie
              'sesgo-cis': ('elections', 'houses', 'matrix', 'election-houses'),
              'rebano': ('elections', 'weeks', 'robustness', 'chance'),
              'voto-oculto': ('elections', 'groups'),
-             'andorra': ('pairs', 'elections', 'cells', 'houses', 'latest-polls')}
+             'andorra': ('pairs', 'elections', 'cells', 'houses', 'latest-polls'),
+             'perfil-voto': ('estimate', 'profiles')}
 STUDY_CSV_OF = {'voto-cera': {'census': ('census-series', 'census-provinces', 'census-countries'),
                               'participation': ('participation',), 'vote': ('vote', 'ecological'),
                               'prediction': ('last-seat',),
@@ -117,7 +120,8 @@ STUDY_CSV_OF = {'voto-cera': {'census': ('census-series', 'census-provinces', 'c
                            'chance': ('chance',)},
                 'voto-oculto': {'elections': ('elections',), 'groups': ('groups',)},
                 'andorra': {'pairs': ('pairs',), 'elections': ('elections',), 'cells': ('cells',), 'houses': ('houses',),
-                            'latest': ('latest-polls',)}}
+                            'latest': ('latest-polls',)},
+                'perfil-voto': {'estimate': ('estimate',), 'profiles': ('profiles',)}}
 DATE_RE = re.compile(r'^\d{4}-\d{2}-\d{2}$')
 RUN_ID_RE = re.compile(r'^\d{8}-\d{6}$')
 ROUTE_ALIAS_RE = re.compile(r'^[0-9a-z_\-]+$')
@@ -125,6 +129,31 @@ ROUTE_ALIAS_RE = re.compile(r'^[0-9a-z_\-]+$')
 NULLABLE_STR = (str, type(None))
 NULLABLE_INT = (int, type(None))
 NULLABLE_LIST = (list, type(None))
+NULLABLE_NUM = (int, float, type(None))
+
+
+def _profile_summary_schema() -> dict:
+    """The keys of the summary of the study ``perfil-voto`` (the parties are the ones the study profiles, M10): figures
+    that cannot be computed are null, the counts are integers."""
+    parties = ('pp', 'psoe', 'vox', 'fa')
+    versions = ('direct', 'raw', 'recall', 'recall_turnout', 'cooked', 'published')
+    keys = [f'recall_{cell}_{side}' for cell in ('psoe', 'pp', 'abst') for side in ('sample', 'country')]
+    keys += [f'{name}{kind}_{version}' for name in ('psoe_pp', 'block_margin') for kind in ('', '_error')
+             for version in versions]
+    keys += ['psoe_pp_result', 'block_margin_result', 'pp_vox_cooked', 'pp_vox_result']
+    keys += [f'error_{party}_{version}' for party in parties for version in ('raw', 'cooked')]
+    keys += [f'{name}_{party}' for party in parties for name in ('cooked', 'result', 'seats_cooked', 'seats_result')]
+    keys += [f'province_mean{kind}_{party}' for party in ('pp', 'psoe', 'vox') for kind in ('_error', '_abs_error')]
+    keys += [f'{name}_{key}' for name in ('recall', 'result') for key in ('cells', 'folded', 'clamped')]
+    keys += [f'n_effective_{key}' for key in ('cis', 'cooked', 'profile')]
+    keys += [f'design_effect_{key}' for key in ('cis', 'cooked', 'profile')]
+    schema = {key: NULLABLE_NUM for key in keys}
+    schema |= {key: int for key in ('n_undecided', 'n_unresolved', 'n_respondents', 'n_turnout', 'n_profile',
+                                    'n_coefficients', 'n_estimated_alone', 'n_estimated_adjusted', 'n_holm_alone',
+                                    'n_holm_adjusted', 'n_fades')}
+    return schema | {'profile_counts': list}
+
+
 SCHEMAS = {
     'manifest': {'contract': int, 'updated_at': NULLABLE_STR, 'scopes': dict, 'studies': dict, 'freeze': dict,
                  'attribution': dict},
@@ -235,6 +264,15 @@ SCHEMAS = {
     'andorra-houses': {'rows': list, 'big_rows': list},
     'andorra-latest': {'scope': str, 'event_date': str, 'label': str, 'parties': list, 'polls': list,
                        'consensus': (dict, type(None)), 'frozen': (dict, type(None)), 'official': dict, 'error': dict},
+    'perfil-voto-meta': {'study': str, 'title': str, 'subtitle': str, 'election': dict, 'params': dict, 'inputs': dict,
+                         'sources': list, 'commit': NULLABLE_STR, 'dirty': bool, 'versions': dict, 'seconds': dict},
+    'perfil-voto-summary': _profile_summary_schema(),
+    'perfil-voto-sample': {'rows': list},
+    'perfil-voto-estimate': {'versions': dict, 'steps': list, 'errors': list, 'result': dict, 'published': dict,
+                             'published_seats': list, 'seats': dict, 'province_errors': list, 'calibration': dict,
+                             'undecided': dict},
+    'perfil-voto-profiles': {'rows': list},
+    'perfil-voto-ideology': {'rows': list},
 }
 
 
