@@ -279,6 +279,54 @@ aprobó el 2026-12-04 sin cambios. La página se construye igual que la maqueta:
 - **Fuente del CIS.** El enlace va a la portada del CIS.
 - **Sin comprobar en la maqueta:** las fuentes web y los colores de los partidos; la página usa los del sitio.
 
+## Cierre
+
+**Lo que existe** (rama `analisis-perfil-voto`, sin fusionar, sin publicar y sin desplegar):
+
+- La síntesis `data/perfil-voto/` y su carga (`load respondents`).
+- El cálculo en `mtpy/lib/studies/profile/` (`data`, `weights`, `estimate`, `stats`, `study`).
+- La publicación en `mtpy/lib/publish/profile.py`: seis partes y dos CSV; estudio fijo, fuera de la tarea diaria.
+- La página `/analisis/perfil-voto` (`mtpy/lib/pages/profile.py`, plantilla, módulo JS y estilos), enlazada desde el
+  índice de Análisis y desde «El sesgo del CIS de Tezanos».
+
+**Cifras con los datos reales** (resultado provisional): cocina PP 26,58 · PSOE 28,16 · VOX 21,58 · FA 6,63; escaños
+PSOE 118, PP 110, VOX 83, FA 11; error del margen Izquierda − Derecha: +17,60 con los pesos del CIS, +10,75 el CIS
+publicado (aproximado) y +0,44 la cocina; 240 coeficientes, 122 pasan Holm a solas, 65 con todas las variables y 23
+se desvanecen. La maqueta lleva las cifras de antes del arreglo de UPN (PP 26,48, error +0,54).
+
+**Decisiones tomadas al construir:**
+
+- El error estándar de la regresión es el sándwich de encuesta (los pesos al cuadrado en el centro): el de statsmodels
+  con `freq_weights` sale un 20 % corto.
+- Las filas en una casilla sin objetivo positivo conservan su peso en la calibración.
+- Tras el ajuste al 29-N, un factor por provincia lleva cada una a su parte del voto a candidaturas: los pesos de los
+  perfiles reproducen el reparto del voto a candidaturas, no el porcentaje sobre voto válido.
+- Los votos de UPN en 2023 van a la casilla del PP del recuerdo (`recall_codes.aliases`), como quienes recuerdan
+  haber votado a UPN.
+- Los escaños se reparten con `Simulator.alloc_seats` y el umbral del 3 % sobre el voto válido estimado de la provincia.
+
+**Sin verificar:**
+
+- Los colores de los partidos frente al catálogo publicado (en local, el catálogo de pruebas).
+- La descarga de las imágenes de las tarjetas (los botones están y el nombre del fichero cambia con el voto).
+- Los hechos de M14 frente a los PDF del CIS, que no están en `files/cis/3584/`.
+- Que la imagen de ECS lleve `data/perfil-voto/`.
+- Los errores estándar no recogen los estratos ni los conglomerados del CIS.
+
+**Lista de Luis:**
+
+- Decidir dos textos que la revisión final cuestiona: «El voto de cada persona sigue siendo el que declaró en octubre»
+  (5.520 indecisos reciben partido por simpatía, probabilidad o cercanía) y el paréntesis del subtítulo, que atribuye
+  toda la diferencia a la cocina cuando la versión de los pesos del CIS lleva la misma participación y los mismos
+  indecisos.
+- Decidir si la cercanía a Sumar, IU, Compromís, Comuns, Más Madrid, CHA, MÉS y Unidas Podemos cuenta para FA (47
+  indecisos, una décima de FA; hoy van a «otros»).
+- Decidir si la fuente del resultado provisional del 29-N se llama «Infoelectoral».
+- Revisar el resto de textos.
+- Guardar la nota de la estimación y el informe técnico del CIS en `files/cis/3584/`.
+- Fusionar en `dev`, publicar en S3 (`publish` con `what: study`, `study: perfil-voto`) y desplegar la imagen.
+- Rehacer con el escrutinio definitivo.
+
 ## Tras el escrutinio definitivo
 
 Rehacer el estudio con el resultado definitivo del 29-N y, si el CIS publica los microdatos definitivos del 3584,
