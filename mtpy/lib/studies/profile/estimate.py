@@ -81,6 +81,8 @@ def recall_targets(results: Results, mapping: dict) -> pd.DataFrame:
 
     The abstention is `registered − registered_cera − counted + counted_cera`. The votes by candidature of
     `Results.votes` are not split between the CERA and the residents, so they are used as they are.
+    The candidature, blank and invalid votes thus include the CERA while the electors do not, so the share of the
+    abstention is slightly understated.
 
     Parameters
     ----------
@@ -261,7 +263,8 @@ def errors(versions: dict[str, pd.Series], published: pd.Series, result: pd.Seri
     published : pd.Series
         The estimate the CIS published (a party it does not publish is left out); it goes as the version `published`.
     result : pd.Series
-        The real result, in percent of the valid vote; its parties are the ones compared.
+        The real result, in percent of the valid vote; its parties are the ones compared. The block margin of the
+        `published` estimate counts the parties the CIS did not publish as 0, so it is approximate.
     blocks : dict
         The siglas of `Izquierda` and `Derecha`.
 
@@ -317,7 +320,8 @@ def province_errors(frame: pd.DataFrame, weights: pd.Series, votes: pd.Series, r
     """
     estimates = {}
     for province, group in frame.groupby(PROVINCE):
-        if province in result_by_province.index:
+        if province in result_by_province.index and (~votes[group.index].isin(EXCLUDED)
+                                                     & (weights[group.index] > 0)).any():
             estimates[province] = shares(votes[group.index], weights[group.index])
     estimated = pd.DataFrame(estimates).T.reindex(columns=list(parties)).fillna(0.0)
     diff = estimated - result_by_province.reindex(estimated.index)[list(parties)]

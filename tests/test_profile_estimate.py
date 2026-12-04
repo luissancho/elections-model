@@ -69,7 +69,7 @@ def test_cook_recall_lowers_the_overrepresented_party_and_has_five_versions():
     frame = synthetic()
     cooked = cook(frame, PARAMS, synthetic_targets())
     assert set(cooked.versions) == {'direct', 'raw', 'recall', 'recall_turnout', 'cooked'}
-    assert cooked.versions['raw']['PSOE'] == pytest.approx(200 / 3 * 100 / 100 * 1.0, rel=1e-6)
+    assert cooked.versions['raw']['PSOE'] == pytest.approx(100 * 200 / 300)
     assert cooked.versions['recall']['PSOE'] < cooked.versions['raw']['PSOE']
     assert cooked.versions['recall']['PSOE'] == pytest.approx(50.0, abs=0.5)
     assert cooked.weights.sum() == pytest.approx(len(frame))
@@ -96,13 +96,29 @@ def test_block_margin_ignores_missing_siglas_and_aa():
     assert block_margin(values.drop('FA'), BLOCKS) == pytest.approx(-5.0)
 
 
-def test_seats_threshold_over_the_province_valid_vote():
-    votes = pd.Series(['PP'] * 450 + ['PSOE'] * 300 + ['VOX'] * 220 + ['UP'] * 29 + ['BLANK'] * 1)
+def seats_of(votes: pd.Series, n_seats: int) -> dict:
     frame = pd.DataFrame({'PROV': [1] * len(votes)})
-    weights = pd.Series(1.0, index=frame.index)
-    totals = pd.DataFrame({'n_seats': [4]}, index=pd.Index([1], name='region_id'))
-    result = seats(frame, weights, votes, totals)
-    assert result.to_dict() == {'PP': 2, 'PSOE': 1, 'VOX': 1, 'UP': 0}
+    totals = pd.DataFrame({'n_seats': [n_seats]}, index=pd.Index([1], name='region_id'))
+    return seats(frame, pd.Series(1.0, index=frame.index), votes, totals).to_dict()
+
+
+def test_seats_dhondt_by_province():
+    votes = pd.Series(['PP'] * 450 + ['PSOE'] * 300 + ['VOX'] * 220 + ['UP'] * 29 + ['BLANK'] * 1)
+    assert seats_of(votes, 4) == {'PP': 2, 'PSOE': 1, 'VOX': 1, 'UP': 0}
+
+
+def test_seats_threshold_decides_for_a_party_at_2_9_percent():
+    # with 40 seats UP (2.9 %) would win one without the threshold
+    votes = pd.Series(['PP'] * 500 + ['PSOE'] * 471 + ['UP'] * 29)
+    assert seats_of(votes, 40) == {'PP': 21, 'PSOE': 19, 'UP': 0}
+
+
+def test_seats_blank_counts_in_the_base_but_gets_no_seats():
+    # UP has 3.26 % of the candidatures but 2.96 % of candidatures + blank: no seat; BLANK and OTHER never get one
+    votes = pd.Series(['PP'] * 500 + ['PSOE'] * 470 + ['UP'] * 33 + ['BLANK'] * 100 + ['OTHER'] * 10)
+    result = seats_of(votes, 40)
+    assert result['UP'] == 0 and sum(result.values()) == 40
+    assert not {'BLANK', 'OTHER'} & set(result)
 
 
 def test_errors_are_estimate_minus_result():
@@ -144,3 +160,13 @@ def test_province_errors_mean_signed_and_absolute():
     assert rows['PP']['mean_error'] == pytest.approx((10.0 + 40.0) / 2)
     assert rows['PSOE']['mean_error'] == pytest.approx((-10.0 - 40.0) / 2)
     assert rows['PSOE']['mean_abs_error'] == pytest.approx(25.0)
+
+
+def test_province_errors_skips_a_province_without_valid_vote():
+    frame = pd.DataFrame({'PROV': [1, 1, 2, 2]})
+    votes = pd.Series(['PP', 'PSOE', 'UND', 'ABST'])
+    weights = pd.Series(1.0, index=frame.index)
+    result = pd.DataFrame({'PP': [40.0, 60.0], 'PSOE': [60.0, 40.0], 'VOX': [0.0, 0.0]},
+                          index=pd.Index([1, 2], name='region_id'))
+    rows = {row['party']: row for row in province_errors(frame, weights, votes, result)}
+    assert rows['PP']['n'] == 1 and rows['PP']['mean_error'] == pytest.approx(10.0)
