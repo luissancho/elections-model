@@ -94,6 +94,9 @@
    "1601": "PNV",
    "1602": "EHB"
   },
+  "aliases": {
+   "UPN": "PP"
+  },
   "abstention": [
    9997
   ],

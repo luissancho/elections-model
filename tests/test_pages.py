@@ -7277,7 +7277,7 @@ def test_profile_page_compares_with_the_published_estimate_only_when_closer(api,
     page = html(call(api, '/analisis/perfil-voto')[2])
     text = flat_text(page)
     assert question_verdicts(page)[1] == 'ACIERTA LOS BLOQUES' and 'frente a los 0,8' not in text
-    assert 'a 1,2 puntos del resultado; la estimación que publicó el CIS se queda a 0,8 y sus pesos, a 24,7.' in text
+    assert 'a 1,2 puntos del resultado; la estimación que publicó el CIS se queda a 0,8 puntos y sus pesos, a 24,7.' in text
 
 
 def test_profile_page_writes_a_dash_for_the_missing_counts(api, fresh_app):

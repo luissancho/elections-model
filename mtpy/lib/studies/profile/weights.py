@@ -37,6 +37,7 @@ def _label_codes(codes: pd.Series, mapping: dict, kinds: dict, missing: str) -> 
     lookup.update({str(code): sigla for code, sigla in mapping['map'].items()})
 
     def label(code):
+        """The label of one raw code: the lookup, `missing` for a missing answer, `OTHER` for an unknown code."""
         if pd.isna(code):
             return missing
         return lookup.get(str(int(code)) if float(code).is_integer() else str(code), OTHER)

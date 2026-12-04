@@ -438,6 +438,7 @@ def margin_rows(summary: Optional[dict], is_provisional: bool, colors: Optional[
     lo = -max(5, -(-abs(min(0, *values)) // 5) * 5)
 
     def x(v):
+        """Position of a value on the axis, in percent of its width."""
         return 100 * (v - lo) / (hi - lo)
 
     zero = x(0)
@@ -508,12 +509,14 @@ def versions_table(estimate: Optional[dict], provisional: bool = False, approxim
               'raw': _get(estimate, 'versions', 'raw') or {}, 'cooked': _get(estimate, 'versions', 'cooked') or {}}
 
     def seat_text(key, party):
+        """Seats of a party in a version: the range of the published one, the central count otherwise."""
         if key == 'published':
             return '{}–{} esc.'.format(*ranges[party]) if party in ranges else DASH
         found = (seats.get(key) or {}).get(party) if key in ('result', 'cooked') else None
         return '{} esc.'.format(fmt_int(found)) if _is_num(found) else DASH
 
     def margin(key, party):
+        """The result or the estimate of the block margin for a party row."""
         row = (errors.get('cooked' if key == 'result' else key) or {}).get(party) or {}
         return row.get('result') if key == 'result' else row.get('estimate')
 
@@ -565,6 +568,7 @@ def steps_table(estimate: Optional[dict], turnout_min=9) -> list:
         margins = errors.get(key) or {}
 
         def cell(value, move, signed_value=False):
+            """A table cell: the value and, when the step is known, its move."""
             if step is None or not _is_num(move):
                 return {'value': signed(value) if signed_value else number(value, 1), 'move': None, 'dir': None}
             return {'value': signed(value) if signed_value else number(value, 1), 'move': signed(move),
@@ -605,6 +609,7 @@ def step_sentences(estimate: Optional[dict]) -> str:
             continue
 
         def part(group, verb):
+            """The clause of the parties that moved the same way, with their change."""
             return '{} {}'.format(verb, names(['{} ({})'.format(TO[p], signed(parties[p])) for p in group])) \
                 if group else ''
 
@@ -759,6 +764,7 @@ def texts(meta: Optional[dict], summary: Optional[dict], sample: Optional[dict],
 
     if all(_is_num(x) for x in (raw, published, cooked)):
         def moved(new):
+            """The sentence of a figure that moves the raw one to `new`."""
             return 'la {} a {}: corrige {}'.format('baja' if new < raw else 'sube', number(new), points(raw - new))
 
         share = ' El CIS corrige {} (el {}) de lo que corrige el recuerdo.'.format(
@@ -820,7 +826,7 @@ def texts(meta: Optional[dict], summary: Optional[dict], sample: Optional[dict],
         elif q2['label'] == 'ACIERTA LOS BLOQUES':
             # a hit, but the published estimate was closer still: the figures side by side, no «frente a»
             q2_sum = ('Con los mismos datos, la cocina deja el margen entre la izquierda y la derecha a {} puntos del '
-                      'resultado; la estimación que publicó el CIS se queda a {}{}.').format(
+                      'resultado; la estimación que publicó el CIS se queda a {} puntos{}.').format(
                 points(err_cooked), points(err_published),
                 ' y sus pesos, a {}'.format(points(err_raw)) if _is_num(err_raw) else '')
         else:
@@ -843,6 +849,7 @@ def texts(meta: Optional[dict], summary: Optional[dict], sample: Optional[dict],
     top, vanish = q3['top'], q3['vanish']
 
     def vanish_text(verb_one, verb_many):
+        """The sentence of the variables that fade, in singular or plural."""
         return '{} {}'.format(upper_first(names([VARIABLE_PROSE.get(v, v) for v in vanish])),
                               verb_one if len(vanish) == 1 else verb_many)
 

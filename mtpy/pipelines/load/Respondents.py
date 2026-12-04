@@ -56,12 +56,14 @@ class Respondents(ScopePipeline):
         from ...lib.studies.profile.data import STUDY_SCOPE, load_params, read_microdata, write_respondents
 
         def real(save):
+            """Read the microdata and, when saving, write the respondents file; the number of rows."""
             app = App.get_()
             params = load_params(app.data)
             files = FileSystem(app.fspath)
             return write_respondents(files, app.data, params) if save else len(read_microdata(files, params))
 
         def work():
+            """Run the action for the scope, or skip a scope other than the study's."""
             if chunk != STUDY_SCOPE:
                 return {'status': 'skipped', 'action': 'respondents',
                         'reason': 'the study is national ({})'.format(STUDY_SCOPE)}

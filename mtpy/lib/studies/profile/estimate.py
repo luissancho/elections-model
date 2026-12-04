@@ -63,16 +63,19 @@ def recall_mapping(results: Results, params: dict) -> dict[str, str | None]:
     results : Results
         The results of the previous election (`Results.siglas` gives the sigla of each candidature).
     params : dict
-        The parameters of the study; the cells are the siglas of `recall_codes['map']`.
+        The parameters of the study; the cells are the siglas of `recall_codes['map']` and `recall_codes['aliases']`
+        sends the sigla of a candidature to the cell its recallers are labelled with (UPN to PP).
 
     Returns
     -------
     dict[str, str | None]
         Candidature full name to its recall cell, `None` for the candidatures that are not one (they go to `OTHER`).
     """
-    cells = set(params['recall_codes']['map'].values())
-    return {name: results.siglas.get(name) if results.siglas.get(name) in cells else None
-            for name in results.votes.columns}
+    recall_codes = params['recall_codes']
+    cells = set(recall_codes['map'].values())
+    aliases = recall_codes.get('aliases', {})
+    sigla = {name: aliases.get(results.siglas.get(name), results.siglas.get(name)) for name in results.votes.columns}
+    return {name: sigla[name] if sigla[name] in cells else None for name in results.votes.columns}
 
 
 def recall_targets(results: Results, mapping: dict) -> pd.DataFrame:

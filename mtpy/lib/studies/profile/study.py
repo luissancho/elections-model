@@ -179,6 +179,7 @@ def _calibration(report: pd.DataFrame) -> dict:
 def _steps(versions: dict, blocks: dict, parties: list) -> list:
     """What each step of the cooking moves: the change by party, in PSOE − PP and in the block margin."""
     def margin(values):
+        """The margin PSOE − PP of a version, in points."""
         return float(values.get('PSOE', 0.0) - values.get('PP', 0.0))
 
     rows = []

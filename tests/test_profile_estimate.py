@@ -40,6 +40,18 @@ def test_recall_targets_resident_census_and_other():
     assert targets.loc[1, 'PP'] == 400 and targets.loc[2, 'PSOE'] == 250
 
 
+def test_recall_aliases_fold_a_candidature_into_the_cell_of_its_recallers():
+    results = make_results()
+    results.votes['UNION NAVARRA'] = [15, 5]
+    results.siglas['UNION NAVARRA'] = 'UPN'
+    params = {**PARAMS, 'recall_codes': {**RECALL_CODES, 'aliases': {'UPN': 'PP'}}}
+    mapping = recall_mapping(results, params)
+    assert mapping['UNION NAVARRA'] == 'PP' and mapping['MINI'] == 'PP'
+    targets = recall_targets(results, mapping)
+    assert targets.loc[1, 'PP'] == 400 + 20 + 15 and targets.loc[2, 'PP'] == 300 + 10 + 5
+    assert targets.loc[1, 'OTHER'] == 30 + 20  # only blank and invalid are left
+
+
 def test_shares_excludes_undecided_abstention_and_null():
     votes = pd.Series(['PP', 'PSOE', 'BLANK', 'UND', 'ABST', 'NULL', 'PP'])
     weights = pd.Series([1.0, 1.0, 1.0, 5.0, 5.0, 5.0, 1.0])
