@@ -2,7 +2,8 @@
 Server-rendered web pages: routes, the Jinja2 environment, formatting filters and page contexts.
 
 The package has one module per page (``inicio``, ``promedios``, ``escanos``, ``casas``, ``elecciones``, ``metodo``,
-``backtest``, ``analisis``, ``sondeos``, ``privacidad``, with the view models of the CERA study in ``cera``, the card «Escaños que
+``backtest``, ``analisis``, ``sondeos``, ``privacidad``, with the view models of the CERA study in ``cera`` and those of
+the studies in ``lean``, ``herd``, ``shy``, ``ban`` and ``profile``, the card «Escaños que
 bailan» of the event page in ``seat_odds`` and the layout of its drawings in ``seat_charts``),
 plus ``common`` (routes, messages, environment and shared context), ``filters`` (formatting filters), ``crawlers``
 (``/robots.txt`` and ``/sitemap.xml``, the files for the crawlers), ``structured`` (the schema.org blocks of the
@@ -20,7 +21,7 @@ The formatting filters follow the rules of ``web/dist/js/format.js``. Like ``web
 does not import the model nor ``publish``, so the web workers stay light.
 """
 from .analisis import (ARTICLE, CSV_LABELS, QUESTIONS, STUDIES, VERDICTS, analisis_context, ban_context, cera_context,
-                       herd_context, lean_context, shy_context, study_cards, study_context, study_part,
+                       herd_context, lean_context, profile_context, shy_context, study_cards, study_context, study_part,
                        study_published_at, verdict_rows)
 from .backtest import backtest_context, backtest_part, model_record, project
 from .casas import (ANALYSIS_CSV, HERDING_KEYS, MTYPE_DEFAULT, MTYPE_LABELS, PATH_COLUMNS, RANKING_COLUMNS, RANKING_KEYS,
@@ -56,7 +57,7 @@ from .filters import (DASH, MONTHS, bar_sides, bar_width, delta_badge, delta_tex
                       fmt_int, fmt_num, fmt_pct, fmt_prob, fmt_range, gradient, rng_cell, shade, shade_around,
                       shade_scale, snippet)
 from .inicio import INTRO, card_headline, event_cards, inicio_context
-from . import ban, herd, lean, shy
+from . import ban, herd, lean, profile, shy
 from .metodo import (METODO_SECTIONS, NATIONAL_SCOPE, SECTIONS, method_href, metodo_context, metodo_section_context,
                      national_figures, quality_rubric, subpages, thresholds_rows)
 from .privacidad import CONSENT_MONTHS, analytics_config, privacidad_context

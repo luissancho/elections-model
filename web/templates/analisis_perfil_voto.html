@@ -1,0 +1,248 @@
+{% extends 'base.html' %}
+{% block title %}{{ study_meta.get('title') or 'Quién votó a quién el 29-N' }}{% endblock %}
+{% block heading %}{% endblock %}
+{% block description %}{{ study_meta.get('subtitle') or 'Por qué falló el CIS, qué da una cocina por recuerdo de voto y quién votó a cada partido, con los microdatos de su encuesta preelectoral.' }}{% endblock %}
+{% block scripts %}
+  <script type="module" src="/dist/js/pages/analisis-perfil-voto.js"></script>
+{% endblock %}
+{% block content %}
+{% import '_macros.html' as m %}
+{#- The square button that downloads a card of this page as an image: file by `slug`, signed with the study. -#}
+{% macro shot(slug) -%}{{ m.card_image_button(site_title|lower ~ '-perfil-voto-' ~ slug ~ '.png', (study_meta.get('title') or 'Quién votó a quién el 29-N') ~ ' · ' ~ site_host ~ ' · ' ~ author_handle) }}{%- endmacro %}
+{#- The head of a question card: the number, the question and the verdict pill. -#}
+{% macro qhead(n, verdict) -%}
+<div class="qh"><div class="qn">{{ n }}</div><h2 class="qt">{{ verdict.question }}</h2><span class="verdict">{{ verdict.label }}<i></i></span></div>
+{%- endmacro %}
+{#- A card-link of the summary: the number and the question, the verdict and one sentence. -#}
+{% macro answer(verdict, n, text) -%}
+<a class="{{ verdict.tone }}" href="#p{{ n }}"><div class="k">PREGUNTA {{ n }}</div><div class="tt">{{ verdict.question }}</div><div class="vv">{{ verdict.label }}</div><p>{{ text }}</p></a>
+{%- endmacro %}
+{#- A cell of the table of the steps (question 2): the level and, under it, its change against the previous step. -#}
+{% macro table_cell(cell) -%}<td>{{ cell.value }}{% if cell.move is not none %}<span class="dl {{ cell.dir }}">{{ cell.move }}</span>{% endif %}</td>{%- endmacro %}
+{#- Every sentence of the texts goes on one line: the tests read them whole. -#}
+{% set v1, v2, v3 = verdicts.q1, verdicts.q2, verdicts.q3 %}
+{% set n_undecided, n_unresolved = summary.get('n_undecided'), summary.get('n_unresolved') %}
+    <div id="content" class="stack pv-page">
+      <header id="study-head">
+        <div class="tags">
+          <span class="pill brand">Análisis</span>
+          <span class="pill">Encuesta preelectoral del CIS · estudio {{ texts.study }} · {{ texts.n }} entrevistas del {{ texts.span }}</span>
+          {% if provisional %}<span class="pill warn">Resultado del 29-N provisional</span>{% endif %}
+        </div>
+        <h1 class="study-title">{{ study_meta.get('title') or 'Quién votó a quién el 29-N' }}</h1>
+        {% if study_meta.get('subtitle') %}<p class="study-subtitle">{{ study_meta.subtitle }}</p>{% endif %}
+        <p class="pv-byline">Por <b>Luis Sancho</b> · <a href="{{ author_url }}">{{ author_handle }}</a></p>
+        {% if sources %}<p class="pv-source">{{ sources[0].label }}</p>{% endif %}
+        <div class="intro">
+          <p><b>La encuesta.</b> Del {{ texts.span }}, el CIS preguntó a {{ texts.n }} personas a quién pensaban votar el {{ texts.election_day_short }}: es una encuesta de intención de voto, hecha un mes antes de las elecciones. El CIS ha publicado un avance de sus microdatos, las respuestas de cada entrevistado, y con ellos hemos hecho dos cosas.</p>
+          <p><b>Estimar el voto.</b> Hemos cocinado la intención de voto como lo haría una encuestadora, con el recuerdo de voto de {{ texts.previous_year }}, la probabilidad de ir a votar y los indecisos, y la hemos comparado con la estimación que publicó el CIS y con el resultado.</p>
+          <p><b>Ver quién votó a quién.</b> Hemos ajustado después los pesos de las entrevistas al resultado del 29-N en cada provincia y hemos medido qué se asocia con el voto a cada partido: la edad, la religiosidad, la clase social y {{ texts.other_variables_word }} variables más, una a una y todas a la vez. El voto de cada persona sigue siendo el que declaró en octubre; lo que cambia es cuánto pesa.</p>
+          {% if provisional %}<p><b>Resultado provisional.</b> El resultado del 29-N de estas cuentas es el del escrutinio provisional. Con el definitivo, las rehacemos.</p>{% endif %}
+        </div>
+      </header>
+      <nav class="section-nav toc" aria-label="Secciones">
+        <a href="#resumen">Resumen</a>
+        <a href="#p1" class="{{ v1.tone }}">1 · ¿Por qué falló el CIS?</a>
+        <a href="#p2" class="{{ v2.tone }}">2 · ¿Qué da una cocina?</a>
+        <a href="#p3" class="{{ v3.tone }}">3 · ¿Quién votó a cada partido?</a>
+        <a href="#metodo">Cómo lo hemos hecho</a>
+        <a href="#datos">Datos</a>
+      </nav>
+      {{ m.kpis(kpis) }}
+      {{ m.card_start('resumen', 'Tres preguntas, tres respuestas', texts.lead ~ ' Con los microdatos de esa misma encuesta respondemos tres preguntas.', classes='shot') }}
+        {{ shot('resumen') }}
+        <div class="three">
+          {{ answer(v1, 1, texts.q1_card) }}
+          {{ answer(v2, 2, texts.q2_card) }}
+          {{ answer(v3, 3, texts.q3_card) }}
+        </div>
+        <p class="note blue">Es una encuesta de intención de voto hecha un mes antes de votar, no un sondeo a pie de urna: el voto de cada entrevistado es el que declaró en octubre. Para estimar el resultado lo pesamos sólo con lo que se sabía antes de votar; para ver quién votó a quién, con el resultado del 29-N.</p>
+      {{ m.card_end() }}
+      <section class="card qcard shot {{ v1.tone }}" id="p1">
+        {{ shot('pregunta-1') }}
+        {{ qhead(1, v1) }}
+        <p class="lead">Para estimar el voto, una encuesta tiene que parecerse al país. Una forma de comprobarlo es preguntar qué se votó en las elecciones anteriores y compararlo con lo que de verdad se votó. El CIS lo preguntó: qué votó cada entrevistado en julio de {{ texts.previous_year }}.</p>
+        <p class="ctitle">Lo que recuerda la muestra frente a lo que votó el país en {{ texts.previous_year }}</p>
+        <p class="csub">% de los entrevistados que podían votar en {{ texts.previous_year }} y recuerdan qué hicieron, con los pesos del CIS · el país: resultado de {{ texts.previous_year }} sobre el censo de residentes en España, abstención incluida</p>
+        <div class="pv-legend"><span><i style="background:{{ sample_color }}"></i>La muestra, con los pesos del CIS</span><span><i style="background:{{ country_color }}"></i>El país, resultado de {{ texts.previous_year }}</span></div>
+        <div class="pv-pairs" role="img" aria-label="Recuerdo de voto de {{ texts.previous_year }} en la muestra, con los pesos del CIS, frente al resultado de {{ texts.previous_year }}">
+          {% for row in sample_rows %}
+          <div class="pv-pair"><div class="lab">{{ row.label }}</div><div class="bars"><div class="pv-pb"><i style="width:{{ row.sample_width }}%;background:{{ sample_color }}"></i><b>{{ row.sample }}</b></div><div class="pv-pb"><i style="width:{{ row.country_width }}%;background:{{ country_color }}"></i>{{ row.country }}</div></div></div>
+          {% endfor %}
+        </div>
+        <p class="tnote">{{ texts.sample_note }}</p>
+        <h3>PSOE − PP, en cuatro versiones</h3>
+        <p class="lead">La ventaja del PSOE sobre el PP en los microdatos con los pesos del CIS, en la estimación que publicó el CIS, en los mismos microdatos con nuestra cocina y en el resultado. Las dos versiones de los microdatos cuentan a los mismos votantes y reparten igual a los indecisos: sólo cambia el peso de cada entrevista.</p>
+        <p class="csub">Puntos de voto: PSOE − PP · a la derecha del 0, por delante el PSOE; a la izquierda, el PP</p>
+        <div class="pv-div" role="img" aria-label="PSOE − PP con los pesos del CIS, en la estimación publicada, con nuestra cocina y en el resultado">
+          {% for row in margin.rows %}
+          <div class="pv-drow"><div class="lab">{{ row.label }}<small>{{ row.sub }}</small></div><div class="pv-dtrack"><span class="zero" style="left:{{ margin.zero }}%"></span><span class="fill" style="left:{{ row.left }}%;width:{{ row.width }}%;background:{{ row.color }}"></span><span class="val" style="{{ row.side }}:calc({{ row.at }}% + 6px)">{{ row.value }}</span></div></div>
+          {% endfor %}
+          <div class="pv-daxis"><span></span><div><span>← PP delante</span><span>PSOE delante →</span></div></div>
+        </div>
+        {% if texts.margin_note %}<p class="tnote">{{ texts.margin_note }}</p>{% endif %}
+        <h3>Lo que el CIS cuenta de su método</h3>
+        <div class="pv-claims">
+          <div class="claim"><h4>Lo que publica</h4>
+            <p>La nota de la estimación da el voto directo, la estimación de voto y una horquilla de escaños para cada partido{% if texts.ranges %} ({{ texts.ranges }}){% endif %}.</p>
+            <p>Un informe técnico de 125 páginas, de Alaminos y Alaminos-Fernández, explica cómo se resume una colección de «escenarios»: con estimadores robustos, remuestreo (bootstrap) y análisis composicional.</p>
+          </div>
+          <div class="claim"><h4>Lo que no publica</h4>
+            <p>La nota no dice cómo se calcula la estimación, y el informe no dice cómo se construye cada escenario a partir de las entrevistas. Con lo publicado, la estimación no se puede reproducir.</p>
+            <p>El informe sólo nombra el recuerdo de voto en la bibliografía, donde cita un trabajo de los mismos autores contra su uso para ponderar (Alaminos y Alaminos-Fernández, 2025a).</p>
+          </div>
+        </div>
+        {% if approximate and texts.approx_note %}<p class="note">{{ texts.approx_note }}</p>{% endif %}
+        <div class="sum"><b>{{ v1.label|lower|capitalize }}.</b> {{ texts.q1_sum }}{% if lean_study %} Para el sesgo del CIS elección a elección desde 2018, <a href="{{ lean_study.href }}">«{{ lean_study.title }}»</a>.{% endif %}</div>
+        {% call m.how() %}
+        <p>En la primera gráfica, cada fila es lo que se votó en julio de {{ texts.previous_year }}: en azul, el porcentaje de la muestra que dice haberlo votado, con los pesos que el CIS da a cada entrevista; en gris, el porcentaje del censo de residentes que lo votó. Quedan fuera los entrevistados que no tenían edad para votar en {{ texts.previous_year }} y los que no recuerdan o no contestan.</p>
+        <p>En la segunda, cada barra es la ventaja del PSOE sobre el PP: a la derecha del 0, por delante el PSOE. «Pesos del CIS» y «Nuestra cocina» salen de las mismas entrevistas, con la misma regla de participación y los mismos indecisos con partido; la diferencia entre las dos es sólo el peso por recuerdo de voto.</p>
+        {% endcall %}
+      </section>
+      <section class="card qcard shot {{ v2.tone }}" id="p2">
+        {{ shot('pregunta-2') }}
+        {{ qhead(2, v2) }}
+        <p class="lead">Cocinar una encuesta es corregir la muestra con lo que se sabe del país antes de votar. Hemos hecho la cocina más clásica, con los mismos microdatos y en tres pasos:</p>
+        <ol class="pv-steps">
+          <li><b>Recuerdo de voto.</b> En cada provincia, repesamos las entrevistas para que lo que recuerdan haber votado en {{ texts.previous_year }}, abstención incluida, sea lo que se votó.</li>
+          <li><b>Participación.</b> Cuentan sólo los que se dan {{ texts.turnout }} sobre 10 de probabilidad de ir a votar: {{ summary.get('n_turnout')|int }} de {{ summary.get('n_respondents')|int }}.</li>
+          <li><b>Indecisos.</b> A quien no dice a quién votará le damos el partido por el que siente simpatía; si no tiene, el partido al que da más probabilidad de votar, si no empata con otro y es de {{ texts.prob_min }} o más sobre 10; si no, el partido que siente más cercano.{% if n_undecided is number and n_unresolved is number %} Así reciben partido {{ (n_undecided - n_unresolved)|int }} de los {{ n_undecided|int }} indecisos que cuentan como votantes; los demás quedan fuera.{% endif %}</li>
+        </ol>
+        <p class="ctitle">La estimación del 29-N en cuatro versiones</p>
+        <p class="csub">% sobre voto válido y, debajo, escaños · «Pesos del CIS»: los mismos microdatos con los pesos del CIS, la misma regla de participación y los mismos indecisos · el CIS publicó horquillas de escaños · error: el del margen Izquierda − Derecha, estimación − resultado</p>
+        <div class="table-wrap">
+          <table class="pv-est" id="four-table">
+            <caption class="sr-only">Voto y escaños de PP, PSOE, Vox y FA en el resultado, la estimación publicada por el CIS, los microdatos con los pesos del CIS y nuestra cocina.</caption>
+            <thead><tr><th>Versión</th>{% for party in main_labels %}<th>{{ party }}</th>{% endfor %}<th>PSOE − PP</th><th>Izq. − Der.</th><th>Error</th></tr></thead>
+            <tbody>
+              {% for row in versions %}
+              <tr class="{{ row.cls }}"><td class="b">{{ row.label }}</td>{% for cell in row.cells %}<td>{{ cell.value }}<small>{{ cell.seats }}</small></td>{% endfor %}<td>{{ row.psoe_pp }}</td><td>{{ row.margin }}{% if row.approx %}*{% endif %}</td><td class="err">{{ row.error }}{% if row.approx %}*{% endif %}</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        <p class="scroll-hint">Desliza para ver más →</p>
+        <p class="tnote">{% if texts.fa_note %}{{ texts.fa_note }} {% endif %}Bloques: Izquierda = {{ texts.blocks.get('Izquierda') or '–' }}; Derecha = {{ texts.blocks.get('Derecha') or '–' }}.</p>
+        <p class="ctitle">Cuánto mueve cada paso</p>
+        <p class="csub">% sobre voto válido tras cada paso y, debajo, el cambio frente al paso anterior · se parte de la intención directa con los pesos del CIS, sin regla de participación y sin indecisos</p>
+        <div class="table-wrap">
+          <table class="pv-est" id="steps-table">
+            <caption class="sr-only">Estimación de voto tras cada paso de la cocina y cuánto cambia frente al paso anterior.</caption>
+            <thead><tr><th>Paso</th>{% for party in main_labels %}<th>{{ party }}</th>{% endfor %}<th>PSOE − PP</th><th>Izq. − Der.</th></tr></thead>
+            <tbody>
+              {% for row in steps %}
+              <tr class="{{ row.cls }}"><td class="b">{{ row.label }}</td>{% for cell in row.cells %}{{ table_cell(cell) }}{% endfor %}</tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        <p class="scroll-hint">Desliza para ver más →</p>
+        {% if texts.steps_note %}<p class="tnote">{{ texts.steps_note }}</p>{% endif %}
+        {% if texts.right_note %}<div class="note"><b>Lo que la cocina no arregla.</b> {{ texts.right_note }}</div>{% endif %}
+        <div class="sum"><b>{{ v2.label|lower|capitalize }}.</b> {{ texts.q2_sum }}</div>
+        {% call m.how() %}
+        <p>En la primera tabla, cada fila es una versión de la estimación y, en cada partido, su porcentaje sobre voto válido y sus escaños. La fila azul es el resultado. Los escaños de nuestra cocina salen de repartir por D'Hondt, provincia a provincia y con el umbral del 3 %, el voto estimado en cada provincia. La última columna es el error del margen entre los dos bloques: en positivo, la estimación da a la izquierda más margen del que tuvo.</p>
+        <p>En la segunda, cada fila añade un paso a la anterior; debajo de cada cifra, cuánto la ha movido ese paso.</p>
+        {% endcall %}
+      </section>
+      <section class="card qcard shot {{ v3.tone }}" id="p3">
+        {{ shot('pregunta-3') }}
+        {{ qhead(3, v3) }}
+        <p class="lead">Para ver quién votó a cada partido partimos de la misma cocina y añadimos un ajuste: en cada provincia, repesamos a los entrevistados que dicen a qué partido votarán para que el reparto entre partidos sea el del resultado del 29-N. El voto de cada persona sigue siendo el que declaró en octubre; cambia cuánto pesa, para que el conjunto se parezca a lo que salió de las urnas. Son asociaciones, no causas: que un grupo votara más a un partido no dice por qué.</p>
+        <div class="pv-ctrl"><span class="lbl">Voto a</span>
+          <fieldset class="seg lg" id="vote-seg"><legend>Voto analizado</legend>
+            {% for vote in votes %}<label{% if loop.first %} class="is-on"{% endif %}><input type="radio" name="vote" value="{{ vote }}"{% if loop.first %} checked{% endif %}>{{ vote }}</label>{% endfor %}
+          </fieldset>
+        </div>
+        <div id="vote-view"></div>
+        {% if fades %}
+        <h3>Lo que parece y no es</h3>
+        <p class="lead">Asociaciones claras a solas que dejan de serlo al comparar a personas iguales en todo lo demás: con todas las variables a la vez, su p-valor sin corregir pasa de {{ texts.alpha }}. Son {{ summary.get('n_fades')|int }} de las {{ summary.get('n_holm_alone')|int }} que pasan la corrección a solas, sumando los {{ texts.votes_word }} votos.</p>
+        <div id="fades-view">
+          {% for group in fades %}
+          <div class="pv-fades-vote" data-vote="{{ group.vote }}"{% if not loop.first %} hidden{% endif %}>
+            {% if group['items'] %}
+            <ul class="pv-fades">
+              {% for item in group['items'] %}
+              <li data-fade="{{ item.key }}"><b>{{ item.title }}, «{{ item.category }}»</b> frente a «{{ item.reference }}»: a solas, {{ item.pct }} frente a {{ item.ref_pct }} (razón {{ item.alone }}); con todas las variables a la vez, razón {{ item.adjusted }}, con un intervalo de {{ item.lo }} a {{ item.hi }}{% if item.spans_one %} que no deja fuera el 1{% endif %}.</li>
+              {% endfor %}
+            </ul>
+            {% else %}
+            <p class="tnote">En el voto {{ group.to }}, ninguna.</p>
+            {% endif %}
+          </div>
+          {% endfor %}
+        </div>
+        {% endif %}
+        <h3>La ideología, aparte</h3>
+        <p class="lead">La posición en la escala de ideología, del 1 (izquierda) al 10 (derecha), casi equivale al voto, así que no entra en las comparaciones de arriba. Aquí sólo la describimos: el porcentaje que votó a cada opción en cada posición.</p>
+        <p class="csub" id="ideo-sub"></p>
+        <div id="ideo-view"></div>
+        <div class="sum"><b>{{ v3.label|lower|capitalize }}.</b> {{ texts.q3_sum }}</div>
+        {% call m.how() %}
+        <p>Cada recuadro es una variable. Las barras son el porcentaje de cada grupo que votó a la opción elegida, con su intervalo al 95 % (la raya fina). Los puntos comparan cada grupo con el de referencia en razón de probabilidades: el círculo blanco, a solas; el negro, con todas las variables a la vez (y la comunidad autónoma), con su intervalo. A la derecha del 1, el grupo votó más a esa opción que el de referencia; a la izquierda, menos. En gris, lo que no pasa la corrección por comparaciones múltiples; la cifra de la derecha es la razón con todas las variables.</p>
+        <p>La razón de probabilidades es la de la regresión. El riesgo relativo, el porcentaje del grupo entre el del grupo de referencia, se entiende mejor (un 1,20 es un 20 % más de voto) y está en «Ver los datos», junto a los errores estándar y los p-valores. Con muchos efectos medidos a la vez alguno sale significativo por azar: por eso sólo damos por hallazgo lo que pasa la corrección de Holm.</p>
+        {% endcall %}
+      </section>
+      {{ m.card_start('metodo', 'Cómo lo hemos hecho', 'Todo se calcula con los microdatos y los resultados publicados, y se puede reproducir desde el repositorio del proyecto.', classes='shot') }}
+        {{ shot('metodo') }}
+        <div class="tech">
+          <p><b>Los datos.</b> Microdatos del estudio {{ texts.study }} del CIS, encuesta preelectoral de las generales del {{ texts.election_day }}: {{ texts.n }} entrevistas del {{ texts.span }}. Es un avance de los microdatos. Resultados de {{ texts.previous_year }} y del 29-N por provincia, de Interior{% if provisional %}; los del 29-N, provisionales{% endif %}.</p>
+          <p><b>La cocina.</b> Calibramos los pesos del CIS por provincia al recuerdo de voto de {{ texts.previous_year }}: una casilla por partido con sigla, otra para «otros» (con el blanco y el nulo) y otra para la abstención, contra el resultado de {{ texts.previous_year }} sobre el censo de residentes. Las casillas con menos de {{ texts.recall_min_n }} entrevistas o sin resultado en {{ texts.previous_year }} se juntan con «otros» ({{ calibration.recall.get('folded')|int }} de {{ calibration.recall.get('cells')|int }}). Los que no tenían edad o derecho a votar en {{ texts.previous_year }} y los que no recuerdan conservan su peso.{% if texts.bounds|length == 2 %} Los factores se acotan entre {{ texts.bounds[0] }} y {{ texts.bounds[1] }}: {{ texts.clamped }}.{% endif %} Participación: cuentan los que se dan {{ texts.turnout }} sobre 10. Indecisos: simpatía ({{ undecided.sympathy.get('n_turnout')|int }}), probabilidad más alta, única y de {{ texts.prob_min }} o más ({{ undecided.probability.get('n_turnout')|int }}), partido más cercano ({{ undecided.closeness.get('n_turnout')|int }}); quedan fuera {{ undecided.none.get('n_turnout')|int }}. El voto se da sobre voto válido (partidos y blanco). Los escaños, por D'Hondt en cada provincia con el umbral del 3 %.</p>
+          <p><b>Los pesos de los perfiles.</b> Sobre la cocina, un segundo ajuste por provincia y partido al resultado del 29-N, sólo entre los votantes con partido; las casillas con menos de {{ texts.result_min_n }} entrevistas se juntan con «otros» ({{ calibration.result.get('folded')|int }} de {{ calibration.result.get('cells')|int }}). Después, un factor por provincia lleva el peso de cada una a su parte del voto a candidaturas del 29-N. Así, los pesos reproducen el reparto del voto a candidaturas del 29-N, que no es el porcentaje sobre voto válido de las tablas de arriba.</p>
+          <p><b>Los perfiles.</b> Para cada voto ({{ texts.votes_prose }}) y cada variable: el porcentaje de voto de cada grupo con su error estándar y su intervalo al 95 %; un contraste de independencia (ji cuadrado con la corrección de Rao-Scott); el riesgo relativo y la razón de probabilidades frente al grupo de referencia, a solas y en una regresión logística con todas las variables y la comunidad autónoma, con errores estándar robustos. Corrección por comparaciones múltiples de Holm, una familia por capa (a solas y con todas) con los {{ summary.get('n_coefficients')|int }} coeficientes de las {{ texts.variables_word }} variables para los {{ texts.votes_word }} votos; los de la comunidad, que sólo ajustan, no cuentan.{% if fades %} «Lo que parece y no es»: pasa la corrección a solas y, con todas las variables, su p-valor sin corregir es de {{ texts.alpha }} o más.{% endif %} Los que no contestan a una variable quedan fuera de esa variable y de la regresión con todas: {{ summary.get('n_profile')|int }} votantes en los porcentajes y {{ texts.regression }} en la regresión.</p>
+          <p><b>Lo que los errores no recogen.</b> Los errores estándar y el contraste de independencia tienen en cuenta los pesos, pero no los estratos ni los conglomerados de la muestra del CIS, ni la incertidumbre de la propia cocina: los intervalos son algo más estrechos de lo que deberían. Los pesos reducen la muestra efectiva: {{ summary.get('n_effective_cis')|int }} entrevistas con los pesos del CIS, {{ summary.get('n_effective_cooked')|int }} con la cocina y {{ summary.get('n_effective_profile')|int }} con los pesos de los perfiles.</p>
+        </div>
+      {{ m.card_end() }}
+      {{ m.card_start('datos', 'Datos', 'Las tablas completas, con toda la estadística, y su descarga.', classes='shot pv-data') }}
+        {{ shot('datos') }}
+        <details class="weights-list"><summary>Ver los datos</summary>
+          <h3>Perfil del voto <span id="data-vote">{{ initial.votes[votes[0]].to if votes and votes[0] in initial.votes else '' }}</span></h3>
+          <p class="csub">Entrevistas sin ponderar; porcentajes, errores e intervalos con los pesos de los perfiles · riesgo relativo: % del grupo entre % del de referencia · razón: razón de probabilidades frente al grupo de referencia · p Holm: p-valor corregido por comparaciones múltiples · independencia: p del contraste de la variable</p>
+          <div class="table-wrap" id="profile-table-wrap"></div>
+          <p class="scroll-hint">Desliza para ver más →</p>
+          <h3>Estimación de voto, todas las versiones</h3>
+          <p class="csub">% sobre voto válido · la estimación publicada por el CIS, con FA como suma de sus listas</p>
+          <div class="table-wrap">
+            <table id="estimate-table">
+              <caption class="sr-only">Estimación de voto de cada partido en cada versión, el resultado y la estimación publicada por el CIS.</caption>
+              <thead><tr><th class="l">Versión</th>{% for party in estimate_table.parties %}<th>{{ party }}</th>{% endfor %}</tr></thead>
+              <tbody>
+                {% for row in estimate_table.rows %}
+                <tr><td class="l">{{ row.label }}</td>{% for cell in row.cells %}<td>{{ cell }}</td>{% endfor %}</tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+          <h3>La muestra frente al país</h3>
+          <p class="csub">Recuerdo de voto de {{ texts.previous_year }} con los pesos del CIS frente al resultado de {{ texts.previous_year }} sobre el censo de residentes, en %</p>
+          <div class="table-wrap">
+            <table id="sample-table">
+              <caption class="sr-only">Recuerdo de voto de {{ texts.previous_year }} en la muestra, con los pesos del CIS, frente al resultado de {{ texts.previous_year }} sobre el censo de residentes.</caption>
+              <thead><tr><th class="l">Recuerdo de {{ texts.previous_year }}</th><th>Muestra</th><th>País</th><th>Diferencia</th></tr></thead>
+              <tbody>
+                {% for row in sample_rows %}
+                <tr><td class="l">{{ row.label }}</td><td>{{ row.sample_value }}</td><td>{{ row.country_value }}</td><td>{{ row.diff }}</td></tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </details>
+        {% if csv_links %}
+        <p class="ctitle" style="margin-top:14px">Descargar</p>
+        <p class="csv-links">
+          {% for link in csv_links %}<a class="pill brand" href="{{ link.href }}">CSV: {{ link.label }}</a>{% endfor %}
+        </p>
+        {% endif %}
+        {% if sources %}
+        <p class="ctitle">Fuentes</p>
+        <ul class="src-list">
+          {% for source in sources %}
+          <li><a href="{{ source.url }}">{{ source.label }}</a></li>
+          {% endfor %}
+        </ul>
+        {% endif %}
+        {% if published_at %}<p class="tnote">Página actualizada el {{ published_at|date }}.</p>{% endif %}
+      {{ m.card_end() }}
+    </div>
+{% endblock %}
