@@ -81,10 +81,12 @@ Todas las cifras de la página se calculan al publicar; las de arriba sólo orie
 - M6. Indecisos («no sabe», «no contesta»), en este orden: partido de simpatía (`VOTOSIMG`); el partido al que dan la
   probabilidad más alta (`PROBPARTIDOS_n`), si es única y de 6 o más; partido más cercano (`CERCANIAR`). Los que sigan
   sin partido quedan fuera. El voto alternativo no sirve: el CIS sólo lo preguntó a quien ya nombraba un partido.
-- M7. Calibración por recuerdo **por provincia**, contra el resultado de 2023 sobre el censo residente. Casillas: cada
-  partido con sigla, «otros» (con el voto en blanco y el nulo) y «no votó» (contra la abstención). Las casillas con
-  menos de 25 entrevistas o sin resultado en 2023 se juntan con «otros». Los que no tenían edad o derecho de voto en
-  2023 y los que no recuerdan o no contestan conservan su peso, y las demás casillas se reparten el resto. Factores
+- M7. Calibración por recuerdo **por provincia**, contra el voto de 2023. Casillas: cada partido con sigla y «otros»
+  (con el voto en blanco y el nulo). Las casillas con menos de 25 entrevistas o sin resultado en 2023 se juntan con
+  «otros». Los que se abstuvieron en 2023, los que no tenían edad o derecho de voto y los que no recuerdan o no
+  contestan conservan su peso, y las demás casillas se reparten el resto. (Cambio pedido por Luis el 2026-12-04, tras
+  revisar la cocina: con «no votó» como casilla, los abstencionistas recordados pesaban ×2,95 y daban a Vox la cuarta
+  parte de su voto.) Factores
   acotados entre 0,2 y 5: cuando una cota actúa, esa casilla se queda en la cota y las demás se vuelven a ajustar hasta
   cuadrar; la página dice en cuántas casillas pasó.
 - M8. Ajuste al 29-N por provincia y partido; casillas con menos de 15 entrevistas, con «otros».
@@ -331,3 +333,16 @@ se desvanecen. La maqueta lleva las cifras de antes del arreglo de UPN (PP 26,48
 
 Rehacer el estudio con el resultado definitivo del 29-N y, si el CIS publica los microdatos definitivos del 3584,
 volver a escribir la síntesis.
+
+## Revisión de la cocina (2026-12-04)
+
+Pedida por Luis tras el cierre: otras reestimaciones del CIS daban al PP por delante. Cambio aplicado: la abstención
+de 2023 deja de ser una casilla de la calibración (M7) y quien la recuerda conserva su peso. Cifras reales con el
+cambio (provisional): cocina PP 27,51 · PSOE 28,54 · Vox 20,17 · FA 6,93; escaños PSOE 120, PP 112, Vox 75, FA 13;
+error del margen Izquierda − Derecha +1,97 (antes +0,44), con lo que el veredicto de la pregunta 2 pasa de «ACIERTA
+LOS BLOQUES» a «SE ACERCA MÁS». Las cifras de «Cierre» son las de antes del cambio.
+
+Medido y no aplicado: el ajuste por estudios del `PESO` del CIS mueve un punto del PP al PSOE (sin él, PP 29,7 ·
+PSOE 28,0 con la receta nacional); las tablas publicadas del CIS lo llevan. El PP por delante de otras reestimaciones
+sólo se reproduce suponiendo que la izquierda de 2023 se moviliza un 80–85 %, cosa que el CIS no recoge y que el
+resultado del 29-N no confirma (PSOE 28,88 con el 79,5 % de participación).

@@ -182,3 +182,15 @@ def test_province_errors_skips_a_province_without_valid_vote():
                           index=pd.Index([1, 2], name='region_id'))
     rows = {row['party']: row for row in province_errors(frame, weights, votes, result)}
     assert rows['PP']['n'] == 1 and rows['PP']['mean_error'] == pytest.approx(10.0)
+
+
+def test_cook_leaves_the_weight_of_the_recalled_abstainers():
+    frame = synthetic()
+    abstainers = pd.DataFrame([{'PROV': 1, 'PESO': 1.0, 'RECUERDO': 9997, 'INTENCIONGR': 2, 'VOTOSIMG': 9998,
+                                'CERCANIAR': 9998, 'PROBVOTO': 10, 'PROBPARTIDOS_1': 0, 'PROBPARTIDOS_2': 0}] * 30)
+    frame = pd.concat([frame, abstainers], ignore_index=True)
+    targets = synthetic_targets()
+    targets['ABST'] = 5000.0
+    cooked = cook(frame, PARAMS, targets)
+    assert (cooked.weights.tail(30) == 1.0).all()
+    assert cooked.weights.sum() == pytest.approx(len(frame))

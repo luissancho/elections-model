@@ -85,8 +85,9 @@ def test_profiles_csv_has_one_row_per_vote_variable_category_and_every_statistic
     flat = frame[(frame['vote'] == row['vote']) & (frame['variable'] == row['variable'])
                  & (frame['category'] == row['category'])].iloc[0]
     assert flat['pct'] == pytest.approx(row['pct'], abs=1e-3)
-    assert flat['or_alone'] == pytest.approx(row['alone']['odds_ratio'], abs=1e-3)
-    assert flat['or_adjusted'] == pytest.approx(row['adjusted']['odds_ratio'], abs=1e-3)
+    # the odds ratios are published with two decimals
+    assert flat['or_alone'] == pytest.approx(row['alone']['odds_ratio'], abs=5e-3)
+    assert flat['or_adjusted'] == pytest.approx(row['adjusted']['odds_ratio'], abs=5e-3)
     assert flat['p_adjusted_holm'] == pytest.approx(row['adjusted']['p_holm'], abs=1e-3)
     assert flat['test_p'] == pytest.approx(row['test']['p'], abs=1e-3)
     assert bool(flat['fades']) is row['fades']

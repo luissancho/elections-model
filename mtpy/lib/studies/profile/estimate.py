@@ -19,7 +19,7 @@ WEIGHT = 'PESO'
 TURNOUT = 'PROBVOTO'
 BLANK = 'BLANK'
 ABSTENTION = 'ABST'
-FIXED_RECALL = ('NEW', 'UNK')
+FIXED_RECALL = ('NEW', 'UNK', ABSTENTION)
 EXCLUDED = ('UND', 'ABST', 'NULL')
 PROVINCE_PARTIES = ('PP', 'PSOE', 'VOX')
 
@@ -185,8 +185,9 @@ def cook(frame: pd.DataFrame, params: dict, targets: pd.DataFrame) -> Cooked:
     """
     Cook the survey: weight by recall (M7), turnout rule (M5) and undecided allocated (M6), one step at a time.
 
-    The weights are calibrated by province to the recall targets; the respondents who could not vote in 2023 or do not
-    remember keep their weight, and the abstention of 2023 is one more cell.
+    The weights are calibrated by province to the recall targets, among the respondents who recall a ballot. Those who
+    abstained in 2023, could not vote or do not remember keep their weight: the recalled abstainers are a third of the
+    real ones, and calibrating them as one more cell would triple the weight of the few who answer.
 
     Parameters
     ----------
