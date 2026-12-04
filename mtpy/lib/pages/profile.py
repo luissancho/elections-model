@@ -298,7 +298,8 @@ def verdicts(summary: Optional[dict], profiles: list = (), alpha: float = ALPHA)
     dict
         ``q1``, ``q2`` and ``q3``, each ``{'label', 'tone', 'question'}`` plus: ``q1`` the ``share`` of the
         correction of the recall in PSOE − PP that the published estimate makes and its ``phrase`` («menos de la
-        mitad»...); ``q2`` whether the cooking ``improves`` on the published estimate; ``q3`` the ``top`` three
+        mitad»...); ``q2`` whether the cooking is ``closer`` to the result than the published estimate (a smaller
+        block-margin error in absolute value, whatever the verdict); ``q3`` the ``top`` three
         variables by effects that pass Holm with every variable (ties by the strongest effect), the variables that
         ``vanish`` (some effect alone, none adjusted) and their ``counts`` (``variable_counts``). A dash and the
         orange tone without the figures.
@@ -317,14 +318,18 @@ def verdicts(summary: Optional[dict], profiles: list = (), alpha: float = ALPHA)
 
     cooked, published = summary.get('block_margin_error_cooked'), summary.get('block_margin_error_published')
 
+    closer = _is_num(cooked) and _is_num(published) and abs(cooked) < abs(published)
+
     if not _is_num(cooked):
-        q2 = {'label': DASH, 'tone': 'q2', 'improves': False}
+        q2 = {'label': DASH, 'tone': 'q2'}
     elif abs(cooked) < BLOCKS_HIT:
-        q2 = {'label': 'ACIERTA LOS BLOQUES', 'tone': 'q2', 'improves': True}
-    elif _is_num(published) and abs(cooked) < abs(published):
-        q2 = {'label': 'SE ACERCA MÁS', 'tone': 'q2', 'improves': True}
+        q2 = {'label': 'ACIERTA LOS BLOQUES', 'tone': 'q2'}
+    elif closer:
+        q2 = {'label': 'SE ACERCA MÁS', 'tone': 'q2'}
     else:
-        q2 = {'label': 'NO MEJORA', 'tone': 'q3', 'improves': False}
+        q2 = {'label': 'NO MEJORA', 'tone': 'q3'}
+
+    q2['closer'] = closer
 
     counts = variable_counts(list(profiles), alpha)
     order = list(counts)
@@ -614,10 +619,11 @@ def _corto(x) -> str:
     return '{} puntos {}'.format(points(x), 'corto' if x < 0 else 'largo')
 
 
-def right_note(summary: Optional[dict], estimate: Optional[dict]) -> Optional[str]:
+def right_note(summary: Optional[dict], estimate: Optional[dict], previous_year: str = DASH) -> Optional[str]:
     """
     The body of the note «Lo que la cocina no arregla» (question 2): the PP and Vox of the cooking against the
-    result, in the country and by province, their seats and what could explain it, with the signs of the errors.
+    result, in the country and by province, their seats and what could explain it, with the signs of the errors;
+    ``previous_year`` is the year of the recall (``texts``' ``previous_year``, from ``params.previous``).
 
     Returns
     -------
@@ -638,8 +644,8 @@ def right_note(summary: Optional[dict], estimate: Optional[dict]) -> Optional[st
     if (pp < 0) != (vox < 0):
         vox_text = 'Vox se pasa {}'.format(points(vox)) if vox > 0 else 'Vox se queda {} corto'.format(points(vox))
         close = 'casi bien, ' if _is_num(total) and _is_num(result) and abs(total - result) < SUM_CLOSE else ''
-        sentences.append('La suma del PP y Vox sale {}{} frente a {}, pero el reparto entre los dos, no: {} y {}.'.format(
-            close, number(total, 1), number(result, 1), pp_text, vox_text))
+        sentences.append('La suma del PP y Vox sale {}{} frente a {}, pero el reparto entre los dos, no: {} y {}.'
+                         .format(close, number(total, 1), number(result, 1), pp_text, vox_text))
     else:
         sentences.append('{} y Vox, {}: la suma de los dos sale {} frente a {}.'.format(
             upper_first(pp_text), points(vox) + (' corto' if vox < 0 else ' largo'), number(total, 1),
@@ -670,8 +676,8 @@ def right_note(summary: Optional[dict], estimate: Optional[dict]) -> Optional[st
         switch = 'voto que cambió de partido en ese mes'
 
     sentences.append('Es una encuesta de intención de voto con el campo cerrado un mes antes de votar: puede ser {} o '
-                     'un desequilibrio de la muestra que el recuerdo de 2023 no corrige. Con estos datos no se puede '
-                     'distinguir.'.format(switch))
+                     'un desequilibrio de la muestra que el recuerdo de {} no corrige. Con estos datos no se puede '
+                     'distinguir.'.format(switch, previous_year))
 
     return ' '.join(sentences)
 
@@ -742,8 +748,8 @@ def texts(meta: Optional[dict], summary: Optional[dict], sample: Optional[dict],
         recall = ''
     correction = (' El CIS corrige {} de lo que corrige el recuerdo.'.format(q1['phrase'])
                   if q1['share'] is not None else '')
-    out['q1_card'] = '{}Con sus pesos, la encuesta da {}; el CIS publicó {} y el recuerdo de voto la deja en {}.{}'.format(
-        recall, advantage(raw), number(published), number(cooked), correction)
+    out['q1_card'] = ('{}Con sus pesos, la encuesta da {}; el CIS publicó {} y el recuerdo de voto la deja en {}.{}'
+                      .format(recall, advantage(raw), number(published), number(cooked), correction))
     out['sample_note'] = ('El {} de la muestra dice que votó al PSOE en {}; lo votó el {} del censo. Al PP, el {} '
                           'frente al {}. Y {}el {} dice que se abstuvo, cuando se abstuvo el {}.').format(
         pct_text(psoe.get('sample')), out['previous_year'], pct_text(psoe.get('country')), pct_text(pp.get('sample')),
@@ -768,15 +774,19 @@ def texts(meta: Optional[dict], summary: Optional[dict], sample: Optional[dict],
     out['ranges'] = ', '.join('{} {}–{}'.format('Vox' if party == 'VOX' else party, *ranges[party])
                               for party in ('PSOE', 'PP', 'VOX') if party in ranges)
     candidatures = {row.get('name'): row for row in _get(params, 'published', 'candidatures') or []}
-    out['approx_note'] = ('* El margen entre bloques de la estimación publicada es aproximado: el CIS da a Podemos el {} '
-                          'y, aparte, a «ERC-Podemos» el {} en Cataluña, una lista que no se puede separar.').format(
+    out['approx_note'] = ('* El margen entre bloques de la estimación publicada es aproximado: el CIS da a Podemos '
+                          'el {} y, aparte, a «ERC-Podemos» el {} en Cataluña, una lista que no se puede '
+                          'separar.').format(
         pct_text((estimate.get('published') or {}).get('UP'), 1), pct_text(candidatures['ERC-Podemos'].get('vote'), 1)
     ) if 'ERC-Podemos' in candidatures else None
 
     abstention = _is_num(abst.get('sample')) and _is_num(abst.get('country')) and abst['sample'] < abst['country']
     over = _is_num(psoe.get('sample')) and _is_num(psoe.get('country')) and psoe['sample'] > psoe['country']
-    pieces = (['mucho más voto al PSOE del que tuvo en {}'.format(out['previous_year'])] if over else []) + \
-             (['mucha menos abstención de la que hubo'] if abstention else [])
+    pieces = (['{} voto al PSOE del que tuvo en {}'.format(
+        'mucho más' if psoe['sample'] - psoe['country'] >= RECALL_GAP else 'más', out['previous_year'])]
+        if over else []) + \
+        (['{} abstención de la que hubo'.format(
+            'mucha menos' if abst['country'] - abst['sample'] >= RECALL_GAP else 'menos')] if abstention else [])
     out['q1_sum'] = ('La muestra del CIS recuerda {}. '.format(names(pieces)) if pieces else '') + (
         'Su estimación corrige {} de lo que corrige el recuerdo de voto, y cómo'.format(q1['phrase'])
         if q1['share'] is not None else 'Cómo') + \
@@ -784,14 +794,15 @@ def texts(meta: Optional[dict], summary: Optional[dict], sample: Optional[dict],
 
     # question 2
     if _is_num(err_cooked):
-        distance = 'El margen entre la izquierda y la derecha queda a {} puntos del resultado'.format(points(err_cooked))
-        distance += '.' if q2['improves'] else ', sin acercarse más que la estimación que publicó el CIS ({}).'.format(
+        distance = 'El margen entre la izquierda y la derecha queda a {} puntos del resultado'.format(
+            points(err_cooked))
+        distance += '.' if q2['closer'] else ', sin acercarse más que la estimación que publicó el CIS ({}).'.format(
             points(err_published))
     else:
         distance = ''
     errors_pp, errors_vox = summary.get('error_pp_cooked'), summary.get('error_vox_cooked')
     split = '{} el reparto de la derecha: el PP sale {} y Vox, {}.'.format(
-        'Lo que no arregla es' if q2['improves'] else 'Tampoco arregla', _corto(errors_pp),
+        'Lo que no arregla es' if q2['label'] != 'NO MEJORA' else 'Tampoco arregla', _corto(errors_pp),
         _corto(errors_vox).replace(' puntos', '')) if _is_num(errors_pp) and _is_num(errors_vox) else ''
     out['q2_card'] = ' '.join(bit for bit in (distance, split) if bit)
 
@@ -799,13 +810,19 @@ def texts(meta: Optional[dict], summary: Optional[dict], sample: Optional[dict],
     out['fa_note'] = ('FA suma las listas que el resultado cuenta en Frente Amplio: {}. El CIS da a cada una su '
                       'horquilla de escaños, y las horquillas no se pueden sumar.'.format(_lists(fa)) if fa else '')
     out['steps_note'] = step_sentences(estimate)
-    out['right_note'] = right_note(summary, estimate)
+    out['right_note'] = right_note(summary, estimate, out['previous_year'])
 
     if _is_num(err_cooked):
-        if q2['improves']:
+        if q2['closer']:
             q2_sum = ('Con los mismos datos, la cocina deja el margen entre la izquierda y la derecha a {} puntos del '
                       'resultado, frente a los {} de la estimación que publicó el CIS y los {} de sus pesos.').format(
                 points(err_cooked), points(err_published), points(err_raw))
+        elif q2['label'] == 'ACIERTA LOS BLOQUES':
+            # a hit, but the published estimate was closer still: the figures side by side, no «frente a»
+            q2_sum = ('Con los mismos datos, la cocina deja el margen entre la izquierda y la derecha a {} puntos del '
+                      'resultado; la estimación que publicó el CIS se queda a {}{}.').format(
+                points(err_cooked), points(err_published),
+                ' y sus pesos, a {}'.format(points(err_raw)) if _is_num(err_raw) else '')
         else:
             q2_sum = ('Con los mismos datos, la cocina deja el margen entre la izquierda y la derecha a {} puntos del '
                       'resultado: no mejora los {} de la estimación que publicó el CIS{}.').format(
@@ -837,11 +854,13 @@ def texts(meta: Optional[dict], summary: Optional[dict], sample: Optional[dict],
             names(['{} {} de {}'.format(fmt_int(counts[v]['adjusted']), 'es' if counts[v]['adjusted'] == 1 else 'son',
                                         VARIABLE_PROSE.get(v, v)) for v in top]))
     else:
-        out['q3_card'] = 'Con todas las variables a la vez, ningún efecto pasa la corrección por comparaciones múltiples.'
+        out['q3_card'] = ('Con todas las variables a la vez, ningún efecto pasa la corrección por comparaciones '
+                          'múltiples.')
         out['q3_sum'] = out['q3_card']
 
     if vanish:
-        out['q3_card'] += ' {} con el voto a solas, pero no {} ningún efecto cuando se tienen en cuenta las demás.'.format(
+        out['q3_card'] += (' {} con el voto a solas, pero no {} ningún efecto cuando se tienen en cuenta las '
+                           'demás.').format(
             vanish_text('se asocia', 'se asocian'), 'deja' if len(vanish) == 1 else 'dejan')
         out['q3_sum'] += ' {} {} a solas y ninguno con todas las variables.'.format(
             vanish_text('deja', 'dejan'), names([fmt_int(counts[v]['alone']) for v in vanish]))

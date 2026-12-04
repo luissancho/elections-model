@@ -7244,6 +7244,76 @@ def test_profile_page_note_of_question_2_names_pp_and_vox_with_their_errors(api,
     assert 'el PP se queda 6,5 puntos corto y Vox se pasa 5,5' in note and 'voto que pasó de Vox al PP' in note
 
 
+def test_profile_page_note_of_question_2_takes_the_year_of_the_previous_election(api, fresh_app):
+    meta = fixture_data('perfil-voto-meta')
+    publish_study(fresh_app.fs, study='perfil-voto', meta={'params': meta['params'] | {'previous': '2019-11-10'}})
+    note = profile_note(html(call(api, '/analisis/perfil-voto')[2]))
+    assert 'que el recuerdo de 2019 no corrige' in note and '2023' not in note
+
+
+def test_profile_page_says_much_more_only_past_the_recall_gap(api, fresh_app):
+    """«mucho más» and «mucha menos» need a gap of RECALL_GAP points, in the card and in the summary of question 1."""
+    publish_study(fresh_app.fs, study='perfil-voto')
+    text = flat_text(html(call(api, '/analisis/perfil-voto')[2]))
+    assert 'al PSOE en 2023 mucho más de lo que se votó' in text
+    assert 'recuerda mucho más voto al PSOE del que tuvo en 2023 y mucha menos abstención de la que hubo' in text
+    rows = [row | {'sample': {'PSOE': 19.0, 'ABST': 47.0}[row['cell']]} if row['cell'] in ('PSOE', 'ABST') else row
+            for row in fixture_data('perfil-voto-sample')['rows']]
+    publish_study(fresh_app.fs, study='perfil-voto', parts={'sample': {'rows': rows}})
+    text = flat_text(html(call(api, '/analisis/perfil-voto')[2]))
+    assert 'al PSOE en 2023 más de lo que se votó' in text
+    assert 'recuerda más voto al PSOE del que tuvo en 2023 y menos abstención de la que hubo' in text
+    assert 'mucho más' not in text and 'mucha menos' not in text
+
+
+def test_profile_page_compares_with_the_published_estimate_only_when_closer(api, fresh_app):
+    """A cooking that hits the blocks (under 1,5 points) but is not closer than the published estimate does not say
+    «frente a los … de la estimación que publicó el CIS», which reads as a win."""
+    summary = fixture_data('perfil-voto-summary') | {'block_margin_error_cooked': 1.2, 'block_margin_error_published': -0.8}
+    assert pages.profile.verdicts(summary)['q2'] | {'question': None} == {
+        'label': 'ACIERTA LOS BLOQUES', 'tone': 'q2', 'closer': False, 'question': None}
+    assert pages.profile.verdicts(summary | {'block_margin_error_cooked': 0.5})['q2']['closer'] is True
+    publish_study(fresh_app.fs, study='perfil-voto', parts={'summary': summary})
+    page = html(call(api, '/analisis/perfil-voto')[2])
+    text = flat_text(page)
+    assert question_verdicts(page)[1] == 'ACIERTA LOS BLOQUES' and 'frente a los 0,8' not in text
+    assert 'a 1,2 puntos del resultado; la estimación que publicó el CIS se queda a 0,8 y sus pesos, a 24,7.' in text
+
+
+def test_profile_page_writes_a_dash_for_the_missing_counts(api, fresh_app):
+    """Counts the parts may lack (the schema lets the effective samples be null and the counts of the calibration and
+    of the undecided go missing) show the dash, never a zero: the `int` filter of the site is `fmt_int`."""
+    summary = {f'n_effective_{key}': None for key in ('cis', 'cooked', 'profile')}
+    publish_study(fresh_app.fs, study='perfil-voto', parts={'summary': summary,
+                                                           'estimate': {'calibration': {}, 'undecided': {}}})
+    text = flat_text(html(call(api, '/analisis/perfil-voto')[2]))
+    assert '«otros» (– de –)' in text and 'simpatía (–)' in text and 'quedan fuera –.' in text
+    assert 'muestra efectiva: – entrevistas con los pesos del CIS, – con la cocina y – con los pesos' in text
+    assert '(0 de 0)' not in text and '(0)' not in text and 'efectiva: 0' not in text
+
+
+def test_profile_page_takes_the_party_colours_of_the_catalogue(api, fresh_app):
+    """The colours of the published catalogue reach the island (a block takes the colour of its first party) and the
+    bars of PSOE − PP; a party missing from the catalogue gets the grey of the others, without an error."""
+    frame = pd.DataFrame({'id': [3, 4, 50], 'name': ['PSOE', 'VOX', 'FA'], 'fullname': ['PSOE', 'Vox', 'Frente Amplio'],
+                          'parent_id': [None] * 3, 'color': ['#ef1c27', '#63be21', '#f03c00'],
+                          'block': ['Izquierda', 'Derecha', 'Izquierda'], 'regional': [False] * 3})
+    write_parties(fresh_app.fs, frame)
+    publish_study(fresh_app.fs, study='perfil-voto')
+    status, _, body = call(api, '/analisis/perfil-voto')
+    pp = fixture_data('meta')['parties'][0]['color']
+    colours = {vote: item['color'] for vote, item in initial(body)['votes'].items()}
+    assert status == 200 and colours == {'PP': pp, 'PSOE': '#ef1c27', 'VOX': '#63be21', 'FA': '#f03c00',
+                                         'Izquierda': '#ef1c27', 'Derecha': pp}
+    bars = re.findall(r'<span class="fill" style="[^"]*background:([^"]+)"', html(body))
+    assert bars == ['#ef1c27', '#ef1c27', '#ef1c27', pp]  # the PSOE ahead in the three estimates, the PP in the result
+    write_parties(fresh_app.fs, frame[frame['name'] != 'FA'])
+    publish_study(fresh_app.fs, study='perfil-voto')
+    status, _, body = call(api, '/analisis/perfil-voto')
+    assert status == 200 and initial(body)['votes']['FA']['color'] == pages.OTHERS_COLOR
+    assert initial(body)['votes']['Izquierda']['color'] == '#ef1c27'
+
+
 def test_profile_page_lists_only_the_associations_that_fade(api, fresh_app):
     publish_study(fresh_app.fs, study='perfil-voto')
     page = html(call(api, '/analisis/perfil-voto')[2])

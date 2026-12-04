@@ -787,11 +787,11 @@ def profile_context(state: dict) -> dict:
         and the figures they quote), ``sample_rows`` and ``margin`` (the two charts of question 1), ``versions`` and
         ``steps`` (the two tables of question 2), ``calibration`` and ``undecided`` (the counts of the cooking the
         method quotes, ``{}`` per layer or rule without them), ``sample_color``, ``country_color`` and
-        ``main_labels`` (the colours of the chart of the sample and the parties of the two tables), ``fades`` (the lists of «Lo que parece y no es», ``[]`` when none
-        fades), ``votes`` (the votes of the selector), ``estimate_table`` (the table of every version of «Ver los
-        datos»), ``lean_study`` (``{'href', 'title'}`` of «El sesgo del CIS de Tezanos» once published),
-        ``csv_links`` (the profiles first), ``sources``, ``published_at`` and ``initial`` (``profile.island`` plus
-        the common ``state``).
+        ``main_labels`` (the colours of the chart of the sample and the parties of the two tables), ``fades`` (the
+        lists of «Lo que parece y no es», ``[]`` when none fades), ``votes`` (the votes of the selector),
+        ``estimate_table`` (the table of every version of «Ver los datos»), ``lean_study`` (``{'href', 'title'}``
+        of «El sesgo del CIS de Tezanos» once published), ``csv_links`` (the profiles first), ``sources``,
+        ``published_at`` and ``initial`` (``profile.island`` plus the common ``state``).
 
     Raises
     ------
@@ -805,9 +805,10 @@ def profile_context(state: dict) -> dict:
     ideology = _get(parts['ideology'], 'rows') or []
     provisional = profile.provisional(meta)
     approximate = profile.is_approximate(meta)
-    verdicts = profile.verdicts(summary, profiles, _get(meta, 'params', 'alpha') or profile.ALPHA)
+    alpha = _get(meta, 'params', 'alpha') or profile.ALPHA
+    verdicts = profile.verdicts(summary, profiles, alpha)
     blocks = _get(meta, 'election', 'blocks') or {}
-    catalog = context['catalog']
+    catalog = context['catalog']  # a `Catalog`: a party it lacks gets the grey of the others, never a KeyError
     colors = {party: catalog[party]['color']
               for party in set(profile.MAIN) | {members[0] for members in blocks.values() if members}}
     links = dict(zip(bundle.STUDY_CSV[profile.PROFILE], _csv_links(profile.PROFILE)))
@@ -836,8 +837,7 @@ def profile_context(state: dict) -> dict:
         csv_links=[links[name] for name in ('profiles', 'estimate') if name in links],
         sources=meta.get('sources') or [],
         published_at=study_published_at(profile.PROFILE),
-        initial=dict(profile.island(profiles, ideology, meta, summary, colors,
-                                    _get(meta, 'params', 'alpha') or profile.ALPHA), state=context['state']),
+        initial=dict(profile.island(profiles, ideology, meta, summary, colors, alpha), state=context['state']),
     )
 
     return context

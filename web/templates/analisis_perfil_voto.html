@@ -32,7 +32,7 @@
         <h1 class="study-title">{{ study_meta.get('title') or 'Quién votó a quién el 29-N' }}</h1>
         {% if study_meta.get('subtitle') %}<p class="study-subtitle">{{ study_meta.subtitle }}</p>{% endif %}
         <p class="pv-byline">Por <b>Luis Sancho</b> · <a href="{{ author_url }}">{{ author_handle }}</a></p>
-        {% if sources %}<p class="pv-source">{{ sources[0].label }}</p>{% endif %}
+        <p class="pv-source">Origen de los datos: Centro de Investigaciones Sociológicas</p>
         <div class="intro">
           <p><b>La encuesta.</b> Del {{ texts.span }}, el CIS preguntó a {{ texts.n }} personas a quién pensaban votar el {{ texts.election_day_short }}: es una encuesta de intención de voto, hecha un mes antes de las elecciones. El CIS ha publicado un avance de sus microdatos, las respuestas de cada entrevistado, y con ellos hemos hecho dos cosas.</p>
           <p><b>Estimar el voto.</b> Hemos cocinado la intención de voto como lo haría una encuestadora, con el recuerdo de voto de {{ texts.previous_year }}, la probabilidad de ir a votar y los indecisos, y la hemos comparado con la estimación que publicó el CIS y con el resultado.</p>
