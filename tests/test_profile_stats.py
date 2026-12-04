@@ -1,7 +1,12 @@
 """Tests of the profile statistics of the study «Quién votó a quién el 29-N»."""
+import re
+
 import numpy as np
 import pandas as pd
 import pytest
+import statsmodels.formula.api as smf
+from scipy import stats as sps
+from statsmodels.api import families
 
 from mtpy.lib.studies.profile import stats
 
@@ -52,17 +57,80 @@ def test_independence_test_independent_and_associated():
     assert stats.independence_test(associated, cats, weights)['p'] < 0.001
 
 
+def _pearson(outcome, cats, weights):
+    """Plain Pearson chi-square of the weighted table, over every cell."""
+    table = pd.crosstab(cats, outcome, values=weights, aggfunc='sum', dropna=False).fillna(0.0)
+    p = table.to_numpy() / table.to_numpy().sum()
+    p0 = np.outer(p.sum(axis=1), p.sum(axis=0))
+    return len(outcome) * ((p - p0) ** 2 / p0).sum()
+
+
+@pytest.mark.parametrize('empty_cell', [False, True])
+def test_independence_test_equal_weights_equals_pearson(empty_cell):
+    rng = np.random.default_rng(5)
+    n = 1500
+    cats = pd.Series(_cat(rng.choice(['a', 'b', 'c'], n), ['a', 'b', 'c']))
+    outcome = pd.Series((rng.random(n) < cats.map({'a': 0.3, 'b': 0.4, 'c': 0.5}).astype(float)).astype(int))
+    if empty_cell:
+        outcome[cats == 'c'] = 0
+    res = stats.independence_test(outcome, cats, pd.Series(np.ones(n)))
+    expected = sps.chi2_contingency(pd.crosstab(cats, outcome).to_numpy(), correction=False)[0]
+    assert res['statistic'] == pytest.approx(expected, rel=1e-9)
+    assert res['df'] == 2
+
+
 def test_independence_test_corrects_for_weights():
-    """Unequal weights inflate the variance, so the corrected test is more conservative than the plain one."""
+    """Unequal weights inflate the variance, so the corrected statistic is below the plain weighted Pearson."""
     rng = np.random.default_rng(3)
     n = 3000
     cats = pd.Series(_cat(rng.choice(['a', 'b'], n), ['a', 'b']))
     outcome = pd.Series((rng.random(n) < np.where(cats == 'a', 0.30, 0.35)).astype(int))
-    flat = stats.independence_test(outcome, cats, pd.Series(np.ones(n)))
-    skewed = stats.independence_test(outcome, cats, pd.Series(rng.lognormal(0, 1, n)))
-    assert flat['statistic'] > 0
-    assert skewed['df'] == 1
-    assert 0 <= skewed['p'] <= 1
+    weights = pd.Series(rng.lognormal(0, 1, n))
+    res = stats.independence_test(outcome, cats, weights)
+    assert res['df'] == 1
+    assert 0 < res['statistic'] < _pearson(outcome, cats, weights)
+    assert 0 <= res['p'] <= 1
+
+
+def test_independence_test_degenerate_gives_none():
+    cats = pd.Series(_cat(['a', 'a', 'b', 'b'], ['a', 'b']))
+    res = stats.independence_test(pd.Series([0, 0, 0, 0]), cats, pd.Series(np.ones(4)))
+    assert res == {'statistic': None, 'df': 0, 'p': None}
+
+
+def test_fit_logit_se_equals_statsmodels_var_weights_hc0():
+    frame = _confounded(n=5000)
+    out = stats.fit_logit(frame, 'y', {'x': 'v', 'z': 'a'}, 'w')
+    w = frame['w'] / frame['w'].mean()
+    fit = smf.glm('y ~ C(x, Treatment(reference="v")) + C(z, Treatment(reference="a"))', data=frame,
+                  family=families.Binomial(), var_weights=w).fit(cov_type='HC0')
+    expected = fit.bse.iloc[1:].to_numpy()
+    assert out['se'].astype(float).to_numpy() == pytest.approx(expected, abs=1e-6)
+
+
+def test_fit_logit_reports_rows_used_in_attrs():
+    rng = np.random.default_rng(4)
+    n = 1500
+    x = rng.choice(['a', 'b', 'c'], n)
+    y = np.where(x == 'c', 0, (rng.random(n) < 0.4).astype(int))
+    frame = pd.DataFrame({'y': y, 'x': _cat(x, ['a', 'b', 'c']), 'w': np.ones(n)})
+    out = stats.fit_logit(frame, 'y', {'x': 'a'}, 'w')
+    assert out.attrs['n'] == int((x != 'c').sum())
+
+
+def test_fit_logit_quasi_separation_is_a_failed_fit():
+    """No single category is flat, but the only positives are in one cell: the model separates."""
+    x = ['a', 'a', 'b', 'b'] * 50
+    z = ['u', 'v', 'u', 'v'] * 50
+    y = [0, 0, 0, 1] * 50
+    frame = pd.DataFrame({'y': y, 'x': _cat(x, ['a', 'b']), 'z': _cat(z, ['u', 'v']), 'w': np.ones(200)})
+    assert stats.fit_logit(frame, 'y', {'x': 'a', 'z': 'u'}, 'w') is None
+
+
+def test_fit_logit_unmatched_parameter_name_raises(monkeypatch):
+    monkeypatch.setattr(stats, '_PARAM', re.compile(r'^never$'))
+    with pytest.raises(ValueError, match='no parameter'):
+        stats.fit_logit(_confounded(n=500), 'y', {'x': 'v'}, 'w')
 
 
 def test_fit_logit_confounder_is_discarded_by_adjustment():
@@ -199,7 +267,8 @@ def test_profile_category_without_positives_has_none_ratio():
     votes[:60] = 'OTHER'
     params = _params()
     params['variables']['x']['categories']['3'] = 'w'
-    rows, _ = stats.profile(frame, votes, weights, params, {'Left': ['A']})
+    rows, counts = stats.profile(frame, votes, weights, params, {'Left': ['A']})
+    assert counts[0]['n_adjusted'] == 2940
     row = [r for r in rows if r['vote'] == 'A' and r['variable'] == 'x' and r['category'] == 'w'][0]
     assert row['pct'] == 0
     assert row['alone']['odds_ratio'] is None and row['alone']['p'] is None

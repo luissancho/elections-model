@@ -10,13 +10,14 @@ Shares, standard errors and intervals are in percentage points; odds ratios are 
 built on the log scale).
 """
 import re
+import warnings
 
 import numpy as np
 import pandas as pd
 import statsmodels.formula.api as smf
 from scipy import stats as sps
 from statsmodels.api import families
-from statsmodels.tools.sm_exceptions import PerfectSeparationError
+from statsmodels.tools.sm_exceptions import PerfectSeparationError, PerfectSeparationWarning
 
 Z95 = 1.959963984540054
 CONTROL = 'CCAA'
@@ -94,10 +95,10 @@ def category_shares(outcome: pd.Series, categories: pd.Series, weights: pd.Serie
 
 
 def _deff(z_sum_sq: pd.Series, total_sq: float, p: pd.Series, n: int) -> pd.Series:
-    """Design effect of each estimated proportion `p` (0 where it is 0 or 1) from the squared weights."""
+    """Design effect of each estimated proportion `p` (1 where it is 0 or 1) from the squared weights."""
     var = (1 - p) ** 2 * z_sum_sq + p ** 2 * (total_sq - z_sum_sq)
     base = p * (1 - p) / n
-    return (var / base).where(base > 0, 0.0)
+    return (var / base).where(base > 0, 1.0)
 
 
 def independence_test(outcome: pd.Series, categories: pd.Series, weights: pd.Series) -> dict:
@@ -119,24 +120,25 @@ def independence_test(outcome: pd.Series, categories: pd.Series, weights: pd.Ser
     Returns
     -------
     dict
-        `{statistic, df, p}`; NaN when there are fewer than two categories or the outcome does not vary.
+        `{statistic, df, p}`; `None` for the statistic and the p-value when there are fewer than two categories
+        or the outcome does not vary.
     """
     data = pd.DataFrame({'y': outcome.astype(int), 'c': categories, 'w': weights.astype(float)}).dropna()
     data['c'] = data['c'].astype(object)
-    nan = {'statistic': float('nan'), 'df': 0, 'p': float('nan')}
+    degenerate = {'statistic': None, 'df': 0, 'p': None}
     n = len(data)
     rows, cols = data['c'].nunique(), data['y'].nunique()
     if n < 2 or rows < 2 or cols < 2:
-        return nan
+        return degenerate
     omega = data['w'] / data['w'].sum()
     data['o'] = omega
     data['o2'] = omega ** 2
     total_sq = data['o2'].sum()
-    cell = data.groupby(['c', 'y'])[['o', 'o2']].sum()
     row = data.groupby('c')[['o', 'o2']].sum()
     col = data.groupby('y')[['o', 'o2']].sum()
-    p0 = pd.Series({(c, y): row.loc[c, 'o'] * col.loc[y, 'o'] for c, y in cell.index})
-    p0.index = cell.index
+    full = pd.MultiIndex.from_product([row.index, col.index], names=['c', 'y'])
+    cell = data.groupby(['c', 'y'])[['o', 'o2']].sum().reindex(full, fill_value=0.0)
+    p0 = pd.Series([row.loc[c, 'o'] * col.loc[y, 'o'] for c, y in full], index=full)
     statistic = n * ((cell['o'] - p0) ** 2 / p0).sum()
     df = (rows - 1) * (cols - 1)
     d_cell, d_row, d_col = (_deff(t['o2'], total_sq, t['o'], n) for t in (cell, row, col))
@@ -184,8 +186,8 @@ def fit_logit(frame: pd.DataFrame, outcome: str, terms: dict, weights: str, cont
     -------
     pd.DataFrame or None
         One row per variable and non-reference category: `variable`, `category`, `odds_ratio`, `se` (of the log odds),
-        `lo`, `hi` (95 %) and `p`, with `None` for a category that could not be estimated. `None` as a whole when the
-        model cannot be fitted.
+        `lo`, `hi` (95 %) and `p`, with `None` for a category that could not be estimated (`attrs['n']` is the
+        number of rows the fit used). `None` as a whole when the model cannot be fitted (including a separated model).
     """
     columns = list(terms) + list(controls)
     data = frame[[outcome, weights] + columns].dropna()
@@ -222,12 +224,14 @@ def fit_logit(frame: pd.DataFrame, outcome: str, terms: dict, weights: str, cont
     parts = [f"C({variable}, Treatment(reference={terms[variable]!r}))" for variable in live]
     parts += [f"C({column})" for column in controls]
     try:
-        fit = smf.glm(f"{outcome} ~ " + ' + '.join(parts), data=data, family=families.Binomial(),
-                      freq_weights=data['_w']).fit()
+        with warnings.catch_warnings():
+            warnings.simplefilter('error', PerfectSeparationWarning)
+            fit = smf.glm(f"{outcome} ~ " + ' + '.join(parts), data=data, family=families.Binomial(),
+                          freq_weights=data['_w']).fit()
         params = fit.params
         bse = pd.Series(np.sqrt(np.diag(_sandwich(fit, data['_w'].to_numpy(), data[outcome].to_numpy()))),
                         index=params.index)
-    except (PerfectSeparationError, np.linalg.LinAlgError, ValueError):
+    except (PerfectSeparationError, PerfectSeparationWarning, np.linalg.LinAlgError, ValueError):
         return None
     if not (np.isfinite(params).all() and np.isfinite(bse).all()):
         return None
@@ -238,18 +242,23 @@ def fit_logit(frame: pd.DataFrame, outcome: str, terms: dict, weights: str, cont
         match = _PARAM.match(name)
         if match and match.group(1) in live:
             estimates[(match.group(1), match.group(2))] = name
+    present = {variable: set(data[variable]) for variable in terms}
     rows = []
     for variable in terms:
         for category in declared[variable]:
             name = estimates.get((variable, str(category)))
-            if name is None or variable not in live or category in unfit[variable]:
+            if variable not in live or category in unfit[variable] or category not in present[variable]:
                 rows.append({'variable': variable, 'category': category, **dict.fromkeys(LOGIT_COLUMNS[2:])})
                 continue
+            if name is None:
+                raise ValueError(f"no parameter matches the category {category!r} of {variable!r}")
             beta, se = float(params[name]), float(bse[name])
             rows.append({'variable': variable, 'category': category, 'odds_ratio': float(np.exp(beta)), 'se': se,
                          'lo': float(np.exp(beta - Z95 * se)), 'hi': float(np.exp(beta + Z95 * se)),
                          'p': float(pvalues[name])})
-    return pd.DataFrame(rows, columns=LOGIT_COLUMNS, dtype=object)
+    result = pd.DataFrame(rows, columns=LOGIT_COLUMNS, dtype=object)
+    result.attrs['n'] = len(data)
+    return result
 
 
 def relative_risk(shares: pd.DataFrame, reference: str) -> pd.Series:
@@ -336,11 +345,13 @@ def profile(frame: pd.DataFrame, votes: pd.Series, weights: pd.Series, params: d
     -------
     tuple
         `(rows, counts)`. `rows`: one dict per vote, variable and category with `n`, `pct`, `se`, `lo`, `hi`,
-        `relative_risk`, `reference`, `alone` and `adjusted` (`{odds_ratio, se, lo, hi, p, p_holm}`, every value None for a category
-        that could not be estimated; None for the reference), `test` (the independence test of the variable) and
-        `fades` (it passes the Holm correction alone and not the significance level adjusted). The Holm correction
-        runs over all the coefficients of all the votes, once for each of the two models. `counts`: per vote the
-        respondents of the base (`n`) and those with every variable answered (`n_adjusted`).
+        `relative_risk`, `reference`, `alone` and `adjusted` (`{odds_ratio, se, lo, hi, p, p_holm}`, every value
+        None for a category that could not be estimated; None for the reference), `test` (the independence test of
+        the variable) and `fades` (it passes the Holm correction alone and not the significance level adjusted).
+        The Holm correction runs over all the coefficients of all the votes, once for each of the two models.
+        `counts`: per vote the
+        respondents of the base (`n`) and those the adjusted fit used (`n_adjusted`: every variable answered, and
+        without the categories left out for lack of variation; 0 when the fit failed).
     """
     alpha = params['alpha']
     data = categorise(frame, params)
@@ -348,13 +359,12 @@ def profile(frame: pd.DataFrame, votes: pd.Series, weights: pd.Series, params: d
     data['_w'] = weights.astype(float)
     references = {name: spec['reference'] for name, spec in params['variables'].items()}
     variables = list(references)
-    complete = int(data[variables + [CONTROL, '_w']].notna().all(axis=1).sum())
 
     rows, counts = [], []
     for vote in params['votes']:
         data['_y'] = _outcome(votes, vote, blocks)
-        counts.append({'vote': vote, 'n': len(data), 'n_adjusted': complete})
         adjusted = fit_logit(data, '_y', references, '_w', controls=(CONTROL,))
+        counts.append({'vote': vote, 'n': len(data), 'n_adjusted': 0 if adjusted is None else adjusted.attrs['n']})
         adjusted = {} if adjusted is None else {(r['variable'], r['category']): r for _, r in adjusted.iterrows()}
         for variable in variables:
             categories = data[variable]
