@@ -938,6 +938,138 @@ def write_shy_bundle(fs):
     return {'dates': {scope: sorted(found) for scope, found in dates.items()}, 'run_id': SHY_RUN, 'data': data}
 
 
+PROFILE_PROVINCES = {28: ('Madrid', 13, 6), 8: ('Barcelona', 9, 5), 41: ('Sevilla', 1, 4)}  # nombre, CCAA, escaños
+PROFILE_VOTES_2023 = {  # votos por candidatura de 2023 (en este orden) de cada provincia
+    28: [400, 300, 120, 90, 30], 8: [150, 260, 60, 110, 180], 41: [210, 230, 90, 60, 5]}
+PROFILE_CANDIDATURES = {'PARTIDO POPULAR': 'PP', 'PARTIDO SOCIALISTA': 'PSOE', 'VOX': 'VOX', 'SUMAR': 'SUMAR',
+                        'ESQUERRA': 'ERC'}
+PROFILE_VOTES_2026 = {  # votos de 2026 por partido (PACMA es de «otros») de cada provincia
+    28: {'PP': 420, 'PSOE': 260, 'VOX': 150, 'FA': 80, 'UP': 20, 'ERC': 5, 'PACMA': 15},
+    8: {'PP': 120, 'PSOE': 250, 'VOX': 70, 'FA': 100, 'UP': 30, 'ERC': 160, 'PACMA': 12},
+    41: {'PP': 220, 'PSOE': 220, 'VOX': 110, 'FA': 55, 'UP': 15, 'ERC': 2, 'PACMA': 8}}
+
+
+def profile_respondents(params, n=200, seed=7):
+    """
+    Entrevistas sintéticas del estudio del perfil del voto: `n` por provincia, con el voto ligado al recuerdo, una
+    parte de indecisos, `PROBVOTO` con 98 y 99, y algunos votos a un partido sin sigla (código 55).
+    """
+    rng = np.random.default_rng(seed)
+    rows = []
+    for province, (_, community, _) in PROFILE_PROVINCES.items():
+        for _ in range(n):
+            recall = int(rng.choice([1, 2, 3, 21, 901, 9997, 9995, 9998], p=[.33, .22, .08, .1, .05, .1, .06, .06]))
+            like = {1: 1, 2: 2, 3: 3, 21: 30, 901: 901}.get(recall)
+            if like is not None and rng.random() < .75:
+                vote = like
+            else:
+                vote = int(rng.choice([1, 2, 3, 30, 8, 901, 55, 8996, 9997, 9998],
+                                      p=[.22, .22, .1, .12, .06, .06, .05, .03, .06, .08]))
+            row = {name: 0 for name in params['columns']}
+            row.update({
+                'REGISTRO': len(rows) + 1, 'CCAA': community, 'PROV': province, 'TAMUNI': int(rng.integers(1, 8)),
+                'SEXO': int(rng.integers(1, 3)), 'EDADEXACTA': int(rng.integers(18, 90)),
+                'PAISNAC': int(rng.choice([1, 2], p=[.9, .1])),
+                'PROBVOTO': int(rng.choice([10, 9, 8, 5, 98, 99], p=[.5, .2, .1, .1, .05, .05])),
+                'INTENCIONGR': vote, 'INTENCIONGALTERR': 9998,
+                'VOTOSIMG': int(rng.choice([1, 2, 3, 9998], p=[.3, .3, .1, .3])),
+                'CERCANIAR': int(rng.choice([1, 2, 3, 9998], p=[.3, .3, .1, .3])),
+                'RECUERDO': recall, 'ESCIDEOL': int(rng.integers(1, 11)), 'ESTUDIOS': int(rng.integers(1, 7)),
+                'RELIGION': int(rng.integers(1, 7)), 'ECIVIL': int(rng.integers(1, 6)),
+                'SITLAB': int(rng.integers(1, 9)), 'INGRESHOG': int(rng.integers(1, 7)),
+                'CLASESUB': int(rng.integers(1, 6)), 'PESO': float(rng.lognormal(0, .3))})
+            for name in params['prob_columns']:
+                row[name] = int(rng.integers(0, 11))
+            rows.append(row)
+    return pd.DataFrame(rows, columns=params['columns'])
+
+
+def write_profile_bundle(fs, scrutiny='provisional'):
+    """
+    Paquete sintético con las entradas del estudio «Quién votó a quién el 29-N» (sin base de datos).
+
+    Escribe, bajo `fs`, el evento `es` 2026-11-29 (`meta` con los bloques, `results` y `districts` de tres provincias,
+    las de `PROFILE_PROVINCES`) y una carpeta `profile-data/` con `perfil-voto/params.json` (copia del real con los
+    mínimos de casillas rebajados), `perfil-voto/respondents.csv` (600 entrevistas con semilla fija), los resultados de
+    2023 de las tres provincias (`infoelectoral/es/PROV_02_202307_1` y su fichero de siglas) y `params.json` con la
+    elección (bloques y `scrutiny`, que sólo se escribe si no es `None`).
+
+    Parameters
+    ----------
+    fs : FileSystem
+        Raíz del paquete de prueba.
+    scrutiny : str, optional
+        El escrutinio de la elección en `params.json` de datos, o `None` para no escribirlo.
+
+    Returns
+    -------
+    dict
+        `data` (el `FileSystem` de la carpeta de datos) y `date` (la elección).
+    """
+    from mtpy.lib import bundle
+
+    root = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
+    with open(os.path.join(root, 'data', 'perfil-voto', 'params.json'), encoding='utf-8') as fh:
+        params = json.load(fh)
+    params['cooking'] |= {'recall_min_n': 15, 'result_min_n': 15}
+    data = FileSystem(fs.get_path('profile-data'))
+    os.makedirs(data.get_path('perfil-voto'), exist_ok=True)
+    with open(data.get_path('perfil-voto/params.json'), 'w', encoding='utf-8') as fh:
+        json.dump(params, fh, ensure_ascii=False)
+    profile_respondents(params).to_csv(data.get_path('perfil-voto/respondents.csv'), index=False)
+
+    # los resultados de 2023: la cabecera en la fila 5 y los nombres de las candidaturas dos filas más arriba
+    names = list(PROFILE_CANDIDATURES)
+    totals = ['Total censo electoral', 'Censo CERA', 'Total votantes', 'Total votantes CERA', 'Votos válidos',
+              'Votos a candidaturas', 'Votos en blanco', 'Votos nulos']
+    head = ['Nombre de Comunidad', 'Código de Provincia', 'Nombre de Provincia'] + totals + ['Votos', 'Diputados'] * 5
+    sheet = [[None] * len(head) for _ in range(5)] + [head]
+    for j, name in enumerate(names):
+        sheet[3][len(head) - 10 + 2 * j] = name
+    for province, (name, community, _) in PROFILE_PROVINCES.items():
+        votes = PROFILE_VOTES_2023[province]
+        candidates, blank, invalid = sum(votes), 10, 5
+        counted = candidates + blank + invalid
+        row = [community, province, name, 2 * counted, 20, counted, 5, candidates + blank, candidates, blank, invalid]
+        for count in votes:
+            row += [count, 0]
+        sheet.append(row)
+    os.makedirs(data.get_path('infoelectoral/es'), exist_ok=True)
+    pd.DataFrame(sheet).to_excel(data.get_path('infoelectoral/es/PROV_02_202307_1.xlsx'), header=False, index=False)
+    with open(data.get_path('infoelectoral/es/PROV_02_202307_1.json'), 'w', encoding='utf-8') as fh:
+        json.dump(PROFILE_CANDIDATURES, fh, ensure_ascii=False)
+
+    blocks = {'Derecha': ['PP', 'VOX', 'SALF'], 'Izquierda': ['PSOE', 'SUMAR', 'FA', 'FV', 'UP']}
+    entry = {'bmaps': {'vs': blocks}} | ({} if scrutiny is None else {'scrutiny': scrutiny})
+    with open(data.get_path('params.json'), 'w', encoding='utf-8') as fh:
+        json.dump({'es': {'2026-11-29': entry}}, fh)
+
+    date = '2026-11-29'
+    writer = bundle.BundleWriter(fs)
+    rows, regions, total = [], [], {}
+    for province, (name, _, n_seats) in PROFILE_PROVINCES.items():
+        votes = PROFILE_VOTES_2026[province]
+        valid = sum(votes.values()) + 10
+        regions.append({'id': province, 'name': name, 'seats': n_seats, 'community': None, 'votes': valid,
+                        'participation': None})
+        for party, count in sorted(votes.items(), key=lambda item: -item[1]):
+            rows.append({'region_id': province, 'region': name, 'name': party, 'votes': count,
+                         'pct': round(100 * count / valid, 2), 'seats': 0})
+            total[party] = total.get(party, 0) + count
+    whole = sum(total.values()) + 30
+    result_rows = [{'party_id': i, 'party': party, 'votes': count, 'pct': round(100 * count / whole, 2), 'seats': 0}
+                   for i, (party, count) in enumerate(sorted(total.items(), key=lambda item: -item[1]), 1)]
+    parts = [
+        ('meta', 'event-meta', bundle_fixture('event-meta') | {'scope': 'es', 'event_date': date,
+                                                                'name': 'Generales 2026', 'blocks': blocks}),
+        ('results', 'event-results', {'n_seats': 15, 'rows': result_rows}),
+        ('districts', 'event-districts', {'parties': list(total), 'regions': regions, 'rows': rows})]
+    for part, schema, content in parts:
+        writer.write_json(bundle.path_event('es', date, part), schema, content, 'es')
+
+    return {'data': data, 'date': date}
+
+
 BAN_RUN = '20261106-120000'
 BAN_IDS = {'CIS': 1, 'GAD3': 2, '40dB': 3, 'ElectoPanel': 4, 'Sigma Dos': 5, 'YouGov': 9}
 BAN_MTYPES = {'ElectoPanel': 'online', 'YouGov': 'aggr'}  # el resto, `cati`
