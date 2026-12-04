@@ -36,7 +36,7 @@
         <div class="intro">
           <p><b>La encuesta.</b> Del {{ texts.span }}, el CIS preguntó a {{ texts.n }} personas a quién pensaban votar el {{ texts.election_day_short }}: es una encuesta de intención de voto, hecha un mes antes de las elecciones. El CIS ha publicado un avance de sus microdatos, las respuestas de cada entrevistado, y con ellos hemos hecho dos cosas.</p>
           <p><b>Estimar el voto.</b> Hemos cocinado la intención de voto como lo haría una encuestadora, con el recuerdo de voto de {{ texts.previous_year }}, la probabilidad de ir a votar y los indecisos, y la hemos comparado con la estimación que publicó el CIS y con el resultado.</p>
-          <p><b>Ver quién votó a quién.</b> Hemos ajustado después los pesos de las entrevistas al resultado del 29-N en cada provincia y hemos medido qué se asocia con el voto a cada partido: la edad, la religiosidad, la clase social y {{ texts.other_variables_word }} variables más, una a una y todas a la vez. El voto de cada persona sigue siendo el que declaró en octubre; lo que cambia es cuánto pesa.</p>
+          <p><b>Ver quién votó a quién.</b> Hemos ajustado después los pesos de las entrevistas al resultado del 29-N en cada provincia y hemos medido qué se asocia con el voto a cada partido: la edad, la religiosidad, la clase social y {{ texts.other_variables_word }} variables más, una a una y todas a la vez. El voto de cada persona sigue siendo el que declaró en octubre o, si estaba indecisa, el partido que le da la cocina; lo que cambia es cuánto pesa.</p>
           {% if provisional %}<p><b>Resultado provisional.</b> El resultado del 29-N de estas cuentas es el del escrutinio provisional. Con el definitivo, las rehacemos.</p>{% endif %}
         </div>
       </header>
@@ -56,7 +56,7 @@
           {{ answer(v2, 2, texts.q2_card) }}
           {{ answer(v3, 3, texts.q3_card) }}
         </div>
-        <p class="note blue">Es una encuesta de intención de voto hecha un mes antes de votar, no un sondeo a pie de urna: el voto de cada entrevistado es el que declaró en octubre. Para estimar el resultado lo pesamos sólo con lo que se sabía antes de votar; para ver quién votó a quién, con el resultado del 29-N.</p>
+        <p class="note blue">Es una encuesta de intención de voto hecha un mes antes de votar, no un sondeo a pie de urna: el voto de cada entrevistado es el que declaró en octubre o, si estaba indeciso, el partido que le da la cocina. Para estimar el resultado lo pesamos sólo con lo que se sabía antes de votar; para ver quién votó a quién, con el resultado del 29-N.</p>
       {{ m.card_end() }}
       <section class="card qcard shot {{ v1.tone }}" id="p1">
         {{ shot('pregunta-1') }}
@@ -148,7 +148,7 @@
       <section class="card qcard shot {{ v3.tone }}" id="p3">
         {{ shot('pregunta-3') }}
         {{ qhead(3, v3) }}
-        <p class="lead">Para ver quién votó a cada partido partimos de la misma cocina y añadimos un ajuste: en cada provincia, repesamos a los entrevistados que dicen a qué partido votarán para que el reparto entre partidos sea el del resultado del 29-N. El voto de cada persona sigue siendo el que declaró en octubre; cambia cuánto pesa, para que el conjunto se parezca a lo que salió de las urnas. Son asociaciones, no causas: que un grupo votara más a un partido no dice por qué.</p>
+        <p class="lead">Para ver quién votó a cada partido partimos de la misma cocina y añadimos un ajuste: en cada provincia, repesamos a los entrevistados con partido, el que declararon o el que la cocina da a los indecisos, para que el reparto entre partidos sea el del resultado del 29-N. El voto de cada persona no cambia; cambia cuánto pesa, para que el conjunto se parezca a lo que salió de las urnas. Son asociaciones, no causas: que un grupo votara más a un partido no dice por qué.</p>
         <div class="pv-ctrl"><span class="lbl">Voto a</span>
           <fieldset class="seg lg" id="vote-seg"><legend>Voto analizado</legend>
             {% for vote in votes %}<label{% if loop.first %} class="is-on"{% endif %}><input type="radio" name="vote" value="{{ vote }}"{% if loop.first %} checked{% endif %}>{{ vote }}</label>{% endfor %}

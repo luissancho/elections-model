@@ -366,7 +366,7 @@ def kpis(summary: Optional[dict], approximate: bool = True) -> list:
                                        ' (aproximado)' if approximate else '')},
         {'label': 'Con los mismos datos y nuestra cocina',
          'value': signed(summary.get('block_margin_error_cooked')), 'unit': ' puntos',
-         'support': ('Recuerdo de voto de 2023, participación e indecisos. ' + lead).strip()},
+         'support': ('Los mismos datos, pesados por el recuerdo de voto de 2023. ' + lead).strip()},
         {'label': 'Asociaciones que se caen al ajustar',
          'value': '{} de {}'.format(fmt_int(summary.get('n_fades')), fmt_int(summary.get('n_holm_alone'))), 'unit': '',
          'support': 'De {} efectos medidos, {} pasan la corrección por comparaciones múltiples a solas y {} con todas '

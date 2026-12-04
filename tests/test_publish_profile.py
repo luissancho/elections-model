@@ -172,7 +172,7 @@ def test_meta_subtitle_states_the_two_errors_of_the_block_margin(study):
     changed = dataclasses.replace(study, summary=summary)
     text = publish.export_profile_meta(changed, prov=fake_prov())[0]['subtitle']
     assert '18,1 puntos' in text and '0,7 puntos' in text and '-' not in text.replace('29-N', '')
-    assert 'nuestra cocina (recuerdo de voto de 2023, participación e indecisos), 0,7 puntos' in text
+    assert 'con los mismos datos pesados por el recuerdo de voto de 2023, 0,7 puntos' in text
     assert 'calibrados' not in text
     assert 'provisional' in text
     final = dataclasses.replace(changed, election=study.election | {'provisional': False})

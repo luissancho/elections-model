@@ -178,8 +178,8 @@ def _subtitle(summary: dict, election: dict) -> str:
     provisional = ' (resultado provisional)' if election['provisional'] else ''
 
     return (f'Con los pesos del CIS, el margen entre el bloque de la izquierda y el de la derecha se desvía '
-            f'{_points(raw)} puntos del resultado del 29-N{provisional}; con los mismos datos y nuestra cocina '
-            f'(recuerdo de voto de 2023, participación e indecisos), {_points(cooked)} puntos.')
+            f'{_points(raw)} puntos del resultado del 29-N{provisional}; con los mismos datos pesados por el recuerdo de '
+            f'voto de 2023, {_points(cooked)} puntos.')
 
 
 def export_profile_meta(study, study_id: str = 'perfil-voto', registration: Optional[dict] = None,
