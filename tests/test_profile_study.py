@@ -8,7 +8,7 @@ import pytest
 from mtpy.core.io import FileSystem
 from mtpy.lib import bundle
 from mtpy.lib.studies.profile import study as study_module
-from mtpy.lib.studies.profile.data import MissingInput
+from mtpy.lib.studies.profile.data import MissingInput, load_params
 from mtpy.lib.studies.profile.estimate import EXCLUDED
 from mtpy.lib.studies.profile.study import compute_profile
 from tests.fakes import PROFILE_VOTES_2026, write_profile_bundle
@@ -121,3 +121,39 @@ def test_two_runs_are_identical(built):
     first = compute_profile(bundle.BundleReader(fs), info['data'])
     second = compute_profile(bundle.BundleReader(fs), info['data'])
     assert vars(first) == vars(second)
+
+
+def test_province_weight_shares_equal_the_real_vote_shares(captured):
+    _, (frame, votes, weights) = captured
+    real = {province: sum(parties.values()) for province, parties in PROFILE_VOTES_2026.items()}
+    by_province = weights.groupby(frame['PROV']).sum()
+    for province, total in real.items():
+        assert by_province[province] / weights.sum() == pytest.approx(total / sum(real.values()), abs=1e-9)
+
+
+def test_national_shares_reproduce_the_result_when_no_cell_folds(tmp_path):
+    fs = FileSystem(str(tmp_path))
+    info = write_profile_bundle(fs)
+    params = load_params(info['data'])
+    params['cooking']['result_min_n'] = 1
+    calls = []
+    original = study_module.profile
+
+    def spy(frame, votes, weights, params, blocks):
+        calls.append((votes, weights))
+        return original(frame, votes, weights, params, blocks)
+
+    study_module.profile = spy
+    try:
+        compute_profile(bundle.BundleReader(fs), info['data'], params)
+    finally:
+        study_module.profile = original
+    votes, weights = calls[0]
+    share = weights.groupby(votes).sum() / weights.sum()
+    national = {}
+    for parties in PROFILE_VOTES_2026.values():
+        for party, count in parties.items():
+            national[party] = national.get(party, 0) + count
+    candidacy = sum(national.values())
+    for party in ('PP', 'PSOE', 'VOX', 'FA'):
+        assert share[party] == pytest.approx(national[party] / candidacy, abs=1e-6)

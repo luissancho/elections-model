@@ -314,6 +314,12 @@ def compute_profile(reader: BundleReader, data: FileSystem, params: Optional[dic
     cells = cooked.votes.where(eligible, NONE)
     final, adjustment = calibrate(cooked.weights, frame[PROVINCE], cells, votes_by_province,
                                   params['cooking']['result_min_n'], None, (NONE,))
+    # one factor per province so that its share of the weight is its share of the real candidature votes, keeping the
+    # national total: the shares inside a province do not move
+    kept = final[eligible].groupby(frame.loc[eligible, PROVINCE]).sum()
+    real = votes_by_province.sum(axis=1).reindex(kept.index)
+    factor = real / real.sum() * kept.sum() / kept
+    final = final * frame[PROVINCE].map(factor).fillna(1.0)
     rows, counts = profile(frame[eligible], cooked.votes[eligible], final[eligible], params, blocks)
     scale = ideology(frame[eligible], cooked.votes[eligible], final[eligible])
 
