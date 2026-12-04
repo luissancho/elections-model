@@ -336,3 +336,12 @@ def test_run_job_value_refuses_load_majority():
                         ('pipeline', '{"select":"load.majority","chunks":"es"}')):
         with pytest.raises(ecs_job.UsageError, match='laptop'):
             ecs_job.run_job_value(job, params)
+
+
+def test_run_job_value_refuses_load_respondents():
+    """`load respondents` lee `files/cis/3584` y escribe `data/perfil-voto/`: sólo en el portátil."""
+    for job, params in (('load', '{"what":"respondents"}'), ('load', '{"what":["polls","respondents"]}')):
+        with pytest.raises(ecs_job.UsageError, match=r'load respondents runs on the laptop \(it reads files/cis/3584\)'):
+            ecs_job.run_job_value(job, params)
+    with pytest.raises(ecs_job.UsageError, match='laptop'):
+        ecs_job.run_job_value('pipeline', '{"select":"load.respondents","chunks":"es"}')

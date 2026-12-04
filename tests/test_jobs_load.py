@@ -6,7 +6,7 @@ import pytest
 
 from mtpy.lib.load import NO_EVENTS
 from tests.test_load_unit import FakeCatalogues, FakeComputer, FakeLoader
-from tests.test_pipelines_load import FakeParamsLoader, FakeSnapshotter
+from tests.test_pipelines_load import FakeParamsLoader, FakeRespondentsWriter, FakeSnapshotter
 
 module = importlib.import_module('mtpy.jobs.Load')
 Load = module.Load
@@ -109,7 +109,7 @@ def test_load_isolates_a_failing_scope_and_reports_the_exception(fresh_app, scop
 
 
 def test_load_unknown_action(fresh_app, scopes, events):
-    with pytest.raises(ValueError, match=r'load: unknown what "x" \(expected one of polls, params, majority\)'):
+    with pytest.raises(ValueError, match=r'load: unknown what "x" \(expected one of polls, params, majority, respondents\)'):
         run(FakeLoader(), what=['x'], scopes=['es'])
 
 
@@ -180,3 +180,16 @@ def test_load_majority_passes_the_run_and_the_overwrite(fresh_app, scopes, event
     fake = FakeSnapshotter()
     out = Load().run(what='majority', scopes=['es'], run_id='20261124-102045', overwrite=True, snapshotter=fake)
     assert out['es']['status'] == 'saved' and fake.calls == [('es', '20261124-102045', True, True)]
+
+
+def test_load_respondents_writes_the_synthesis_of_the_study_scope(fresh_app, scopes, events, capsys):
+    fake = FakeRespondentsWriter()
+    out = Load().run(what='respondents', scopes=['es'], writer=fake)
+    assert out['es']['status'] == 'saved' and out['es']['rows'] == 45074 and fake.calls == [True]
+    assert 'es: respondents saved (45074 rows)' in capsys.readouterr().out
+
+
+def test_load_respondents_dry_run_writes_nothing(fresh_app, scopes, events):
+    fake = FakeRespondentsWriter()
+    out = Load().run(what='respondents', scopes=['es'], dry_run=True, writer=fake)
+    assert out['es']['status'] == 'checked' and fake.calls == [False]

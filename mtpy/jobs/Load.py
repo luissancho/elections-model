@@ -37,6 +37,13 @@ class Load(SequenceJob):
     of ``what`` that takes it: ``what: ["polls", "majority"]`` with ``overwrite`` replaces both the cycle of polls
     and the snapshot.
 
+    The action ``respondents`` writes ``data/perfil-voto/respondents.csv``, the synthesis of the CIS survey 3584 for
+    the study ``perfil-voto`` (`mtpy.lib.studies.profile.data.write_respondents`), from the raw microdata in
+    ``files/cis/3584/csv/``; it fails with a message naming the file when they are not there. With ``dry_run`` it
+    reads and counts the microdata and writes nothing. The study is national, so a scope other than ``es`` is
+    skipped. It reads the local ``files/`` and writes a file of the repository: laptop only (the ECS launcher
+    refuses it).
+
     The console output has the four levels of ``publish``: 0, the header and the final summary; 1, also
     ``[i/n] scope: empezando``, the names block, the warnings and the result line of each scope; 2, also one line
     per phase with its seconds and the skipped names; 3, also the own output of the loader and the ``Computer``
@@ -75,21 +82,23 @@ class Load(SequenceJob):
         python job.py load '{"what":"majority","dry_run":true}'
         python job.py load '{"what":"majority"}'
         python job.py load '{"what":"majority","run_id":"<run>","overwrite":true}'
+        python job.py load '{"what":"respondents"}'
+        python job.py load '{"what":"respondents","dry_run":true}'
 
     In Docker (JSON without spaces)::
 
         RUN_JOB='load {"scopes":["es"],"overwrite":true}'
     """
 
-    sequence = {'load': ['polls', 'params', 'majority']}
+    sequence = {'load': ['polls', 'params', 'majority', 'respondents']}
     default_action = 'update'
     stop_on_error = False
     chunk_noun = 'scopes'
-    WHAT = ('polls', 'params', 'majority')
+    WHAT = ('polls', 'params', 'majority', 'respondents')
 
     def run(self, what=('polls',), scopes=('es',), event_date=None, overwrite=False, force=False, years=None,
             dry_run=False, verbose=1, loader=None, computer=None, catalogues=None, params_loader=None,
-            run_id=None, snapshotter=None, stop_on_error=None, **kwargs):
+            run_id=None, snapshotter=None, writer=None, stop_on_error=None, **kwargs):
         """
         Run the requested loads.
 
@@ -98,7 +107,8 @@ class Load(SequenceJob):
         what : str or list of str, default ('polls',)
             Actions to run, in order: ``polls`` (the Wikipedia polls of the next election), ``params`` (the
             ``parties`` and ``bmaps`` of every election of the scope in ``data/params.json``, `load.load_params`)
-            and ``majority`` (the snapshot ``data/cera/majority.json`` of the published run, laptop only).
+            ``majority`` (the snapshot ``data/cera/majority.json`` of the published run, laptop only) and
+            ``respondents`` (the synthesis ``data/perfil-voto/respondents.csv`` of the CIS microdata, laptop only).
         scopes : str or list of str, default ('es',)
             Scopes to load, or ``'all'`` (see ``publish.resolve_scopes``).
         event_date : str, optional
@@ -123,6 +133,8 @@ class Load(SequenceJob):
             Published run to freeze; the latest one by default. Only ``majority``.
         snapshotter : callable, optional
             Replacement of `take_snapshot` (for tests). Only ``majority``.
+        writer : callable, optional
+            Replacement of the write of the synthesis (for tests). Only ``respondents``.
         stop_on_error : bool, optional
             Stop at the first failed scope instead of going on with the others; ``False`` by default.
         **kwargs
@@ -162,7 +174,8 @@ class Load(SequenceJob):
         super().run(select=['load.' + item for item in whats], action='rebulk' if overwrite else 'update',
                     chunks=targets, stop_on_error=stop_on_error, event_date=event_date, force=force, years=years,
                     dry_run=dry_run, verbose=verbose, loader=loader, computer=computer, catalogues=catalogues,
-                    params_loader=params_loader, run_id=run_id, snapshotter=snapshotter, skip_missing=scopes == 'all')
+                    params_loader=params_loader, run_id=run_id, snapshotter=snapshotter, writer=writer,
+                    skip_missing=scopes == 'all')
 
         results = {}
         for (key, scope), result in self.results.items():
