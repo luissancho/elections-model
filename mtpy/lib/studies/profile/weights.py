@@ -91,6 +91,11 @@ def _rescale(shares: dict, sums: dict, total: float, bounds: tuple[float, float]
     A factor outside `bounds` is clamped and its cell fixed; the free cells are re-scaled to the weight that is left
     until none of them leaves the bounds (at most as many rounds as cells).
 
+    Raises
+    ------
+    ValueError
+        If clamping leaves no weight, or no target mass, for the cells that are still free.
+
     Parameters
     ----------
     shares : dict
@@ -113,8 +118,10 @@ def _rescale(shares: dict, sums: dict, total: float, bounds: tuple[float, float]
         free = [cell for cell in shares if cell not in clamped]
         left = total - sum(sums[cell] * factors[cell] for cell in clamped)
         mass = sum(shares[cell] for cell in free)
+        if free and (left <= 0 or mass <= 0):
+            raise ValueError('the bounds leave no weight or no target for the cells that are not clamped')
         for cell in free:
-            factors[cell] = shares[cell] / mass * left / sums[cell] if mass > 0 else 0.0
+            factors[cell] = shares[cell] / mass * left / sums[cell]
         if bounds is None:
             return factors, clamped
         out = [cell for cell in free if not bounds[0] <= factors[cell] <= bounds[1]]
@@ -135,12 +142,14 @@ def calibrate(weights: pd.Series, groups: pd.Series, cells: pd.Series, targets: 
     A cell with fewer than `min_n` rows, or with a non-positive or missing target, folds into `OTHER` (its rows are
     weighted as `OTHER`, and its target is added to the `OTHER` one); so does the target of a cell with no rows. If
     `OTHER` ends with no rows its target is dropped and the rest are re-normalised. With `bounds`, a factor that leaves
-    them is clamped and the other cells are re-scaled until the group total holds.
+    them is clamped and the other cells are re-scaled until the group total holds. Rows whose cell ends with no positive
+    target (for instance `OTHER` when `targets` has no such column) keep their weight, like the fixed ones, and the
+    other cells share the weight that is left.
 
     Parameters
     ----------
     weights : pd.Series
-        Current weight of each row.
+        Current weight of each row (its index must be unique).
     groups : pd.Series
         Group of each row (province). Rows with a missing group keep their weight.
     cells : pd.Series
@@ -164,7 +173,7 @@ def calibrate(weights: pd.Series, groups: pd.Series, cells: pd.Series, targets: 
     Raises
     ------
     ValueError
-        If a group of the sample is not in `targets`.
+        If a group of the sample is not in `targets`, or the bounds leave no weight for the free cells.
     """
     cells = cells.astype(object).where(cells.notna(), OTHER)
     new = weights.astype(float).copy()
@@ -193,7 +202,10 @@ def calibrate(weights: pd.Series, groups: pd.Series, cells: pd.Series, targets: 
         shares = {cell: share for cell, share in shares.items() if sums.get(cell, 0.0) > 0}
         norm = sum(shares.values())
         shares = {cell: share / norm for cell, share in shares.items()} if norm > 0 else {}
-        factors, clamped = _rescale(shares, sums, float(free_w.sum()), bounds) if shares else ({}, set())
+        # Rows whose cell has no positive target keep their weight, like the fixed ones: the rest share what is left.
+        untouched = sum(weight for cell, weight in sums.items() if cell not in shares)
+        factors, clamped = (_rescale(shares, sums, float(free_w.sum()) - untouched, bounds) if shares
+                            else ({}, set()))
 
         new.loc[free_cells.index] = free_w * effective.map(factors).fillna(1.0)
         for cell in sorted(set(cells[in_group]) | set(target.index) | set(fixed), key=str):

@@ -34,8 +34,8 @@ def test_labels():
 
 
 def test_calibrate_reproduces_targets_and_group_totals():
-    frame = pd.concat([sample({'PP': 60, 'PSOE': 30, 'OTHER': 10}, 'A'), sample({'PP': 20, 'PSOE': 70, 'OTHER': 30}, 'B')],
-                      ignore_index=True)
+    frame = pd.concat([sample({'PP': 60, 'PSOE': 30, 'OTHER': 10}, 'A'),
+                       sample({'PP': 20, 'PSOE': 70, 'OTHER': 30}, 'B')], ignore_index=True)
     frame['weight'] = np.where(frame['province'] == 'A', 1.0, 2.0)
     targets = pd.DataFrame({'PP': [40, 30], 'PSOE': [40, 50], 'OTHER': [20, 20]}, index=['A', 'B'])
     new, report = calibrate(frame['weight'], frame['province'], frame['cell'], targets, 5, None)
@@ -43,7 +43,8 @@ def test_calibrate_reproduces_targets_and_group_totals():
         got = shares(new, frame['province'], frame['cell'], group)
         want = targets.loc[group] / targets.loc[group].sum()
         assert got[want.index].values == pytest.approx(want.values, abs=1e-9)
-        assert new[frame['province'] == group].sum() == pytest.approx(frame.loc[frame['province'] == group, 'weight'].sum())
+        in_group = frame['province'] == group
+        assert new[in_group].sum() == pytest.approx(frame.loc[in_group, 'weight'].sum())
     assert set(report.columns) == {'group', 'cell', 'n', 'target', 'factor', 'folded', 'clamped'}
     assert len(report) == 6 and not report['folded'].any() and not report['clamped'].any()
 
@@ -138,3 +139,47 @@ def test_assign_votes_steps():
     assert list(steps) == ['direct', 'direct', 'sympathy', 'probability', 'closeness', 'none', 'probability', 'none',
                            'none', 'closeness']
     assert list(votes.index) == list(frame.index)
+
+
+def test_calibrate_rows_without_positive_target_keep_weight_and_the_total_holds():
+    frame = sample({'PP': 50, 'PSOE': 40, 'OTHER': 10}, 'A')
+    frame['weight'] = 1.0
+    targets = pd.DataFrame({'PP': [50], 'PSOE': [50]}, index=['A'])
+    new, report = calibrate(frame['weight'], frame['province'], frame['cell'], targets, 5, None)
+    assert new.sum() == pytest.approx(100.0)
+    assert new[frame['cell'] == 'PP'].sum() == pytest.approx(45.0)
+    assert new[frame['cell'] == 'PSOE'].sum() == pytest.approx(45.0)
+    assert new[frame['cell'] == 'OTHER'].sum() == pytest.approx(10.0)
+    other = report.set_index('cell').loc['OTHER']
+    assert other['target'] == 0 and other['factor'] == 1.0
+
+
+def test_calibrate_folded_cell_with_zero_target_and_no_other_column_keeps_the_total():
+    frame = sample({'PP': 50, 'PSOE': 40, 'VOX': 10}, 'A')
+    frame['weight'] = 1.0
+    targets = pd.DataFrame({'PP': [50], 'PSOE': [50], 'VOX': [0]}, index=['A'])
+    new, report = calibrate(frame['weight'], frame['province'], frame['cell'], targets, 5, None)
+    assert new.sum() == pytest.approx(100.0)
+    assert new[frame['cell'] == 'VOX'].sum() == pytest.approx(10.0)
+    assert bool(report.set_index('cell').loc['VOX', 'folded'])
+
+
+def test_calibrate_leaves_rows_without_group_untouched():
+    frame = sample({'PP': 20, 'PSOE': 20}, 'A')
+    frame.loc[:4, 'province'] = np.nan
+    frame['weight'] = 2.0
+    targets = pd.DataFrame({'PP': [30], 'PSOE': [70]}, index=['A'])
+    new, _ = calibrate(frame['weight'], frame['province'], frame['cell'], targets, 5, None)
+    assert (new[:5] == 2.0).all()
+    assert new[5:].sum() == pytest.approx(70.0)
+
+
+def test_calibrate_with_fixed_and_bounds():
+    frame = sample({'PP': 40, 'PSOE': 40, 'NEW': 20}, 'A')
+    frame['weight'] = 1.0
+    targets = pd.DataFrame({'PP': [95], 'PSOE': [5]}, index=['A'])
+    new, report = calibrate(frame['weight'], frame['province'], frame['cell'], targets, 5, (0.2, 5), fixed=('NEW',))
+    cells = report.set_index('cell')
+    assert (new[frame['cell'] == 'NEW'] == 1.0).all() and new.sum() == pytest.approx(100.0)
+    assert cells.loc['PP', 'factor'] == pytest.approx(1.8) and not cells.loc['PP', 'clamped']
+    assert cells.loc['PSOE', 'factor'] == pytest.approx(0.2) and bool(cells.loc['PSOE', 'clamped'])
