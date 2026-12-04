@@ -253,6 +253,32 @@ diseño, siempre que cumpla los anti-objetivos. Identificadores en inglés neutr
   desaparece.
 - La página: estructura, veredictos condicionados y redacción pública (`assert_public_wording`).
 
+## Maqueta
+
+Maqueta: `2026-12-04-web-analisis-perfil-voto-mockup.html`, con las cifras reales (resultado provisional). Luis la
+aprobó el 2026-12-04 sin cambios. La página se construye igual que la maqueta: estructura, textos y reglas.
+
+- **Veredictos y tonos.** Pregunta 1: «CORRIGE POCO» (rojo) si el CIS corrige menos de la mitad de lo que corrige el
+  recuerdo en PSOE − PP; «CORRIGE A MEDIAS» (naranja) por debajo del 90 %; «CORRIGE COMO EL RECUERDO» (verde) en otro
+  caso. Pregunta 2: «ACIERTA LOS BLOQUES» (naranja) si el error del margen entre bloques de la cocina es menor de 1,5
+  puntos en valor absoluto; «SE ACERCA MÁS» si es menor que el de la estimación publicada; «NO MEJORA» (rojo) en otro
+  caso; «Y acierta» o «Pero no acierta quién gana» según el signo de PSOE − PP. Pregunta 3 (azul): las tres variables
+  con más efectos que pasan la corrección con todas las variables a la vez.
+- **Firma.** «Por Luis Sancho · @luis_sancho» visible bajo el subtítulo, y la línea del origen de los datos aparte.
+- **Gráficos.** HTML y CSS, sin ECharts. Pregunta 3: diez recuadros en una columna, razón de probabilidades en escala
+  logarítmica, riesgo relativo sólo en «Ver los datos»; recuadro «Lo más marcado» con los cuatro efectos ajustados más
+  fuertes, uno por variable.
+- **Nombres públicos.** «Ingresos del hogar al mes» (comprobado en el cuestionario: pregunta C9, ingresos netos del
+  hogar cada mes), «Clase social, según cada uno», «País de nacimiento», «No votó», «Otros, blanco y nulo». «VOX» en
+  tablas y selector, «Vox» en el texto.
+- **Agrupaciones.** «Sin estudios o primaria», jubilados con pensionistas, parados juntos, separados con divorciados,
+  «Otra situación» aparte.
+- **Ideología de los bloques.** Suma de sus partidos en cada posición.
+- **Método.** Se nombran el ji cuadrado con la corrección de Rao-Scott y los errores estándar robustos, y se dice que
+  no recogen los estratos ni los conglomerados.
+- **Fuente del CIS.** El enlace va a la portada del CIS.
+- **Sin comprobar en la maqueta:** las fuentes web y los colores de los partidos; la página usa los del sitio.
+
 ## Tras el escrutinio definitivo
 
 Rehacer el estudio con el resultado definitivo del 29-N y, si el CIS publica los microdatos definitivos del 3584,
