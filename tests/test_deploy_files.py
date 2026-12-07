@@ -1,5 +1,4 @@
-"""Tests de los ficheros de despliegue (plantillas de ECS, supervisord, init.sh y nginx) y de los activos de marca."""
-import json
+"""Tests de los ficheros de despliegue (supervisord, init.sh y nginx) y de los activos de marca."""
 import re
 import subprocess
 from pathlib import Path
@@ -12,35 +11,6 @@ ROOT = Path(__file__).resolve().parent.parent
 def read(path):
     """Devuelve el texto de un fichero del repositorio."""
     return (ROOT / path).read_text()
-
-
-def load(path):
-    """Devuelve el JSON de un fichero del repositorio."""
-    return json.loads(read(path))
-
-
-def test_ecs_templates_describe_the_live_infrastructure():
-    """Las plantillas son JSON puro y reflejan la infraestructura real: configuración por fichero de entorno en S3,
-    contenedor `Main`, definición de jobs derivada de la web (2 vCPU, 4 GB, sin puertos, prefijo `job`)."""
-    web = load('deploy/ecs/task-web.example.json'); job = load('deploy/ecs/task-job.example.json'); run = load('deploy/ecs/run-task.example.json')
-    for template in (web, job):
-        container = template['containerDefinitions'][0]
-        assert container['name'] == 'Main' and 'secrets' not in container
-        assert container['environmentFiles'] == [{'value': 'arn:aws:s3:::<bucket>/elections.env', 'type': 's3'}]
-        assert container['image'].endswith('.amazonaws.com/elections-model:latest')
-        assert container['logConfiguration']['options']['awslogs-group'] == '/ecs/elections-model'
-    assert 'environment' not in web['containerDefinitions'][0] and web['containerDefinitions'][0]['portMappings'][0]['containerPort'] == 8042
-    assert web['family'] == 'elections-model-cluster-elections-model-service' and web['cpu'] == '1024'
-    assert job['family'] == 'elections-model-job' and job['cpu'] == '2048' and job['memory'] == '4096'
-    assert 'portMappings' not in job['containerDefinitions'][0]
-    assert job['containerDefinitions'][0]['environment'] == [{'name': 'RUN_JOB', 'value': ''},
-                                                             {'name': 'DB_STATEMENT_TIMEOUT', 'value': ''}]
-    assert job['containerDefinitions'][0]['logConfiguration']['options']['awslogs-stream-prefix'] == 'job'
-    assert run['cluster'] == 'elections-model-cluster' and run['taskDefinition'] == 'elections-model-job'
-    assert run['networkConfiguration']['awsvpcConfiguration']['assignPublicIp'] == 'ENABLED'
-    override = run['overrides']['containerOverrides'][0]
-    assert override['name'] == 'Main' and override['environment'][0]['name'] == 'RUN_JOB'
-    assert override['environment'][0]['value'].startswith('publish {"what":["forecast","analysis"]')
 
 
 def test_dockerfile_bakes_the_commit():
@@ -100,11 +70,13 @@ def test_check_api_asks_a_frozen_site_for_the_header_and_not_for_a_banner():
     assert 'freeze-banner' not in script and 'banner' not in script.lower()
 
 
-def test_nginx_trusts_the_private_ranges_and_reports_the_client():
-    """nginx confía en los rangos privados de la VPC y /healthz informa de la IP del cliente."""
+def test_nginx_trusts_only_the_app_runner_proxy_and_reports_the_client():
+    """nginx sólo confía en el rango de enlace local, desde el que llega el proxy de App Runner, y /healthz informa
+    de la IP del cliente; `check-api.sh` avisa si esa IP es la de un proxy."""
     conf = read('deploy/docker/nginx.conf')
-    for cidr in ('10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16'):
-        assert 'set_real_ip_from {};'.format(cidr) in conf
+    assert r'169\.254\.' in read('deploy/check-api.sh')
+    assert re.findall(r'^\s*set_real_ip_from\s+(\S+);', conf, re.M) == ['169.254.0.0/16']
+    assert 'real_ip_header X-Forwarded-For;' in conf and 'real_ip_recursive on;' in conf
     assert 'X-Client-IP $remote_addr always' in conf
 
 

@@ -432,8 +432,8 @@ def test_provenance_reads_git_or_the_image_env(monkeypatch):
     assert prov['commit'] == 'deadbee' and prov['dirty'] is False
 
 
-def test_provenance_from_ecs_takes_the_commit_of_the_task_env(monkeypatch):
-    """En la imagen de ECS no hay `.git`: el commit sale de `GIT_COMMIT` de la tarea y `dirty` queda `False`."""
+def test_provenance_from_the_image_takes_the_commit_of_the_env(monkeypatch):
+    """En la imagen no hay `.git`: el commit sale de `GIT_COMMIT` del entorno y `dirty` queda `False`."""
     def no_git(*a, **k):
         raise FileNotFoundError('git')
     monkeypatch.setattr(publish.common.subprocess, 'check_output', no_git)
