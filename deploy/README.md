@@ -438,7 +438,7 @@ daba por fallo), su imagen `/elecciones/es/generales/2023-07.png` (`image/png`) 
 `/elecciones/es/generales/abc.png` (400 HTML: una fecha no válida no se dibuja; como las dos anteriores, sólo si
 `es` tiene elecciones publicadas), `/metodo/backtest?scope=es`, `/metodo`, `/metodo/promedio`, `/metodo/escanos` y
 `/metodo/rating` (200 HTML), `/metodo/nope` y `/nope` (404 HTML), con nginx también
-`/dist/vendor/echarts-5.6.0.min.js` (`application/javascript`), `/dist/vendor/fonts/SourceSerif4-4.005-Semibold.woff2`
+`/dist/vendor/echarts-5.6.0.min.js` (`application/javascript`), `/dist/vendor/fonts/Outfit.woff2`
 (`font/woff2`) y `/dist/css/site.css` (`text/css`), y 21 rutas de la API (código, tipo y JSON válido): las 10 del
 paquete, `/api/v1/ratings?scope=es`, `/api/v1/polls?scope=es&limit=5`, `/api/v1/results/es/2023-07-23`,
 `/api/v1/drift?scope=es` y `/api/v1/events/es` (200 JSON, necesitan base), `/api/v1/analysis/es-xx/herding` (400),
@@ -541,7 +541,7 @@ inexistente da 404.)
   "apt-get update -qq && apt-get install -y -qq nginx curl >/dev/null && nginx -v && bash deploy/nginx-stale-check.sh"`.
 - `bash deploy/smoke.sh [deploy/elections.env]`: construye la imagen, la arranca, comprueba que no hay
   `*.env` en ella, ejecuta `check-api.sh`, las cabeceras de caché de `/dist/vendor/`
-  (`max-age=31536000`, también de `/dist/vendor/fonts/SourceSans3-3.052-Regular.woff2`), `/dist/js/pages/promedios.js`
+  (`max-age=31536000`, también de `/dist/vendor/fonts/DMSans.woff2`), `/dist/js/pages/promedios.js`
   (`no-cache`) y `/` (`max-age=60`), que `/`, `/es`, `/elecciones?scope=es`,
   `/metodo/backtest?scope=es`, `/metodo`, `/metodo/promedio`, `/metodo/escanos` y `/metodo/rating` devuelven HTML y
   que `/` contiene `initial-data`; con `deploy/elections.env`, también que
@@ -600,8 +600,8 @@ Lo que hay hoy (leído el 2026-12-07):
 - Un repositorio de ECR `elections-model` y un servicio de App Runner `elections-model` (1 vCPU y 2 GB, puerto 8042)
   que sirve la imagen `elections-model:latest` con el despliegue automático activado: cada imagen nueva que llega a
   ECR con esa etiqueta se despliega sola. El dominio `demoscopio.es` está asociado al servicio, que pone el TLS.
-- El health check es TCP sobre el puerto 8042, cada 10 s: comprueba que nginx escucha, no que la aplicación
-  responda (la aplicación tiene `/api/v1/health`).
+- El health check es HTTP sobre `/api/v1/health` (puerto 8042), cada 10 s: App Runner sólo da por buena una imagen
+  cuando la aplicación responde.
 - La configuración va en el propio servicio. Las claves que no son secretas van como variables (`APP_ENV`,
   `APP_API`, `APP_VERBOSE`, `LOC_TIMEZONE`, `DB_ADAPTER`, `DB_DATABASE`, `DB_STAGE_DIR`, `S3_BUCKET`, `CWL_GROUP`,
   `WEB_SITE_URL` y `WEB_GTM_ID`) y las credenciales como referencias a Secrets Manager (`DB_HOST`, `DB_PORT`,
