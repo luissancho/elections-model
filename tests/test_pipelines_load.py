@@ -1,11 +1,13 @@
-"""Tests de los pipelines `load.Polls`, `load.Params` y `load.Majority` ejecutados sueltos, sin base."""
+"""Tests de los pipelines `load.Polls`, `load.Params`, `load.Majority` y `load.Respondents` ejecutados sueltos, sin base."""
 import pytest
 
 from mtpy.lib.load import NO_EVENTS
 from mtpy.lib.studies.cera.snapshot import SnapshotRefused
+from mtpy.lib.studies.profile.data import MissingInput
 from mtpy.pipelines.load.Majority import Majority
 from mtpy.pipelines.load.Params import Params
 from mtpy.pipelines.load.Polls import MAX_CHANGES, MAX_POLLS, Polls, change_text, changed_line, poll_line, removed_line, replaced_line
+from mtpy.pipelines.load.Respondents import Respondents
 from tests.test_load_unit import (
     POLL_40DB, POLL_SIGMA, RES_40DB, RES_SIGMA, FakeCatalogues, FakeComputer, FakeLoader, poll_frame, result_frame
 )
@@ -341,3 +343,51 @@ def test_majority_isolates_an_exception(fresh_app):
 
     p = majority('es', Exploding())
     assert p.result['status'] == 'failed' and p.line == "es: majority failed (KeyError: 'boom')"
+
+
+# --- acción `respondents` ---
+
+class FakeRespondentsWriter:
+    def __init__(self, rows=45074):
+        self.calls, self.rows = [], rows
+
+    def __call__(self, save=True):
+        self.calls.append(save)
+        return self.rows
+
+
+def respondents(scope, writer, action='update', position=(1, 1), **kwargs):
+    p = Respondents()
+    p.run(action, chunk=scope, position=position, writer=writer, **kwargs)
+    return p
+
+
+def test_respondents_writes_the_synthesis_and_builds_its_line(fresh_app, capsys):
+    fake = FakeRespondentsWriter()
+    p = respondents('es', fake)
+    assert fake.calls == [True] and p.result['status'] == 'saved' and p.result['rows'] == 45074
+    assert p.line == 'es: respondents saved (45074 rows) in 0 s'
+    assert 'load respondents: 1 ámbito' in capsys.readouterr().out
+
+
+def test_respondents_dry_run_writes_nothing(fresh_app, capsys):
+    fake = FakeRespondentsWriter()
+    p = respondents('es', fake, dry_run=True)
+    assert fake.calls == [False] and p.line == 'es: respondents checked (45074 rows, dry run) in 0 s'
+    assert 'load respondents: 1 ámbito · dry run' in capsys.readouterr().out
+
+
+def test_respondents_skips_a_regional_scope(fresh_app):
+    fake = FakeRespondentsWriter()
+    p = respondents('es-md', fake)
+    assert fake.calls == [] and p.result['status'] == 'skipped'
+    assert p.line == 'es-md: respondents skipped (the study is national (es))'
+
+
+def test_respondents_turns_a_missing_microdata_file_into_a_failed_line(fresh_app):
+    def missing(save=True):
+        raise MissingInput('missing cis/3584/csv/3584_num.csv')
+
+    p = respondents('es', missing)
+    assert p.result['status'] == 'failed'
+    assert p.line == 'es: respondents failed (MissingInput: missing cis/3584/csv/3584_num.csv)'

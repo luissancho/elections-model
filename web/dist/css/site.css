@@ -1229,6 +1229,132 @@ tr.sep td { border-top: 2px solid var(--color-line-strong); }
 .locked { display: grid; place-items: center; min-height: 150px; padding: 18px; border: 2px dashed var(--color-line-strong); border-radius: 12px; background: var(--color-bg); text-align: center; }
 .locked b { display: block; margin-bottom: 4px; font: 800 18px var(--font-head); }
 .locked p { max-width: 60ch; margin: 0; font-size: 13px; color: var(--color-muted); }
+/* The profile study (/analisis/perfil-voto, `.pv-page`): the byline and the source of the head; the steps of the
+   cooking; the legends; the paired bars of the sample against the country and the diverging bars of PSOE − PP (HTML
+   and CSS from the server); what the CIS documents and what it does not; the tables of the estimate with the seats
+   (or the change of each step) under each figure; and, drawn by the page script for the vote of the selector, «Lo más
+   marcado», the panels of the variables (the share of each group with its interval and the odds ratios on a log
+   scale), the ideology columns and the tables of «Ver los datos». One column of panels at every width. */
+.pv-page .kpi .l { white-space: normal; overflow: visible; text-overflow: clip; }
+.pv-page #study-head .pill { white-space: normal; border-radius: 10px; }
+#study-head .pv-byline { margin: 14px 0 0; font-size: 13.5px; color: var(--color-muted); }
+#study-head .pv-byline b { color: var(--color-text); }
+#study-head .pv-source { margin: 2px 0 0; font-size: 13.5px; color: var(--color-muted); }
+.pv-steps { margin: 0 0 var(--space-3); padding-left: 20px; font-size: 13.5px; color: var(--color-muted); max-width: 100ch; }
+.pv-steps li + li { margin-top: 4px; }
+.pv-steps b { color: var(--color-text); }
+.pv-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 6px 0 8px; font-size: 12px; color: var(--color-muted); }
+.pv-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.pv-legend i { display: inline-block; width: 12px; height: 10px; border-radius: 3px; }
+.pv-legend .ring { width: 10px; height: 10px; border-radius: 50%; border: 2px solid #1a1c22; background: #fff; }
+.pv-legend .disc { width: 10px; height: 10px; border-radius: 50%; background: #1a1c22; }
+.pv-legend .disc.off { background: #b9bdc8; }
+/* Paired bars: the sample against the country */
+.pv-pairs { display: grid; gap: 7px; margin: 8px 0 0; }
+.pv-pair { display: grid; grid-template-columns: 9.5rem minmax(0, 1fr); align-items: center; gap: 10px; font-size: 13px; }
+.pv-pair .lab { font-weight: 600; }
+.pv-pair .bars { display: grid; gap: 2px; }
+.pv-pb { position: relative; display: flex; align-items: center; gap: 6px; height: 13px; font-size: 11.5px; color: var(--color-muted); }
+.pv-pb i { display: block; height: 100%; min-width: 2px; border-radius: 3px; }
+.pv-pb b { font-weight: 700; color: var(--color-text); }
+/* Diverging bars: PSOE − PP in four versions */
+.pv-div { display: grid; gap: 8px; margin: 8px 0 0; }
+.pv-drow { display: grid; grid-template-columns: 9.5rem minmax(0, 1fr); align-items: center; gap: 10px; font-size: 13px; }
+.pv-drow .lab { font-weight: 600; }
+.pv-drow .lab small { display: block; font-weight: 500; font-size: 11.5px; color: var(--color-muted); }
+.pv-dtrack { position: relative; height: 26px; border-radius: 6px; background: var(--color-bg); }
+.pv-dtrack .zero { position: absolute; top: -3px; bottom: -3px; width: 1.5px; background: #555; }
+.pv-dtrack .fill { position: absolute; top: 4px; bottom: 4px; border-radius: 4px; }
+.pv-dtrack .val { position: absolute; top: 50%; transform: translateY(-50%); font: 700 13px var(--font-head); white-space: nowrap; }
+.pv-daxis { display: grid; grid-template-columns: 9.5rem minmax(0, 1fr); gap: 10px; font-size: 11px; color: var(--color-muted); }
+.pv-daxis div { display: flex; justify-content: space-between; white-space: nowrap; }
+.pv-page .tnote + .ctitle, .pv-page .scroll-hint + .ctitle { margin-top: 14px; }
+/* What the CIS documents and what it does not */
+.pv-claims { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); margin-top: var(--space-2); }
+.pv-claims .claim p { margin: 0; font-size: 13px; }
+.pv-claims .claim p + p { margin-top: 6px; }
+/* Tables of the estimate: the figure and the seats under it */
+.pv-est td small { display: block; font-size: 11px; color: var(--color-muted); font-weight: 500; }
+.pv-est tr.res td { background: var(--color-accent-soft); font-weight: 700; }
+.pv-est tr.res td small { color: var(--color-accent); }
+.pv-est tr.own td { font-weight: 700; }
+.pv-est td.err { font-weight: 700; }
+.pv-est td .dl { display: block; font-size: 11px; font-weight: 600; }
+.pv-est td .dl.up { color: #15803d; } .pv-est td .dl.down { color: #b91c1c; } .pv-est td .dl.flat { color: var(--color-muted); }
+/* Question 3: the selector, the panels of the variables, their rows */
+.pv-ctrl { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 4px 0 10px; }
+.pv-ctrl .lbl { font-size: 13px; font-weight: 600; }
+.pv-top { margin: 0 0 var(--space-3); padding: 10px 12px; border-radius: var(--radius-sm); background: var(--color-bg); font-size: 13.5px; }
+.pv-top ul { margin: 4px 0 0; padding-left: 18px; }
+.pv-top li + li { margin-top: 2px; }
+.pv-vars { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); }
+.pv-var { min-width: 0; padding: 10px 12px 8px; border: 1px solid var(--color-line); border-radius: 12px; background: var(--color-card); }
+.pv-var h4 { margin: 0; font: 700 14px/1.2 var(--font-head); }
+.pv-var .csub { margin: 1px 0 6px; }
+.pv-hd, .pv-row, .pv-ax { display: grid; grid-template-columns: minmax(7rem, 13rem) minmax(0, 1fr) 2.8rem minmax(0, 1.3fr) 2.8rem; align-items: center; gap: 8px; }
+.pv-hd { font-size: 10px; font-weight: 600; letter-spacing: .03em; text-transform: uppercase; color: var(--color-muted); padding-bottom: 3px; border-bottom: 1px solid var(--color-line-strong); }
+.pv-hd .h1 { grid-column: 2 / span 2; }
+.pv-hd .h2 { grid-column: 4 / span 2; }
+.pv-row { padding: 4px 0; border-bottom: 1px solid var(--color-line); font-size: 12.5px; }
+.pv-row:last-of-type { border-bottom: 0; }
+.pv-row .lab { min-width: 0; line-height: 1.2; }
+.pv-row .lab small { display: block; font-size: 10.5px; color: var(--color-muted); }
+.pv-row.ref .lab { font-style: italic; }
+.pv-row .tag { display: inline-block; margin-left: 4px; padding: 0 6px; border-radius: 999px; background: #fff7ed; color: #c2410c; font-size: 10px; font-weight: 700; font-style: normal; white-space: nowrap; }
+.pv-row .val, .pv-row .orv { text-align: right; font-weight: 700; font-size: 12.5px; }
+.pv-row .orv.off { color: #9298ac; font-weight: 600; }
+.pv-row .orv.ref { color: var(--color-muted); font-weight: 500; font-size: 11px; }
+.pv-bar { position: relative; height: 14px; border-radius: 4px; background: var(--color-bg); }
+.pv-bar i { position: absolute; top: 0; bottom: 0; left: 0; border-radius: 4px; }
+.pv-bar u { position: absolute; top: 6px; height: 2px; background: rgba(0,0,0,.55); }
+.pv-or { position: relative; height: 18px; }
+.pv-or .one { position: absolute; top: -4px; bottom: -4px; width: 1px; background: #555; }
+.pv-or .ci { position: absolute; height: 2px; border-radius: 1px; }
+.pv-or .ci.a { top: 5px; background: #9298ac; }
+.pv-or .ci.d { top: 11px; background: #1a1c22; }
+.pv-or .ci.d.off { background: #b9bdc8; }
+.pv-or .pt { position: absolute; width: 9px; height: 9px; margin-left: -4.5px; border-radius: 50%; }
+.pv-or .pt.a { top: 1.5px; border: 2px solid #5a5f72; background: #fff; }
+.pv-or .pt.d { top: 7.5px; background: #1a1c22; }
+.pv-or .pt.d.off { background: #b9bdc8; }
+.pv-or .clip { position: absolute; top: 3px; font-size: 10px; color: var(--color-muted); }
+.pv-ax { font-size: 10px; color: var(--color-muted); padding-top: 2px; }
+.pv-ax .t { grid-column: 4; position: relative; height: 12px; }
+.pv-ax .t span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+.pv-ax .b { grid-column: 2; position: relative; height: 12px; }
+.pv-ax .b span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+.pv-ax .b span:first-child { transform: none; }
+.pv-fades { margin: 6px 0 0; padding-left: 18px; font-size: 13.5px; }
+.pv-fades li + li { margin-top: 4px; }
+.pv-ideo { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 6px; align-items: end; height: 150px; margin-top: 10px; }
+.pv-ideo .col { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; font-size: 11px; }
+.pv-ideo .col b { font-size: 11.5px; margin-bottom: 2px; }
+.pv-ideo .col i { display: block; width: 100%; max-width: 42px; min-height: 2px; border-radius: 4px 4px 0 0; }
+.pv-ideo-ax { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 6px; padding-top: 3px; border-top: 1px solid var(--color-line-strong); font-size: 11px; color: var(--color-muted); text-align: center; }
+.pv-ideo-ends { display: flex; justify-content: space-between; font-size: 11px; color: var(--color-muted); }
+.pv-data h3 { margin: 16px 0 4px; font-size: 14px; }
+.pv-data .table-wrap { margin-top: 4px; }
+.pv-data td.l, .pv-data th.l { text-align: left; }
+@media (max-width: 899px) {
+  .pv-claims { grid-template-columns: 1fr; }
+}
+@media (max-width: 719px) {
+  .pv-pair, .pv-drow, .pv-daxis { grid-template-columns: 6.8rem minmax(0, 1fr); gap: 8px; }
+  .pv-hd { grid-template-columns: minmax(0, 1fr) 2.6rem; }
+  .pv-hd .h0 { display: none; }
+  .pv-hd .h1 { grid-column: 1; }
+  .pv-hd .h2 { display: none; }
+  .pv-row { grid-template-columns: minmax(0, 1fr) 2.6rem; row-gap: 3px; }
+  .pv-row .lab { grid-column: 1 / -1; }
+  .pv-row .pv-or { grid-column: 1; }
+  .pv-ax { grid-template-columns: minmax(0, 1fr) 2.6rem; }
+  .pv-ax > span:empty { display: none; }
+  .pv-ax .b { grid-column: 1; grid-row: 1; }
+  .pv-ax .t { grid-column: 1; grid-row: 2; }
+  .pv-ideo { gap: 3px; height: 130px; }
+  .pv-ideo .col b { font-size: 10px; }
+  .pv-ideo-ax { gap: 3px; }
+}
 
 /* «Escaños que bailan», the card of the event page (`#seat-odds`, the macro `card` of `_seat_odds.html`): the seat
    options, one circle per seat a party can win (`.so-o`, 22 px with a 2 px border in the block of a district, 4 px

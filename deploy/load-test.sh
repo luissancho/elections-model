@@ -2,7 +2,7 @@
 # Prueba de carga corta sobre la API y la portada.
 #
 # Uso: bash deploy/load-test.sh BASE_URL [CONCURRENCIA=4] [SEGUNDOS=20]
-#   BASE_URL  nginx/ALB (https://<host>, http://127.0.0.1:8043) o uvicorn (http://127.0.0.1:8001)
+#   BASE_URL  nginx (https://<host>, http://127.0.0.1:8043) o uvicorn (http://127.0.0.1:8001)
 #
 # Usa `hey` si esta instalado (-q 5: 5 peticiones/s por cliente; con la concurrencia por defecto, 4, son 20 r/s,
 # el limite por IP de nginx, porque todos los clientes salen de la misma IP) y, si no, `ab` (ApacheBench, sin

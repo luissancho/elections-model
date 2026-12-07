@@ -1,0 +1,630 @@
+{
+  "schema": "perfil-voto-estimate@1",
+  "contract": 1,
+  "scope": null,
+  "run_id": null,
+  "mode": null,
+  "generated_at": "2026-10-08T12:00:00Z",
+  "data": {
+    "versions": {
+      "direct": {
+        "PSOE": 39.091,
+        "PP": 27.221,
+        "FA": 15.328,
+        "VOX": 7.443,
+        "ERC": 5.293,
+        "OTHER": 2.634,
+        "UP": 2.045,
+        "BLANK": 0.944
+      },
+      "raw": {
+        "PSOE": 40.557,
+        "PP": 27.185,
+        "FA": 14.947,
+        "VOX": 7.63,
+        "ERC": 6.218,
+        "OTHER": 1.453,
+        "UP": 1.444,
+        "BLANK": 0.566
+      },
+      "recall": {
+        "PSOE": 33.655,
+        "PP": 26.337,
+        "FA": 15.417,
+        "VOX": 8.841,
+        "ERC": 6.569,
+        "OTHER": 4.187,
+        "UP": 4.026,
+        "BLANK": 0.969
+      },
+      "recall_turnout": {
+        "PSOE": 37.028,
+        "PP": 26.786,
+        "FA": 15.169,
+        "ERC": 8.217,
+        "VOX": 8.109,
+        "OTHER": 3.265,
+        "UP": 0.845,
+        "BLANK": 0.579
+      },
+      "cooked": {
+        "PSOE": 36.7,
+        "PP": 26.993,
+        "FA": 15.29,
+        "VOX": 8.316,
+        "ERC": 8.051,
+        "OTHER": 3.199,
+        "UP": 0.884,
+        "BLANK": 0.567
+      }
+    },
+    "steps": [
+      {
+        "step": "recall",
+        "from": "direct",
+        "to": "recall",
+        "parties": {
+          "PP": -0.885,
+          "PSOE": -5.437,
+          "VOX": 1.398,
+          "FA": 0.09
+        },
+        "psoe_pp": -4.552,
+        "block_margin": -3.88
+      },
+      {
+        "step": "recall_turnout",
+        "from": "recall",
+        "to": "recall_turnout",
+        "parties": {
+          "PP": 0.449,
+          "PSOE": 3.374,
+          "VOX": -0.731,
+          "FA": -0.248
+        },
+        "psoe_pp": 2.924,
+        "block_margin": 0.227
+      },
+      {
+        "step": "cooked",
+        "from": "recall_turnout",
+        "to": "cooked",
+        "parties": {
+          "PP": 0.207,
+          "PSOE": -0.328,
+          "VOX": 0.207,
+          "FA": 0.12
+        },
+        "psoe_pp": -0.536,
+        "block_margin": -0.584
+      }
+    ],
+    "errors": [
+      {
+        "version": "direct",
+        "party": "PP",
+        "estimate": 27.221,
+        "result": 32.31,
+        "error": -5.089
+      },
+      {
+        "version": "direct",
+        "party": "PSOE",
+        "estimate": 39.091,
+        "result": 31.04,
+        "error": 8.051
+      },
+      {
+        "version": "direct",
+        "party": "VOX",
+        "estimate": 7.443,
+        "result": 14.03,
+        "error": -6.587
+      },
+      {
+        "version": "direct",
+        "party": "FA",
+        "estimate": 15.328,
+        "result": 9.99,
+        "error": 5.338
+      },
+      {
+        "version": "direct",
+        "party": "ERC",
+        "estimate": 5.293,
+        "result": 7.1,
+        "error": -1.807
+      },
+      {
+        "version": "direct",
+        "party": "UP",
+        "estimate": 2.045,
+        "result": 2.76,
+        "error": -0.715
+      },
+      {
+        "version": "direct",
+        "party": "psoe_pp",
+        "estimate": 11.87,
+        "result": -1.27,
+        "error": 13.14
+      },
+      {
+        "version": "direct",
+        "party": "block_margin",
+        "estimate": 21.8,
+        "result": -2.55,
+        "error": 24.35
+      },
+      {
+        "version": "raw",
+        "party": "PP",
+        "estimate": 27.185,
+        "result": 32.31,
+        "error": -5.125
+      },
+      {
+        "version": "raw",
+        "party": "PSOE",
+        "estimate": 40.557,
+        "result": 31.04,
+        "error": 9.517
+      },
+      {
+        "version": "raw",
+        "party": "VOX",
+        "estimate": 7.63,
+        "result": 14.03,
+        "error": -6.4
+      },
+      {
+        "version": "raw",
+        "party": "FA",
+        "estimate": 14.947,
+        "result": 9.99,
+        "error": 4.957
+      },
+      {
+        "version": "raw",
+        "party": "ERC",
+        "estimate": 6.218,
+        "result": 7.1,
+        "error": -0.882
+      },
+      {
+        "version": "raw",
+        "party": "UP",
+        "estimate": 1.444,
+        "result": 2.76,
+        "error": -1.316
+      },
+      {
+        "version": "raw",
+        "party": "psoe_pp",
+        "estimate": 13.372,
+        "result": -1.27,
+        "error": 14.642
+      },
+      {
+        "version": "raw",
+        "party": "block_margin",
+        "estimate": 22.133,
+        "result": -2.55,
+        "error": 24.683
+      },
+      {
+        "version": "recall",
+        "party": "PP",
+        "estimate": 26.337,
+        "result": 32.31,
+        "error": -5.973
+      },
+      {
+        "version": "recall",
+        "party": "PSOE",
+        "estimate": 33.655,
+        "result": 31.04,
+        "error": 2.615
+      },
+      {
+        "version": "recall",
+        "party": "VOX",
+        "estimate": 8.841,
+        "result": 14.03,
+        "error": -5.189
+      },
+      {
+        "version": "recall",
+        "party": "FA",
+        "estimate": 15.417,
+        "result": 9.99,
+        "error": 5.427
+      },
+      {
+        "version": "recall",
+        "party": "ERC",
+        "estimate": 6.569,
+        "result": 7.1,
+        "error": -0.531
+      },
+      {
+        "version": "recall",
+        "party": "UP",
+        "estimate": 4.026,
+        "result": 2.76,
+        "error": 1.266
+      },
+      {
+        "version": "recall",
+        "party": "psoe_pp",
+        "estimate": 7.318,
+        "result": -1.27,
+        "error": 8.588
+      },
+      {
+        "version": "recall",
+        "party": "block_margin",
+        "estimate": 17.92,
+        "result": -2.55,
+        "error": 20.47
+      },
+      {
+        "version": "recall_turnout",
+        "party": "PP",
+        "estimate": 26.786,
+        "result": 32.31,
+        "error": -5.524
+      },
+      {
+        "version": "recall_turnout",
+        "party": "PSOE",
+        "estimate": 37.028,
+        "result": 31.04,
+        "error": 5.988
+      },
+      {
+        "version": "recall_turnout",
+        "party": "VOX",
+        "estimate": 8.109,
+        "result": 14.03,
+        "error": -5.921
+      },
+      {
+        "version": "recall_turnout",
+        "party": "FA",
+        "estimate": 15.169,
+        "result": 9.99,
+        "error": 5.179
+      },
+      {
+        "version": "recall_turnout",
+        "party": "ERC",
+        "estimate": 8.217,
+        "result": 7.1,
+        "error": 1.117
+      },
+      {
+        "version": "recall_turnout",
+        "party": "UP",
+        "estimate": 0.845,
+        "result": 2.76,
+        "error": -1.915
+      },
+      {
+        "version": "recall_turnout",
+        "party": "psoe_pp",
+        "estimate": 10.242,
+        "result": -1.27,
+        "error": 11.512
+      },
+      {
+        "version": "recall_turnout",
+        "party": "block_margin",
+        "estimate": 18.148,
+        "result": -2.55,
+        "error": 20.698
+      },
+      {
+        "version": "cooked",
+        "party": "PP",
+        "estimate": 26.993,
+        "result": 32.31,
+        "error": -5.317
+      },
+      {
+        "version": "cooked",
+        "party": "PSOE",
+        "estimate": 36.7,
+        "result": 31.04,
+        "error": 5.66
+      },
+      {
+        "version": "cooked",
+        "party": "VOX",
+        "estimate": 8.316,
+        "result": 14.03,
+        "error": -5.714
+      },
+      {
+        "version": "cooked",
+        "party": "FA",
+        "estimate": 15.29,
+        "result": 9.99,
+        "error": 5.3
+      },
+      {
+        "version": "cooked",
+        "party": "ERC",
+        "estimate": 8.051,
+        "result": 7.1,
+        "error": 0.951
+      },
+      {
+        "version": "cooked",
+        "party": "UP",
+        "estimate": 0.884,
+        "result": 2.76,
+        "error": -1.876
+      },
+      {
+        "version": "cooked",
+        "party": "psoe_pp",
+        "estimate": 9.707,
+        "result": -1.27,
+        "error": 10.977
+      },
+      {
+        "version": "cooked",
+        "party": "block_margin",
+        "estimate": 17.564,
+        "result": -2.55,
+        "error": 20.114
+      },
+      {
+        "version": "published",
+        "party": "PP",
+        "estimate": 25.5,
+        "result": 32.31,
+        "error": -6.81
+      },
+      {
+        "version": "published",
+        "party": "PSOE",
+        "estimate": 33.3,
+        "result": 31.04,
+        "error": 2.26
+      },
+      {
+        "version": "published",
+        "party": "VOX",
+        "estimate": 18.4,
+        "result": 14.03,
+        "error": 4.37
+      },
+      {
+        "version": "published",
+        "party": "FA",
+        "estimate": 6.9,
+        "result": 9.99,
+        "error": -3.09
+      },
+      {
+        "version": "published",
+        "party": "UP",
+        "estimate": 1.1,
+        "result": 2.76,
+        "error": -1.66
+      },
+      {
+        "version": "published",
+        "party": "psoe_pp",
+        "estimate": 7.8,
+        "result": -1.27,
+        "error": 9.07
+      },
+      {
+        "version": "published",
+        "party": "block_margin",
+        "estimate": -2.6,
+        "result": -2.55,
+        "error": -0.05
+      }
+    ],
+    "result": {
+      "PP": 32.31,
+      "PSOE": 31.04,
+      "VOX": 14.03,
+      "FA": 9.99,
+      "ERC": 7.1,
+      "UP": 2.76
+    },
+    "published": {
+      "PSOE": 33.3,
+      "PP": 25.5,
+      "VOX": 18.4,
+      "EHB": 1.8,
+      "AA": 1.5,
+      "JxCat": 1.2,
+      "UP": 1.1,
+      "BNG": 1.0,
+      "PNV": 0.7,
+      "SALF": 1.4,
+      "CC": 0.2,
+      "FA": 6.9
+    },
+    "published_seats": [
+      {
+        "name": "PSOE",
+        "sigla": "PSOE",
+        "lo": 134,
+        "hi": 143
+      },
+      {
+        "name": "PP",
+        "sigla": "PP",
+        "lo": 98,
+        "hi": 106
+      },
+      {
+        "name": "VOX",
+        "sigla": "VOX",
+        "lo": 57,
+        "hi": 65
+      },
+      {
+        "name": "Frente Amplio",
+        "sigla": null,
+        "lo": 7,
+        "hi": 11
+      },
+      {
+        "name": "ERC-Podemos",
+        "sigla": null,
+        "lo": 10,
+        "hi": 14
+      },
+      {
+        "name": "EH-Bildu",
+        "sigla": "EHB",
+        "lo": 7,
+        "hi": 10
+      },
+      {
+        "name": "Compromís: Front Valencià",
+        "sigla": null,
+        "lo": 4,
+        "hi": 6
+      },
+      {
+        "name": "Adelante Andalucía",
+        "sigla": "AA",
+        "lo": 3,
+        "hi": 4
+      },
+      {
+        "name": "Junts",
+        "sigla": "JxCat",
+        "lo": 2,
+        "hi": 4
+      },
+      {
+        "name": "Podemos",
+        "sigla": "UP",
+        "lo": 0,
+        "hi": 1
+      },
+      {
+        "name": "BNG",
+        "sigla": "BNG",
+        "lo": 2,
+        "hi": 3
+      },
+      {
+        "name": "EAJ-PNV",
+        "sigla": "PNV",
+        "lo": 2,
+        "hi": 4
+      },
+      {
+        "name": "UPC",
+        "sigla": null,
+        "lo": 0,
+        "hi": 2
+      },
+      {
+        "name": "Ara Més-Front Ampli",
+        "sigla": null,
+        "lo": 0,
+        "hi": 1
+      },
+      {
+        "name": "SALF",
+        "sigla": "SALF",
+        "lo": null,
+        "hi": null
+      },
+      {
+        "name": "CC-Municipalistas Primero Canarias",
+        "sigla": "CC",
+        "lo": null,
+        "hi": null
+      },
+      {
+        "name": "En blanco",
+        "sigla": null,
+        "lo": null,
+        "hi": null
+      },
+      {
+        "name": "Otros partidos",
+        "sigla": null,
+        "lo": null,
+        "hi": null
+      }
+    ],
+    "seats": {
+      "cooked": {
+        "PSOE": 7,
+        "PP": 5,
+        "FA": 2,
+        "ERC": 1,
+        "UP": 0,
+        "VOX": 0
+      },
+      "result": {
+        "PP": 0,
+        "PSOE": 0,
+        "VOX": 0,
+        "FA": 0,
+        "ERC": 0,
+        "UP": 0
+      }
+    },
+    "province_errors": [
+      {
+        "party": "PP",
+        "mean_error": -3.922,
+        "mean_abs_error": 12.23,
+        "n": 3
+      },
+      {
+        "party": "PSOE",
+        "mean_error": 5.119,
+        "mean_abs_error": 5.787,
+        "n": 3
+      },
+      {
+        "party": "VOX",
+        "mean_error": -5.809,
+        "mean_abs_error": 6.411,
+        "n": 3
+      }
+    ],
+    "calibration": {
+      "recall": {
+        "cells": 18,
+        "folded": 5,
+        "clamped": 1
+      },
+      "result": {
+        "cells": 21,
+        "folded": 9,
+        "clamped": 0
+      }
+    },
+    "undecided": {
+      "direct": {
+        "n": 580,
+        "n_turnout": 389
+      },
+      "probability": {
+        "n": 4,
+        "n_turnout": 2
+      },
+      "sympathy": {
+        "n": 16,
+        "n_turnout": 11
+      }
+    }
+  }
+}

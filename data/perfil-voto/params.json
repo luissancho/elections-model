@@ -1,0 +1,417 @@
+{
+ "study": 3584,
+ "fieldwork": [
+  "2026-10-07",
+  "2026-10-30"
+ ],
+ "n": 45074,
+ "scope": "es",
+ "election": "2026-11-29",
+ "previous": "2023-07-23",
+ "columns": [
+  "REGISTRO",
+  "CCAA",
+  "PROV",
+  "TAMUNI",
+  "SEXO",
+  "EDADEXACTA",
+  "PAISNAC",
+  "PROBVOTO",
+  "INTENCIONGR",
+  "INTENCIONGALTERR",
+  "VOTOSIMG",
+  "CERCANIAR",
+  "PROBPARTIDOS_1",
+  "PROBPARTIDOS_2",
+  "PROBPARTIDOS_3",
+  "PROBPARTIDOS_4",
+  "PROBPARTIDOS_5",
+  "PROBPARTIDOS_6",
+  "PROBPARTIDOS_7",
+  "PROBPARTIDOS_12",
+  "PROBPARTIDOS_18",
+  "PROBPARTIDOS_19",
+  "PROBPARTIDOS_21",
+  "PROBPARTIDOS_22",
+  "PROBPARTIDOS_23",
+  "PROBPARTIDOS_24",
+  "PROBPARTIDOS_26",
+  "RECUERDO",
+  "ESCIDEOL",
+  "ESTUDIOS",
+  "RELIGION",
+  "ECIVIL",
+  "SITLAB",
+  "INGRESHOG",
+  "CLASESUB",
+  "PESO"
+ ],
+ "vote_codes": {
+  "map": {
+   "1": "PSOE",
+   "2": "PP",
+   "3": "VOX",
+   "8": "UP",
+   "28": "SALF",
+   "30": "FA",
+   "404": "FA",
+   "508": "FA",
+   "1004": "FA",
+   "101": "AA",
+   "507": "CC",
+   "901": "ERC",
+   "902": "JxCat",
+   "1201": "BNG",
+   "1501": "PP",
+   "1601": "PNV",
+   "1602": "EHB"
+  },
+  "blank": [
+   8996
+  ],
+  "null": [
+   9977
+  ],
+  "abstention": [
+   9997
+  ],
+  "undecided": [
+   9998,
+   9999
+  ]
+ },
+ "recall_codes": {
+  "map": {
+   "1": "PSOE",
+   "2": "PP",
+   "3": "VOX",
+   "21": "SUMAR",
+   "503": "CC",
+   "901": "ERC",
+   "902": "JxCat",
+   "1201": "BNG",
+   "1501": "PP",
+   "1601": "PNV",
+   "1602": "EHB"
+  },
+  "aliases": {
+   "UPN": "PP"
+  },
+  "abstention": [
+   9997
+  ],
+  "new": [
+   9995,
+   9996
+  ],
+  "unknown": [
+   9998,
+   9999
+  ]
+ },
+ "prob_columns": {
+  "PROBPARTIDOS_1": "PP",
+  "PROBPARTIDOS_2": "PSOE",
+  "PROBPARTIDOS_3": "VOX",
+  "PROBPARTIDOS_4": "FA",
+  "PROBPARTIDOS_5": "UP",
+  "PROBPARTIDOS_6": "SALF",
+  "PROBPARTIDOS_7": "AA",
+  "PROBPARTIDOS_12": "CC",
+  "PROBPARTIDOS_18": "ERC",
+  "PROBPARTIDOS_19": "JxCat",
+  "PROBPARTIDOS_21": "FA",
+  "PROBPARTIDOS_22": "BNG",
+  "PROBPARTIDOS_23": "EHB",
+  "PROBPARTIDOS_24": "PP",
+  "PROBPARTIDOS_26": "PNV"
+ },
+ "cooking": {
+  "turnout_min": 9,
+  "prob_min": 6,
+  "recall_min_n": 25,
+  "result_min_n": 15,
+  "factor_bounds": [
+   0.2,
+   5
+  ]
+ },
+ "variables": {
+  "sexo": {
+   "column": "SEXO",
+   "categories": {
+    "1": "Hombre",
+    "2": "Mujer"
+   },
+   "reference": "Hombre"
+  },
+  "edad": {
+   "column": "EDADEXACTA",
+   "cuts": [
+    24,
+    34,
+    44,
+    54,
+    64,
+    74
+   ],
+   "categories": [
+    "18-24",
+    "25-34",
+    "35-44",
+    "45-54",
+    "55-64",
+    "65-74",
+    "75 o más"
+   ],
+   "reference": "45-54"
+  },
+  "estudios": {
+   "column": "ESTUDIOS",
+   "categories": {
+    "1": "Sin estudios o primaria",
+    "2": "Sin estudios o primaria",
+    "3": "Secundaria 1ª etapa",
+    "4": "Secundaria 2ª etapa",
+    "5": "F.P.",
+    "6": "Superiores"
+   },
+   "reference": "Secundaria 2ª etapa"
+  },
+  "ingresos": {
+   "column": "INGRESHOG",
+   "categories": {
+    "1": "Más de 5.000 €",
+    "2": "De 3.901 a 5.000 €",
+    "3": "De 2.701 a 3.900 €",
+    "4": "De 1.801 a 2.700 €",
+    "5": "De 1.100 a 1.800 €",
+    "6": "Menos de 1.100 €"
+   },
+   "reference": "De 1.801 a 2.700 €"
+  },
+  "religiosidad": {
+   "column": "RELIGION",
+   "categories": {
+    "1": "Católico/a practicante",
+    "2": "Católico/a no practicante",
+    "3": "Creyente de otra religión",
+    "4": "Agnóstico/a",
+    "5": "Indiferente, no creyente",
+    "6": "Ateo/a"
+   },
+   "reference": "Católico/a no practicante"
+  },
+  "situacion_laboral": {
+   "column": "SITLAB",
+   "categories": {
+    "1": "Trabaja",
+    "2": "Jubilado/a o pensionista",
+    "3": "Jubilado/a o pensionista",
+    "4": "En paro",
+    "5": "En paro",
+    "6": "Estudiante",
+    "7": "Trabajo doméstico no remunerado",
+    "8": "Otra situación"
+   },
+   "reference": "Trabaja"
+  },
+  "clase": {
+   "column": "CLASESUB",
+   "categories": {
+    "1": "Clase alta y media alta",
+    "2": "Clase media-media",
+    "3": "Clase media-baja",
+    "4": "Clase trabajadora",
+    "5": "Clase baja/pobre"
+   },
+   "reference": "Clase media-media"
+  },
+  "municipio": {
+   "column": "TAMUNI",
+   "categories": {
+    "1": "Hasta 2.000 habitantes",
+    "2": "2.001 a 10.000 habitantes",
+    "3": "10.001 a 50.000 habitantes",
+    "4": "50.001 a 100.000 habitantes",
+    "5": "100.001 a 400.000 habitantes",
+    "6": "400.001 a 1.000.000 habitantes",
+    "7": "Más de 1.000.000 habitantes"
+   },
+   "reference": "10.001 a 50.000 habitantes"
+  },
+  "estado_civil": {
+   "column": "ECIVIL",
+   "categories": {
+    "1": "Casado/a",
+    "2": "Soltero/a",
+    "3": "Viudo/a",
+    "4": "Separado/a o divorciado/a",
+    "5": "Separado/a o divorciado/a"
+   },
+   "reference": "Casado/a"
+  },
+  "nacimiento": {
+   "column": "PAISNAC",
+   "categories": {
+    "1": "España",
+    "2": "Fuera de España"
+   },
+   "reference": "España"
+  }
+ },
+ "votes": [
+  "PP",
+  "PSOE",
+  "VOX",
+  "FA",
+  "Izquierda",
+  "Derecha"
+ ],
+ "alpha": 0.05,
+ "correction": "holm",
+ "published": {
+  "source": "Nota de la estimación del estudio 3584 del CIS: porcentaje de voto sobre voto válido y horquilla de escaños P5-P95",
+  "n": 45074,
+  "fa_sum": [
+   "Frente Amplio",
+   "Compromís: Front Valencià",
+   "UPC",
+   "Ara Més-Front Ampli"
+  ],
+  "candidatures": [
+   {
+    "name": "PSOE",
+    "vote": 33.3,
+    "seats": [
+     134,
+     143
+    ]
+   },
+   {
+    "name": "PP",
+    "vote": 25.5,
+    "seats": [
+     98,
+     106
+    ]
+   },
+   {
+    "name": "VOX",
+    "vote": 18.4,
+    "seats": [
+     57,
+     65
+    ]
+   },
+   {
+    "name": "Frente Amplio",
+    "vote": 4.7,
+    "seats": [
+     7,
+     11
+    ]
+   },
+   {
+    "name": "ERC-Podemos",
+    "vote": 3.1,
+    "seats": [
+     10,
+     14
+    ]
+   },
+   {
+    "name": "EH-Bildu",
+    "vote": 1.8,
+    "seats": [
+     7,
+     10
+    ]
+   },
+   {
+    "name": "Compromís: Front Valencià",
+    "vote": 1.6,
+    "seats": [
+     4,
+     6
+    ]
+   },
+   {
+    "name": "Adelante Andalucía",
+    "vote": 1.5,
+    "seats": [
+     3,
+     4
+    ]
+   },
+   {
+    "name": "Junts",
+    "vote": 1.2,
+    "seats": [
+     2,
+     4
+    ]
+   },
+   {
+    "name": "Podemos",
+    "vote": 1.1,
+    "seats": [
+     0,
+     1
+    ]
+   },
+   {
+    "name": "BNG",
+    "vote": 1.0,
+    "seats": [
+     2,
+     3
+    ]
+   },
+   {
+    "name": "EAJ-PNV",
+    "vote": 0.7,
+    "seats": [
+     2,
+     4
+    ]
+   },
+   {
+    "name": "UPC",
+    "vote": 0.4,
+    "seats": [
+     0,
+     2
+    ]
+   },
+   {
+    "name": "Ara Més-Front Ampli",
+    "vote": 0.2,
+    "seats": [
+     0,
+     1
+    ]
+   },
+   {
+    "name": "SALF",
+    "vote": 1.4,
+    "seats": null
+   },
+   {
+    "name": "CC-Municipalistas Primero Canarias",
+    "vote": 0.2,
+    "seats": null
+   },
+   {
+    "name": "En blanco",
+    "vote": 0.5,
+    "seats": null
+   },
+   {
+    "name": "Otros partidos",
+    "vote": 3.4,
+    "seats": null
+   }
+  ]
+ }
+}

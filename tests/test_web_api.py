@@ -126,6 +126,17 @@ def test_study_routes_serve_voto_oculto_parts_and_csv(api, fresh_app):
     assert status == 404
 
 
+def test_study_routes_serve_perfil_voto_parts_and_csv(api, fresh_app):
+    write_study(fresh_app.fs, study='perfil-voto'); webapi.site().manifest_cache_clear()
+    status, _, body = call(api, '/api/v1/studies/perfil-voto/summary')
+    assert status == 200 and json.loads(body)['data']['n_coefficients'] == 240
+    for part in ('profiles', 'estimate'):
+        status, headers, body = call(api, '/api/v1/studies/perfil-voto/' + part, query='format=csv')
+        assert status == 200 and headers['content-disposition'] == f'attachment; filename="perfil-voto-{part}.csv"'
+    status, _, body = call(api, '/api/v1/studies/perfil-voto/sample', query='format=csv')
+    assert status == 404
+
+
 @pytest.mark.parametrize('path, query, status, message', [
     ('/api/v1/forecast/es-xx', '', 400, 'invalid scope'),
     ('/api/v1/forecast/es-md', '', 404, 'scope not published'),

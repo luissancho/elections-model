@@ -84,7 +84,7 @@ def test_analysis_exists_needs_the_meta(tmp_path):
 
 
 def test_study_registry_is_per_study():
-    assert bundle.STUDIES == ('voto-cera', 'sesgo-cis', 'rebano', 'voto-oculto', 'andorra')
+    assert bundle.STUDIES == ('voto-cera', 'sesgo-cis', 'rebano', 'voto-oculto', 'andorra', 'perfil-voto')
     assert bundle.STUDY_PARTS['voto-cera'] == ('meta', 'census', 'participation', 'vote', 'placement', 'prediction', 'sensitivity', 'majority', 'check')
     assert bundle.STUDY_PARTS['sesgo-cis'] == ('meta', 'summary', 'elections', 'houses', 'matrix', 'election')
     assert bundle.STUDY_SCHEMAS['voto-cera'] == {part: 'study-' + part for part in bundle.STUDY_PARTS['voto-cera']}
@@ -105,7 +105,7 @@ def test_study_registry_is_per_study():
     assert bundle.path_event('es', '2023-07-23', 'model-districts') == 'events/es/2023-07-23/model-districts.json'
     assert 'ban' in bundle.EVENT_CSV and 'ban-legal' in bundle.EVENT_CSV and 'model-ban' in bundle.EVENT_CSV
     assert bundle.SCHEMAS['event-ban'] == {'parties': list, 'columns': list, 'polls': list, 'legal': list}
-    assert bundle.STUDIES[-1] == 'andorra'
+    assert bundle.STUDIES[-2:] == ('andorra', 'perfil-voto')
     assert bundle.STUDY_PARTS['andorra'] == ('meta', 'summary', 'pairs', 'elections', 'cells', 'houses', 'latest')
     assert bundle.STUDY_SCHEMAS['andorra'] == {part: 'andorra-' + part for part in bundle.STUDY_PARTS['andorra']}
     assert bundle.STUDY_CSV['andorra'] == ('pairs', 'elections', 'cells', 'houses', 'latest-polls')

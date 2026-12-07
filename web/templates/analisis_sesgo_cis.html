@@ -332,6 +332,9 @@
           <li><b>Periodos:</b> «con Tezanos» ({{ pw.get('label') or '–' }}), desde el cambio de método de septiembre de 2018{% if pw.get('first_event') %} (primera elección, el {{ pw.first_event|date }}){% endif %}; «sin Tezanos» ({{ pwo.get('label') or '–' }}){% if pwo.get('first_event') and pwo.get('last_event') %}, las elecciones de {{ pwo.first_event[:4] }} a {{ pwo.last_event[:4] }}{% endif %}.</li>
           <li><b>Pruebas:</b> binomial de una moneda equilibrada sobre las {{ w.get('n')|int }} elecciones y sobre las {{ (w.get('dates') or {}).get('n')|int }} fechas electorales; comparación con el consenso elección a elección; prueba t de Student de una muestra sobre los errores, las medias por fecha y las diferencias con el consenso. Son comparaciones con el azar, no probabilidades de intencionalidad.</li>
         </ul>
+        {% if profile_study %}
+        <p class="tnote">Por qué falló el CIS en las generales del 29-N, con los microdatos de su encuesta preelectoral: <a href="{{ profile_study.href }}">{{ profile_study.title }}</a>.</p>
+        {% endif %}
         {% if sources %}
         <p class="ctitle">Fuentes</p>
         <ul class="src-list">

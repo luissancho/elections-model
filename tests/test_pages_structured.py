@@ -186,7 +186,7 @@ def test_every_study_and_method_page_has_the_blocks_its_structured_data_quotes()
     plantilla de un estudio o de una subpágina del método los define, también las que el fixture no publica."""
     quoted = [(entry['template'], ('title', 'description')) for entry in pages.STUDIES.values()]
     quoted += [(entry['template'], ('title',)) for entry in pages.METODO_SECTIONS.values()]
-    assert len(quoted) == 9
+    assert len(quoted) == 10
 
     for template, names in quoted:
         blocks = pages.environment().get_template(template).blocks

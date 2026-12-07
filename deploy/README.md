@@ -1,7 +1,7 @@
 # Despliegue de la web (fases 0-2 y páginas desde los controladores)
 
 Guía breve para construir y probar la imagen `elections-model`. Sustituye `<tag>` por la etiqueta que uses.
-(Enmienda 2026-10-13, fase 6: la guía cubre ya las fases 0 a 6, incluido el despliegue en AWS ECS; el título se
+(Enmienda 2026-10-13, fase 6: la guía cubre ya las fases 0 a 6, incluido el despliegue en AWS; el título se
 conserva. El estado de cada fase está en `docs/superpowers/specs/2026-10-07-web-publicacion-design.md`.)
 
 Índice:
@@ -9,38 +9,32 @@ conserva. El estado de cada fase está en `docs/superpowers/specs/2026-10-07-web
 1. "Fichero de configuración", "Construir la imagen" y "Arrancar el contenedor" (Docker en local).
 2. "La web": nginx, páginas, API y base de datos; "Cómo añadir una página", "Desarrollo sin Docker" y
    "Comprobaciones de la infraestructura" (`nginx-check.sh`, `nginx-stale-check.sh`, `smoke.sh`, `check-api.sh`).
-3. "Despliegue en ECS": qué debe existir en AWS, marcadores de las plantillas de `deploy/ecs/` y procedimiento.
+3. "Despliegue en App Runner": qué existe en AWS y procedimiento.
 4. "Comprobar S3" y "Si `check_s3` falla".
 5. "Cargar los sondeos": el job `load` (qué hace y cuándo lanzarla, nombres descartados y `force`, ejemplos,
    parámetros, estados y resumen). Es el primer paso de la cadena `load`, `compute`, `publish`.
 6. "Calcular las series y los ratings": el job `compute` (qué hace cada acción y cuándo lanzarla, ejemplos,
    parámetros, estados y resumen).
 7. "Backtest del modelo": el job `backtest` (qué hace y cuándo lanzarlo, ejemplos, parámetros, estados y resumen),
-   y "Afinar el promedio": el job `tune` (modos, acciones, ejemplos y la ruta de `config` en ECS).
+   y "Afinar el promedio": el job `tune` (modos, acciones, ejemplos y la ruta de `config`).
 8. "Publicar": qué hace cada acción y cuándo lanzarla (tabla y rutina por situación), ejemplos, parámetros,
    estados, relleno retroactivo, análisis de casas, elecciones pasadas, backtest, estudios (el del voto CERA y su
-   registro), publicar en local, en S3 y "Jobs desde ECS", "Veda" (runbook del 23 de noviembre y ensayo), leer el
+   registro), publicar en local y en S3, "Veda" (runbook del 23 de noviembre y ensayo), leer el
    manifest, retirada de un run y "Guarda LOREG".
 9. "Ensayos de operación": carga, `point`/`unpublish`, congelación y copia de la base.
 10. "Duraciones medidas": publicación, carga de sondeos, carga local, arranque de un worker y memoria del job.
 
 ## Fichero de configuración
 
-- Toda la configuración (web, publicación y jobs) sale de `deploy/elections.env`: el usuario de PostgreSQL y
-  las claves de AWS/S3 que ya usa el proyecto. Está ignorado por git y excluido de la imagen por
-  `.dockerignore`; se inyecta en tiempo de ejecución con `--env-file`.
+- Toda la configuración del portátil (la de los jobs, que se lanzan todos desde él, y la de la imagen cuando se
+  arranca en local) sale de `deploy/elections.env`: el usuario de PostgreSQL y las claves de AWS/S3 que ya usa el
+  proyecto. Está ignorado por git y excluido de la imagen por `.dockerignore`; se inyecta en tiempo de ejecución con
+  `--env-file`.
+- La web de producción no lee este fichero: en App Runner el entorno es la configuración del servicio (variables y
+  secretos, ver "Despliegue en App Runner"), con las mismas claves, y una clave nueva hay que añadirla también allí.
 - Plantilla con todas las claves (valores vacíos): `.env.example` en la raíz del repositorio.
 - `GUNICORN_WORKERS` fija los workers de gunicorn (4 si se deja vacío; `init.sh` lo exporta antes de arrancar
-  supervisord). En ECS el entorno no sale de este fichero local sino de una copia en S3
-  (`s3://<bucket>/elections.env`, ver "Despliegue en ECS"), con las mismas claves; la app escribe en S3 con las
-  `AWS_KEY` y `AWS_SECRET` de ese fichero.
-- El lanzador de jobs `deploy/ecs/job.py` (ver "Jobs desde ECS") lee de este mismo fichero sus claves `ECS_*`:
-  clúster y servicio de ECS, familia de la definición de jobs y grupo de logs (`ECS_CLUSTER`, `ECS_SERVICE`,
-  `ECS_TASK_FAMILY`, `ECS_LOG_GROUP`), la región (`AWS_REGION`) y, de forma opcional, las subredes, los grupos de
-  seguridad y la IP pública (`ECS_SUBNETS`, `ECS_SECURITY_GROUPS`, `ECS_PUBLIC_IP`; vacías, toma la red del
-  despliegue actual del servicio). Los contenedores las reciben también y no las usan. `ECS_ENV_FILE` apunta a otra
-  ruta. Las credenciales de AWS del lanzador son las de la cadena normal de boto3 (el perfil de la CLI de AWS), no
-  las de este fichero.
+  supervisord).
 
 ## Construir la imagen
 
@@ -88,7 +82,7 @@ Dentro del contenedor, nginx (puerto 8042) sirve solo los recursos y hace de pro
   las elecciones pasadas). La copia servida tiene como mucho unos 10 minutos (`inactive=10m` borra la que nadie ha
   pedido en ese tiempo; entonces la visita espera al render). Sólo ella lo lleva: en el resto, una copia vieja
   enseñaría cifras anteriores a la última publicación. nginx retiene la conexión hasta que acaba el refresco, así que
-  el bloque la cierra tras responder (`keepalive_timeout 0`): si no, la siguiente petición que el ALB mandara por ella
+  el bloque la cierra tras responder (`keepalive_timeout 0`): si no, la siguiente petición que el proxy mandara por ella
   haría cola. El bloque cubre `/elecciones?scope=…`; el detalle de una elección (`/elecciones/es/…`) va por `/`.
 - `/healthz` → `200 ok`, sin pasar por Python. (Enmienda 2026-10-13, fase 6: también devuelve la cabecera
   `X-Client-IP` con la IP que nginx atribuye al cliente; `check-api.sh` la imprime y avisa si es privada.)
@@ -360,12 +354,11 @@ paquete, 503.
 
 Notas de operación:
 
-- IP real: nginx toma la IP del cliente de `X-Forwarded-For` (módulo realip) cuando la petición llega
-  de `127.0.0.1` o de `172.16.0.0/12` (docker-proxy). El proxy TLS de delante debe enviar
-  `X-Forwarded-For`; si no, todas las peticiones parecen venir de la misma IP y el límite de 20 r/s se
-  aplica a todo el sitio a la vez. (Enmienda 2026-10-13, fase 6: nginx confía ahora en `127.0.0.1` y en los
-  tres rangos privados, `10.0.0.0/8`, `172.16.0.0/12` y `192.168.0.0/16`, con `real_ip_recursive on`, para
-  el ALB de ECS; ver "Despliegue en ECS".)
+- IP real: nginx toma la IP del cliente de `X-Forwarded-For` (módulo realip, con `real_ip_recursive on`) cuando la
+  petición llega del rango de enlace local `169.254.0.0/16`, que es de donde viene el proxy de App Runner; si no,
+  todas las peticiones parecen venir de la misma IP y el límite de 20 r/s se aplica a todo el sitio a la vez. Es el
+  único rango en el que confía: detrás de otro proxy (uno en local delante del contenedor, por ejemplo) hay que
+  añadir su dirección con `set_real_ip_from`. Ver "Despliegue en App Runner".
 - Retirar un run (`unpublish` o `point`) tarda hasta unos 3 minutos en verse: TTL de los punteros en la
   API (60 s) + caché de nginx (60 s) + `max-age=60` en el navegador.
 - Logs: `supervisord` se demoniza, así que dentro del contenedor `/dev/stdout` es `/dev/null`. nginx
@@ -397,8 +390,8 @@ muere falla en unos 2 minutos en vez de quedarse colgada: keepalives de TCP (`ke
 lo que acota una conexión colgada es el vigilante de 15 minutos de cada corte. Las consultas no tienen límite
 salvo que se fije `DB_STATEMENT_TIMEOUT` (milisegundos). Para el contenedor de la web, pon
 `DB_STATEMENT_TIMEOUT=10000` en `deploy/elections.env`: una consulta colgada da 503 `database unavailable` a los
-10 s en vez de bloquear el worker; las cargas y los notebooks lo dejan vacío (enmienda 2026-10-13: en ECS va en
-la definición de tarea de la web, `task-web.example.json`, y la de jobs lo deja vacío). La variable afecta a todo lo que
+10 s en vez de bloquear el worker; las cargas y los notebooks lo dejan vacío (en App Runner es una variable
+más del servicio, ver "Despliegue en App Runner"). La variable afecta a todo lo que
 corra con el entorno del contenedor: si el cron (`APP_CRONTAB`) o el worker de cola comparten contenedor con
 la web, también sus jobs quedan limitados a 10 s. Mientras `deploy/docker/crontab` esté vacío no hay
 conflicto; si un día el contenedor ejecuta publicaciones o cargas, ejecútalas en otro contenedor con la
@@ -570,8 +563,7 @@ cierre de la fase 4 de la spec.
 
 Pendiente de Luis: ejecutar `bash deploy/smoke.sh` con Docker (paquete local y `deploy/elections.env`);
 añadir las `location` de `/dist/` y el proxy a su nginx local y recorrer `/`, `/promedio` y `/escanos` con y sin JS
-(el botón "Ver" debe funcionar sin JS); desplegar la imagen (enmienda 2026-10-13: el despliegue pasa a ECS, ver
-"Despliegue en ECS").
+(el botón "Ver" debe funcionar sin JS); desplegar la imagen (ver "Despliegue en App Runner").
 
 Enmienda 2026-10-09: la primera publicación a S3 ya está hecha (Luis, 2026-10-08, run `20261008-202843`) y
 `jinja2` está en 3.1.6 desde `68522d2`; ya no son pendientes. Fase 3: `check-api.sh` y `smoke.sh` comprueban
@@ -596,75 +588,57 @@ Enmienda 2026-11-04 (página del evento unida, spec `docs/superpowers/specs/2026
 ya no pide `/es/escanos`. La barra inferior del móvil (`pages.TABBAR`) tiene cuatro entradas: Inicio · Encuestas ·
 Histórico · Ranking. Sin ejecutar: ni `check-api.sh` ni `smoke.sh` se corrieron con este cambio.
 
-## Despliegue en ECS
+## Despliegue en App Runner
 
-La web corre como un servicio de ECS Fargate detrás de un ALB (host raíz, sin prefijo de ruta); los jobs se lanzan
-como tareas puntuales con `deploy/ecs/job.py` (ver "Jobs desde ECS"). Las plantillas están en `deploy/ecs/` (JSON
-puro, sin comentarios; los valores entre `<>` son marcadores). Son la referencia de lo que ya existe en AWS y de lo
-que generan `--register` y el lanzador: `task-web.example.json` (servicio web), `task-job.example.json` (jobs) y
-`run-task.example.json` (los argumentos de `aws ecs run-task` que construye el lanzador).
+La web corre como un servicio de AWS App Runner (host raíz, sin prefijo de ruta) que toma la imagen de ECR. Los jobs
+no corren en AWS: se lanzan todos desde el portátil (ver "Publicar en S3 contra la RDS").
 
-### Qué debe existir en AWS
+### Qué existe en AWS
 
-Lo que hay hoy (leído con la CLI el 2026-10-31):
+Lo que hay hoy (leído el 2026-12-07):
 
-- Un clúster de ECS `elections-model-cluster`, un servicio Fargate `elections-model-service` y la definición de tarea
-  `elections-model-cluster-elections-model-service` (1 vCPU y 2 GB, un contenedor `Main`, puerto 8042), y un
-  repositorio de ECR `elections-model`. El servicio está registrado en un target group (puerto 8042, protocolo
-  HTTP) con health check en `/api/v1/health`, detrás de un listener del ALB (HTTPS 443, host raíz).
-- La configuración sale del fichero de entorno `s3://<bucket>/elections.env`, que ECS inyecta con
-  `environmentFiles` al arrancar el contenedor. Las definiciones no llevan `secrets` ni `environment` (salvo
-  `RUN_JOB` y `DB_STATEMENT_TIMEOUT`, vacíos, en la de jobs): la contraseña de la base y el resto de claves están en
-  ese fichero. El rol de ejecución necesita leer ese objeto (`s3:GetObject`).
-- El mismo rol, `ecsTaskExecutionRole`, hace de rol de tarea y de rol de ejecución. La app escribe en S3 con las
-  `AWS_KEY` y `AWS_SECRET` del fichero de entorno, no con el rol.
-- La VPC por defecto, con tres subredes públicas y `assignPublicIp: ENABLED` (las tareas llegan a Pushover y a
-  Wikipedia sin NAT). El lanzador de jobs toma subredes y grupos de seguridad del despliegue actual del servicio.
-- El grupo de logs `/ecs/elections-model`, escrito por el driver `awslogs` (prefijo `ecs` en la web y `job` en los
-  jobs). `CWL_GROUP` queda vacío: la aplicación no escribe en CloudWatch por su cuenta y `awslogs` captura la salida
-  estándar; con `APP_VERBOSE=1` el `logger` repite por consola lo que registra, de modo que cada línea sale una sola
-  vez.
-- La definición de jobs `elections-model-job` no la crea nadie a mano: `python deploy/ecs/job.py --register` la
-  deriva de la definición viva del servicio web (mismo fichero de entorno, roles, imagen y grupo de logs; 2 vCPU y
-  4 GB; sin puertos; `RUN_JOB` vacío y `DB_STATEMENT_TIMEOUT` vacío; prefijo de logs `job`). El `environment` de una
-  definición gana al `environmentFiles`, así que el timeout de las consultas de la web nunca se aplica a los jobs.
-
-### Marcadores de las plantillas
-
-| Marcador | Significado |
-| --- | --- |
-| `<account>`, `<region>`, `<tag>` | Cuenta de AWS, región y etiqueta de la imagen en ECR |
-| `<bucket>` | Bucket de S3 (el del fichero de entorno `elections.env` y el que usa la app) |
-| `<task-role>`, `<execution-role>` | Rol de tarea y de ejecución (hoy el mismo, `ecsTaskExecutionRole`) |
-| `<subnet-id>`, `<security-group-id>` | Subredes y grupo de seguridad de la tarea (el lanzador toma los del servicio) |
-
-El lanzador no necesita las plantillas: las usa quien registre las definiciones a mano.
-`DB_ADAPTER` es `PostgreSQL`, el nombre exacto del módulo `mtpy/core/dal/PostgreSQL.py` (enmienda 2026-10-13,
-revisión final: las plantillas decían `postgres` y la web no arrancaba). El fichero de entorno es el mismo para la
-web y para los jobs, pero la definición de jobs lleva `RUN_JOB` vacío y `DB_STATEMENT_TIMEOUT` vacío en su
-`environment`, que gana al fichero: un `DB_STATEMENT_TIMEOUT=10000` de la web (ver "La web") nunca limita las
-consultas largas de los jobs.
+- Un repositorio de ECR `elections-model` y un servicio de App Runner `elections-model` (1 vCPU y 2 GB, puerto 8042)
+  que sirve la imagen `elections-model:latest` con el despliegue automático activado: cada imagen nueva que llega a
+  ECR con esa etiqueta se despliega sola. El dominio `demoscopio.es` está asociado al servicio, que pone el TLS.
+- El health check es TCP sobre el puerto 8042, cada 10 s: comprueba que nginx escucha, no que la aplicación
+  responda (la aplicación tiene `/api/v1/health`).
+- La configuración va en el propio servicio. Las claves que no son secretas van como variables (`APP_ENV`,
+  `APP_API`, `APP_VERBOSE`, `LOC_TIMEZONE`, `DB_ADAPTER`, `DB_DATABASE`, `DB_STAGE_DIR`, `S3_BUCKET`, `CWL_GROUP`,
+  `WEB_SITE_URL` y `WEB_GTM_ID`) y las credenciales como referencias a Secrets Manager (`DB_HOST`, `DB_PORT`,
+  `DB_USERNAME`, `DB_PASSWORD`, `AWS_KEY`, `AWS_SECRET`, `AWS_REGION`, `PUSHOVER_USER` y `PUSHOVER_TOKEN`).
+  `deploy/elections.env` no llega al servicio. `DB_ADAPTER` es `PostgreSQL`, el nombre exacto del módulo
+  `mtpy/core/dal/PostgreSQL.py`.
+- Dos roles: `AppRunnerECRAccessRole`, con el que App Runner lee la imagen de ECR, y `ecsTaskExecutionRole` como rol
+  de la instancia, con el que lee los secretos. La app escribe en S3 con `AWS_KEY` y `AWS_SECRET`, no con el rol.
+- Logs: App Runner guarda la salida estándar del contenedor en su grupo de CloudWatch
+  `/aws/apprunner/elections-model/<id>/application` (y los de sus despliegues en `…/service`). Con `CWL_GROUP`
+  relleno (`/ecs/elections-model`), el `logger` de la aplicación escribe además en ese grupo; con `APP_VERBOSE=1`
+  también repite por consola lo que registra, así que esas líneas quedan en los dos.
 
 ### Procedimiento
 
+El despliegue lo hace GitHub Actions (`.github/workflows/deploy.yml`) con cada push a `master`, o a mano desde la
+pestaña Actions: construye la imagen con `GIT_COMMIT`, la sube a ECR como `latest` y sigue el despliegue que App
+Runner arranca solo hasta que termina. Si App Runner no consigue arrancar la imagen nueva, deja en servicio la
+anterior y el workflow termina con error. El aviso de Pushover llega cuando todo ha ido bien.
+
+A mano, desde el portátil:
+
 ```
 aws ecr get-login-password --region <region> | docker login --username AWS --password-stdin <account>.dkr.ecr.<region>.amazonaws.com
-docker build --platform linux/amd64 --build-arg GIT_COMMIT=$(git rev-parse --short HEAD) -t elections-model:<tag> .
-docker tag elections-model:<tag> <account>.dkr.ecr.<region>.amazonaws.com/elections-model:<tag>
-docker push <account>.dkr.ecr.<region>.amazonaws.com/elections-model:<tag>
-aws ecs update-service --cluster elections-model-cluster --service elections-model-service --force-new-deployment
-python deploy/ecs/job.py --register
-bash deploy/check-api.sh https://<host>
+docker build --platform linux/amd64 --provenance=false --build-arg GIT_COMMIT=$(git rev-parse --short HEAD) -t elections-model:latest .
+docker tag elections-model:latest <account>.dkr.ecr.<region>.amazonaws.com/elections-model:latest
+docker push <account>.dkr.ecr.<region>.amazonaws.com/elections-model:latest
+bash deploy/check-api.sh https://demoscopio.es
 ```
 
-Las plantillas apuntan a la imagen `elections-model:latest`: sube también la imagen nueva con esa etiqueta
-antes de forzar el despliegue. `--register` va después del despliegue porque deriva la definición de jobs de la que
-tiene el servicio en ese momento. Con la etiqueta `latest` cada tarea arranca con la última imagen subida, así que no
-hace falta repetirlo con cada imagen: sólo cuando cambia la definición de la web (el ARN del fichero de entorno, los
-roles o el nombre de la imagen). `check-api.sh` imprime `info cliente según nginx: <ip>`: detrás del ALB debe ser tu
-IP pública; si es una IP privada avisa con `WARN`. nginx confía en `127.0.0.1` y en los rangos privados
-(`10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`) para leer `X-Forwarded-For` del ALB; así `limit_req` y los logs ven
-al cliente real.
+El push basta: App Runner despliega la imagen en unos minutos (la operación se ve en la consola del servicio o con
+`aws apprunner list-operations --service-arn <arn>`). Un cambio de la configuración (variables o secretos) se hace
+en el servicio y también provoca un despliegue.
+
+`check-api.sh` imprime `info cliente según nginx: <ip>`: debe ser tu IP pública; si es una IP privada o de enlace
+local avisa con `WARN`. El proxy de App Runner llega a nginx desde una dirección de enlace local (`169.254.0.0/16`):
+nginx confía sólo en ese rango para leer `X-Forwarded-For`; así `limit_req` y los logs ven al cliente real.
 
 ## Comprobar S3
 
@@ -961,8 +935,8 @@ opciones (ahí
   `series.csv` (la serie diaria del promedio del horizonte más corto de cada elección, desde
   2026-10-19) no va en git (la copia del repositorio la excluye), pero vive con las demás tablas en el sistema de
   ficheros de la app, así que `publish event` ya no depende de la máquina que corrió el backtest.
-- Dónde escribe: sin `out`, en el sistema de ficheros de la app. Con `S3_BUCKET` fijo es S3, tanto en una tarea de
-  ECS como en el portátil con `deploy/elections.env`; sin él, `files/` en local. `out` sigue siendo una carpeta
+- Dónde escribe: sin `out`, en el sistema de ficheros de la app. Con `S3_BUCKET` fijo (el portátil con
+  `deploy/elections.env`) es S3; sin él, `files/` en local. `out` sigue siendo una carpeta
   local: `"out":"backtest/results"` escribe la copia del repositorio y `"out":"backtest/results_comp"` una variante.
   `backtest/run_backtest.py` escribe siempre en la copia del repositorio (o en `--out`), y `publish` lee el sistema
   de ficheros de la app: tras una ejecución local, `push` (el script imprime la orden al terminar) o
@@ -1060,19 +1034,20 @@ Un ámbito fallido no detiene a los demás; al final el job termina con `Runtime
 El aviso final, el recorte de Pushover y el código de salida son los de "Aviso final y código de salida"
 en "Publicar".
 
-En Docker: `RUN_JOB='backtest {"scopes":"all"}'`; en ECS, `python deploy/ecs/job.py backtest '{"scopes":"all"}'`
-(ver "Jobs desde ECS").
+En Docker: `RUN_JOB='backtest {"scopes":"all"}'`.
 
 ### Tras un cambio del modelo
 
-1. `python deploy/ecs/job.py backtest '{"scopes":"all"}'`: la tarea de ECS escribe las tablas en S3.
-2. `set -a; . deploy/elections.env; set +a; python job.py backtest '{"action":"pull","scopes":"all"}'`: desde el
-   portátil, las trae a la copia del repositorio (el `.env` de la raíz, que carga `mtpy.run()`, sirve igual si
-   tiene `S3_BUCKET`). Revisar `by_horizon.csv` frente a la ejecución anterior y hacer commit.
-3. `python deploy/ecs/job.py publish '{"what":["backtest","event"],"scopes":"all","event_date":"all"}'`.
+Los tres pasos van desde el portátil con `S3_BUCKET` fijo (`set -a; . deploy/elections.env; set +a` delante; el
+`.env` de la raíz, que carga `mtpy.run()`, sirve igual si lo tiene):
 
-**Siembra inicial**: con el código nuevo, antes de cualquier `publish backtest` o `publish event` (desde ECS o desde el
-portátil con `S3_BUCKET` fijo), hay que sembrar S3 desde el portátil con
+1. `python job.py backtest '{"scopes":"all"}'`: escribe las tablas en S3.
+2. `python job.py backtest '{"action":"pull","scopes":"all"}'`: las trae a la copia del repositorio. Revisar
+   `by_horizon.csv` frente a la ejecución anterior y hacer commit.
+3. `python job.py publish '{"what":["backtest","event"],"scopes":"all","event_date":"all"}'`.
+
+**Siembra inicial**: con el código nuevo, antes de cualquier `publish backtest` o `publish event` con `S3_BUCKET`
+fijo, hay que sembrar S3 con
 
 ```
 set -a; . deploy/elections.env; set +a; python job.py backtest '{"action":"push","scopes":"all"}'
@@ -1121,25 +1096,13 @@ python job.py tune '{"scopes":["es"],"mode":"evaluate","configs":["default",{"bw
 python job.py tune '{"action":"pull","scopes":["es"]}'
 ```
 
-Duraciones de `es` en el portátil con `"workers":8`: la fase 1 tardó 1,85 h, la fase 2 0,5 h y la comprobación 0,4 h. Cada corte tarda 6-7 s con los efectos apagados y 30-55 s con todo encendido. Repartir la fase 2 por ciclos en tareas de ECS cuesta el triple de CPU (18 configuraciones por parte en vez de 6).
+Duraciones de `es` en el portátil con `"workers":8`: la fase 1 tardó 1,85 h, la fase 2 0,5 h y la comprobación 0,4 h. Cada corte tarda 6-7 s con los efectos apagados y 30-55 s con todo encendido.
 
-### `config` en ECS
+### La ruta de `config`
 
-El job `backtest` lee la ruta de `config` del disco de quien lo corre:
+El job `backtest` lee la ruta de `config` del disco: en el portátil, la copia del repositorio. No es el sistema de ficheros de la app, que es donde `tune` escribe `best.json` (S3 con `S3_BUCKET` fijo): para el backtest de una configuración recién afinada, tráela antes con `tune` `pull`, o pásala como diccionario en el JSON del job.
 
-- **En el portátil**, es la copia del repositorio.
-- **En una tarea de ECS**, es la copia que lleva la imagen (`COPY . .`). No es el sistema de ficheros de la app, que es donde `tune` escribe `best.json` en S3.
-
-Para correr en ECS el backtest de una configuración recién afinada, elige una de estas dos vías:
-
-1. Tráela con `tune` `pull`, commitea `backtest/tuning/best.json` y reconstruye la imagen.
-2. Pasa la configuración como diccionario en el JSON del job:
-
-```
-python deploy/ecs/job.py backtest '{"scopes":["es"],"config":{"reg_params":{"bw_cap":1.0},"house_effects":true,"he_params":{},"dispersion":true,"herding":true,"disp_params":{},"weights":{"wspan":4},"max_fc":0,"label":"bw_cap=1.0; max_fc=0"},"out":"backtest/results_phase1"}'
-```
-
-Ojo: con `out` la tarea escribe en su disco efímero, y al terminar no queda nada. No quites `out` para conservarlas: sin `out` el job escribe en S3 bajo `backtest/results` y pisa la referencia publicada. Los backtests con `config` se corren en el portátil, con `backtest/run_backtest.py --config ... --out backtest/results_<nombre>` (unos 50 minutos en `es`), y sus tablas se quedan en esa carpeta. El ejemplo de ECS sólo sirve para comprobar que la configuración corre.
+Los backtests con `config` se corren con `backtest/run_backtest.py --config ... --out backtest/results_<nombre>` (unos 50 minutos en `es`), y sus tablas se quedan en esa carpeta. Con el job, no quites `out`: sin `out` escribe en el sistema de ficheros de la app bajo `backtest/results` y pisa la referencia publicada.
 
 Estado del 03-11-2026: la configuración afinada no cumple el criterio A8 y los valores por defecto no cambian. La siguiente revisión es tras el 29-N (método 14, «Decisión»).
 
@@ -1184,9 +1147,8 @@ Rutina, por situación:
   simulaciones, `{"what":["forecast","analysis"],"scopes":["es"],"n_sim":10000}` (unos 10 min), y los autonómicos
   con las 1.000 por defecto, `{"what":["forecast","analysis"],"scopes":["es-an","es-ar","es-as","es-ib","es-cn",
   "es-cb","es-cl","es-cm","es-ct","es-vc","es-ex","es-ga","es-md","es-mc","es-nc","es-pv","es-ri"]}` (o sólo los
-  ámbitos con sondeos nuevos). En ECS son dos tareas, la segunda cuando termine la primera (ver "Jobs desde ECS"):
-  `python deploy/ecs/job.py publish '{"what":["forecast","analysis"],"scopes":["es"],"n_sim":10000}' --follow` y
-  después la del segundo JSON con `--follow`. Desde el 30 de octubre de 2026 `es` va con 10.000
+  ámbitos con sondeos nuevos). La segunda se lanza cuando termine la primera (ver "Publicar en S3 contra la
+  RDS"). Desde el 30 de octubre de 2026 `es` va con 10.000
   porque su P(mayoría) es el titular y con 1.000 depende de la semilla (±0,5 pp y extremos del rango 95 % que
   bailan hasta 3 escaños, medido con 10 semillas); con 10.000 el error baja a ±0,15 pp y ±0,3 escaños, con la
   mayoría en el 97,8 % de aquel día. El error crece al acercarse la probabilidad al 50 %: con la mayoría en el 88 %
@@ -1202,9 +1164,9 @@ Rutina, por situación:
   que puede ir la misma noche); desde el día siguiente (la guarda cubre el propio día de la elección), `analysis`
   para que sus errores entren en el histórico, y `forecast` cuando haya sondeos del ciclo siguiente.
 - **Tras un cambio del modelo** (ver "Backtest del modelo", "Tras un cambio del modelo"): con el código nuevo y S3
-  todavía sin sembrar, primero `python job.py backtest '{"action":"push","scopes":"all"}'` desde el portátil. Después
-  `python deploy/ecs/job.py backtest '{"scopes":"all"}'`, `python job.py backtest '{"action":"pull","scopes":"all"}'`
-  (revisar `by_horizon.csv` y hacer commit), `python deploy/ecs/job.py publish
+  todavía sin sembrar, primero `python job.py backtest '{"action":"push","scopes":"all"}'`. Después
+  `python job.py backtest '{"scopes":"all"}'`, `python job.py backtest '{"action":"pull","scopes":"all"}'`
+  (revisar `by_horizon.csv` y hacer commit), `python job.py publish
   '{"what":["backtest","event"],"scopes":"all","event_date":"all"}'` y por último `forecast`, para que `latest` lleve
   el modelo nuevo.
 - **Tras recalcular ratings** (`python job.py compute '{"what":["ratings"],"scopes":"all"}'`, `run_load --what
@@ -1459,7 +1421,7 @@ error del sector en `meta.summary`:
   o no tiene sondeos), `refused` o `failed`; el resto continúa y el job termina con error si alguna falla.
 - Una elección de `es` tardó 15 s en el test de integración contra la RDS (2026-10-11).
 - Cuándo relanzar: tras cargar los resultados oficiales de una elección (y tras corregir sus sondeos) y tras un
-  nuevo backtest, porque el corte del modelo y la serie salen de sus tablas. Las del job `backtest` en ECS ya están
+  nuevo backtest, porque el corte del modelo y la serie salen de sus tablas. Las del job `backtest` con `S3_BUCKET` fijo ya están
   en S3; las de `backtest/run_backtest.py` van a la copia del repositorio, así que antes `push` (con `S3_BUCKET`) o
   `"source":"backtest/results"` en `publish`. `series.csv` ya no ata `publish event` a la máquina del backtest. Y
   una vez con `"event_date":"all"` en cada ámbito tras desplegar la fase 7e, para que las elecciones ya publicadas
@@ -1627,92 +1589,13 @@ docker run --rm --env-file deploy/elections.env -e RUN_JOB='publish {"what":["fo
 
 Antes de la primera publicación a S3, `check_s3` debe dar `OK` en todos los pasos.
 
-### Jobs desde ECS
+Dos reglas al publicar:
 
-Cualquier job (`load`, `compute`, `backtest`, `publish`, `update`) corre como una tarea puntual de ECS Fargate que lanza
-`deploy/ecs/job.py` desde el portátil, con las credenciales de AWS de tu perfil (la cadena normal de boto3; no
-importa `mtpy`). Sus claves `ECS_*` van en `deploy/elections.env`, el fichero de configuración general (ver
-"Fichero de configuración").
-
-```
-python deploy/ecs/job.py --register
-python deploy/ecs/job.py publish '{"what":["forecast","analysis"],"scopes":["es"],"n_sim":10000}' --follow
-python deploy/ecs/job.py backtest '{"scopes":"all"}'
-python deploy/ecs/job.py update '{"scopes":["es"],"n_sim":10000}' --follow
-```
-
-- `--register` crea la definición `elections-model-job` (o una revisión nueva) derivándola de la definición viva del
-  servicio web: mismo fichero de entorno, roles, imagen y grupo de logs, 2 vCPU y 4 GB, sin puertos, `RUN_JOB`
-  vacío, `DB_STATEMENT_TIMEOUT` vacío (el timeout de la web nunca se aplica a los jobs) y prefijo de logs `job`.
-  Imprime `registered elections-model-job:<revisión>`. Se ejecuta la primera vez y, con la etiqueta `latest`, sólo
-  cuando cambia la definición de la web (el ARN del fichero de entorno, los roles o el nombre de la imagen), no con
-  cada imagen nueva. Si el clúster no tiene el servicio sale con código 1 (`service … not found in cluster …`).
-- El lanzador exige el nombre del job; el JSON, en una sola línea (`init.sh` pasa a Python todo lo que sigue al
-  primer espacio como un solo argumento). Rechaza con código 2 un job vacío, un JSON mal formado o de varias líneas,
-  `load` con `params` en `what` (reescribe `data/params.json` y se lanza en el portátil con `python job.py load
-  '{"what":["params"]}'`), `backtest` con `action` `push` o `pull` o con `out` (usan la copia del repositorio) y el
-  job `pipeline` con `select` `load.params`, o `backtest.backtest` con esas acciones o con `out`.
-- Toma la red (subredes, grupos de seguridad e IP pública) del despliegue actual del servicio; `ECS_SUBNETS`,
-  `ECS_SECURITY_GROUPS` y `ECS_PUBLIC_IP` de `deploy/elections.env` la sustituyen si se rellenan. Lanza la tarea con el
-  override `RUN_JOB='<job> <json>'` y la definición `ECS_TASK_FAMILY` (`elections-model-job`).
-- `--cpu <vCPU>` y `--memory <GB>` cambian el tamaño sólo para esa tarea, sin tocar la definición (2 vCPU y 4 GB):
-  `python deploy/ecs/job.py update '{"scopes":["es"],"n_sim":10000}' --cpu 4 --follow`. `--cpu` admite 1, 2, 4, 8 o
-  16 y, sin `--memory`, pide 2 GB por vCPU; `--memory` sola deja la CPU de la definición. Un valor no válido sale
-  con código 2 sin lanzar nada, igual que cualquiera de las dos con `--register`; las combinaciones que admite
-  Fargate las comprueba AWS al lanzar (código 1 con su motivo).
-- Imprime `task <id>`, el comando `aws logs tail /ecs/elections-model --log-stream-names job/Main/<id> --follow
-  --since 1h` y, si `AWS_REGION` está definida, el enlace a la tarea en la consola de ECS. Si ECS no puede arrancarla
-  (`failures` en la respuesta) o AWS devuelve un error del cliente, imprime el motivo y sale con código 1.
-- Sin `--follow` termina al lanzar la tarea (código 0). Con `--follow` sigue el flujo `job/Main/<id>` hasta que la
-  tarea se detiene, imprime `stopped: <motivo>` y sale con el código de salida del contenedor, que es el del job
-  (1 si ECS no lo da). Se puede cerrar la terminal sin `--follow`: la tarea sigue y el aviso llega igual.
-- **Dónde está el log**: grupo `/ecs/elections-model`, flujo `job/Main/<id>`. Hay una sola copia de cada línea:
-  `CWL_GROUP` está vacío y `awslogs` captura la salida estándar (ver "Despliegue en ECS").
-- **El aviso**: el job envía un único aviso de Pushover al final, con la cabecera y los fallos delante y como mucho
-  1.024 caracteres; un job que no puede ni construirse (nombre desconocido, JSON roto) avisa igualmente. Las reglas
-  están en "Aviso final y código de salida".
-- **Códigos de salida**: el job termina con 1 si algún ámbito o acción falló, si reventó antes de empezar o si lo
-  pararon con `SIGTERM`, y con 0 en otro caso; ECS lo recoge como código del contenedor. El lanzador sale con 2 por un
-  error de uso o de configuración (`deploy/elections.env` ausente o sin `ECS_CLUSTER` y `ECS_SERVICE`), con 1 si la tarea no
-  arranca y, con `--follow`, con el del contenedor.
-- **`stop_on_error`** va dentro del JSON del job, como en local: con `true` la tarea para en el primer ámbito que
-  falla (y `publish` escribe igualmente el manifest de los ya publicados).
-- **Una publicación cada vez**: el manifest es un leer-modificar-escribir sin bloqueo, así que dos tareas de
-  `publish` a la vez pueden pisarse. Lanza la segunda cuando termine la primera (`--follow` en la primera, o espera
-  al aviso).
-- **Parar una tarea**: `aws ecs stop-task --cluster elections-model-cluster --task <id>` manda `SIGTERM` a Python
-  (`init.sh` usa `exec`), que cierra con el aviso `interrumpido` y código 1. Un run a medias queda sin `headline.json`: se retira
-  con `unpublish` (ver "Retirada de un run").
-- **Qué corre en ECS y qué no**: `compute`, `backtest` y `publish`, y `load` salvo `params`, corren en ECS. Lo que
-  usa la copia del repositorio queda en el portátil: `load params` (reescribe `data/params.json`) y `backtest` con
-  `push`, `pull` u `out` (`pull` trae las tablas a la copia del repositorio para el commit, `push` siembra S3 con
-  ella).
-- Un `run-task` de `elections-model-job` sin el override de `RUN_JOB` (por ejemplo, a mano) ya no se queda esperando:
-  `init.sh` imprime `Nothing to run: set RUN_JOB, APP_API, APP_CRONTAB or APP_QUEUE` y sale con código 1.
-- **Coste**: del orden de 10 céntimos por hora de tarea (2 vCPU y 4 GB en eu-west-1). La memoria de `publish forecast
-  es` con 10.000 simulaciones se mide en la primera tarea (ver "Duraciones medidas").
-
-La procedencia de los runs publicados desde ECS (`meta.commit`, el commit del pie de la web) sale de `GIT_COMMIT`,
-que la imagen lleva desde el `docker build` (ver "Construir la imagen"), con `dirty: false`.
-
-Pasos de Luis, una sola vez:
-
-1. Añadir a `deploy/elections.env` las claves `ECS_*` de `.env.example` con los valores reales (`ECS_CLUSTER=elections-model-cluster`,
-   `ECS_SERVICE=elections-model-service`, `ECS_TASK_FAMILY=elections-model-job`, `ECS_LOG_GROUP=/ecs/elections-model`;
-   las de red vacías) y volver a subir el fichero a S3 (los contenedores no las usan).
-2. `python deploy/ecs/job.py --register`.
-3. Construir la imagen con `GIT_COMMIT` y subirla (ver "Procedimiento" en "Despliegue en ECS"); repetir
-   `--register` sólo si cambia la definición del servicio web (fichero de entorno, roles, nombre de la imagen).
-4. Sembrar S3 desde el portátil, antes de cualquier `publish backtest` o `publish event` con el código nuevo:
-   `set -a; . deploy/elections.env; set +a; python job.py backtest '{"action":"push","scopes":"all"}'` (el `.env`
-   de la raíz, que carga `mtpy.run()`, sirve igual si tiene `S3_BUCKET`; ver "Backtest del modelo", "Tras un cambio
-   del modelo").
-5. Rehacer el backtest de `es-md` antes de republicar sus elecciones: su `series.csv` local quedó sólo con la
-   cabecera tras un incidente, así que la siembra no le lleva serie. `python deploy/ecs/job.py backtest
-   '{"scopes":["es-md"]}'` y, al terminar, `set -a; . deploy/elections.env; set +a; python job.py backtest
-   '{"action":"pull","scopes":["es-md"]}'` para la copia del repositorio.
-6. Primera tarea: `python deploy/ecs/job.py publish '{"what":["forecast"],"scopes":["es"],"n_sim":10000}' --follow`,
-   anotando la duración y la memoria en "Duraciones medidas".
+- **Una publicación cada vez**: el manifest es un leer-modificar-escribir sin bloqueo, así que dos `publish` a la vez
+  pueden pisarse. Lanza el segundo cuando termine el primero.
+- **Parar un job**: `kill <pid>` manda `SIGTERM` a Python, que cierra con el aviso `interrumpido` y código 1 (ver
+  "Aviso final y código de salida"). Un run a medias queda sin `headline.json`: se retira con `unpublish` (ver
+  "Retirada de un run").
 
 ### Veda
 
@@ -1720,22 +1603,21 @@ Plan de la elección general del 2026-11-29: la veda de sondeos va del 24 al 28 
 
 **23 de noviembre** (con los sondeos del día cargados como siempre):
 
-1. `python deploy/ecs/job.py publish '{"what":["forecast"],"scopes":"all"}' --follow` publica el pronóstico
-   definitivo de todos los ámbitos como tarea de ECS (ver "Jobs desde ECS"). La alternativa local es
-   `python job.py publish '{"what":["forecast"],"scopes":"all"}'` con `S3_BUCKET` y la RDS, como en "Publicar en S3
-   contra la RDS"; lo mismo para el paso 3 y el descongelado. Lanzarlo con margen, mucho
+1. `python job.py publish '{"what":["forecast"],"scopes":"all"}'` publica el pronóstico definitivo de todos los
+   ámbitos, con `S3_BUCKET` y la RDS, como en "Publicar en S3 contra la RDS"; lo mismo para el paso 3 y el
+   descongelado. Lanzarlo con margen, mucho
    antes de medianoche: la guarda lee la fecha de hoy (Europe/Madrid) al llegar a cada ámbito, así que los ámbitos
    que se publiquen pasadas las 00:00 del 24 quedan `refused` y el manifest queda mezclado (unos ámbitos con el
    run del 23 y otros con el anterior).
 2. Comprobar el manifest (ver "Leer el manifest publicado").
-3. `python deploy/ecs/job.py publish '{"what":["manifest"],"freeze":{"active":true,"message":"<texto>"}}' --follow`
-   congela la web (en local, `python job.py publish '{...}'`). La congelación no lleva fecha (`manifest.freeze.since` queda en `null` y la web no escribe «congelado desde …»; enmienda 2026-11-25: antes se guardaba la fecha del día); para ponerla, añadir `"since":"2026-11-24"` a `freeze`. La web la enseña en los títulos («Pronóstico definitivo»); el texto queda en el manifest para quien lo lea, pero la web ya no lo pinta (la barra amarilla que lo llevaba se quitó el 2026-11-26). Texto sugerido: "Pronóstico definitivo, publicado el 23
+3. `python job.py publish '{"what":["manifest"],"freeze":{"active":true,"message":"<texto>"}}'`
+   congela la web. La congelación no lleva fecha (`manifest.freeze.since` queda en `null` y la web no escribe «congelado desde …»; enmienda 2026-11-25: antes se guardaba la fecha del día); para ponerla, añadir `"since":"2026-11-24"` a `freeze`. La web la enseña en los títulos («Pronóstico definitivo»); el texto queda en el manifest para quien lo lea, pero la web ya no lo pinta (la barra amarilla que lo llevaba se quitó el 2026-11-26). Texto sugerido: "Pronóstico definitivo, publicado el 23
    de noviembre. Durante la veda electoral no se publican sondeos nuevos ni se actualiza el pronóstico."
 4. `bash deploy/check-api.sh https://<host>` comprueba el manifest y, congelado, la cabecera `x-freeze: active`.
 
-**Noche del 29**: `python deploy/ecs/job.py publish '{"what":["manifest"],"freeze":{"active":false}}' --follow` (`since`
-vuelve a `null`; en local, `python job.py publish '{...}'`). **Después**, con los resultados oficiales cargados,
-`python deploy/ecs/job.py publish '{"what":["event"],"scopes":["es"],"event_date":"2026-11-29"}' --follow` (`event` no
+**Noche del 29**: `python job.py publish '{"what":["manifest"],"freeze":{"active":false}}'` (`since`
+vuelve a `null`). **Después**, con los resultados oficiales cargados,
+`python job.py publish '{"what":["event"],"scopes":["es"],"event_date":"2026-11-29"}'` (`event` no
 pasa por la guarda).
 
 **Sondeos durante la veda**: cargarlos es seguro. El cargador marca los de prohibición (`wban`) y los de
@@ -1824,8 +1706,8 @@ lanza. Los quince pipelines, por grupo:
 ## Actualizar: carga, series y publicación de una vez
 
 `python job.py update '{...}'` (`mtpy/jobs/Update.py`) encadena en una sola tarea los tres jobs de la rutina diaria,
-`load`, `compute` y `publish`, para los ámbitos pedidos. Sirve para lanzar una actualización completa como tarea de
-ECS (ver "Jobs desde ECS") sin tener que esperar a cada paso desde el portátil.
+`load`, `compute` y `publish`, para los ámbitos pedidos. Sirve para lanzar una actualización completa de una vez,
+sin tener que esperar a cada paso.
 
 ### Qué hace y cuándo lanzarlo
 
@@ -1923,13 +1805,11 @@ Pushover y el código de salida son los de "Aviso final y código de salida" en 
 1. Crear las marcas en la base: `ALTER TABLE elections.events ADD COLUMN loaded_at timestamp, ADD COLUMN computed_at
    timestamp;`. El `ALTER` va antes de desplegar la imagen y antes de usar `dev` contra cualquier base (la local
    incluida): sin las columnas falla toda lectura de `events`, la web incluida; el orden inverso es inocuo.
-2. Desplegar la imagen con el código nuevo (y `python deploy/ecs/job.py --register` sólo si cambió la definición de
-   la web, ver "Jobs desde ECS").
+2. Desplegar la imagen con el código nuevo.
 3. Lanzar el primer `update` sin `overwrite`: como todas las elecciones cuentan como pendientes, computa todo una vez;
    desde entonces la serie sólo se recalcula donde se cargó algo.
 
-En Docker: `RUN_JOB='update {"scopes":["es"],"n_sim":10000}'`. Como tarea de ECS:
-`python deploy/ecs/job.py update '{"scopes":["es"],"n_sim":10000}' --follow`.
+En Docker: `RUN_JOB='update {"scopes":["es"],"n_sim":10000}'`.
 
 ## Ensayos de operación
 
@@ -1941,20 +1821,20 @@ Cuatro ensayos antes de la semana de la elección. Los tres primeros se repiten 
 `/` con `hey` (`-z ${SEGUNDOS}s -c $CONCURRENCIA -q 5`) o, si no está instalado, con `ab`. Imprime p95 y
 códigos de respuesta, y luego hace 50 `curl -sI` a la ruta de la API contando `X-Cache: HIT`. Sale con 1 si hay
 alguna 5xx o si la primera petición responde 429, y con 2 si falta la herramienta. `-q 5` limita cada cliente a 5 peticiones por segundo, pero nginx admite 20 r/s por IP y todos los clientes
-salen de la misma: detrás de nginx o del ALB hay que mantener `CONCURRENCIA × 5 ≤ 20` (la concurrencia por defecto,
+salen de la misma: detrás de nginx hay que mantener `CONCURRENCIA × 5 ≤ 20` (la concurrencia por defecto,
 4, da justo 20 r/s) o esperar 429. Con `hey`, las líneas `[429]` y `[5xx]` fallan la prueba; con `ab` (sin límite por cliente) cualquier
 respuesta no 2xx (`Non-2xx responses`) la falla, así que la carga debe quedar por debajo del límite por IP. Una
 primera petición que no sea 2xx/3xx (host caído, 000) también sale con 1.
 
-- Contra ECS: `bash deploy/load-test.sh https://<host>` con `hey` instalado. Todos los clientes salen de una IP,
+- Contra producción: `bash deploy/load-test.sh https://demoscopio.es` con `hey` instalado. Todos los clientes salen de una IP,
   así que el límite por IP se aplica al conjunto. (Enmienda 2026-10-13: la concurrencia por defecto era 50, que
   supera los 20 r/s por IP y falla con 429; desde la revisión final es 4. `ab` no limita el ritmo por cliente:
-  detrás de nginx o del ALB, usar `hey`.)
+  detrás de nginx, usar `hey`.)
 - Contra local: `bash deploy/load-test.sh http://127.0.0.1:8043` (nginx) o, sin caché, contra
   `S3_BUCKET= DB_HOST= uvicorn api:api --port 8001` (`http://127.0.0.1:8001`).
 - Criterios de la spec: p95 de la API < 200 ms, p95 de las páginas < 500 ms, mayoría de `HIT` y sin 5xx.
 - Si no se cumplen: mover a `asyncio.to_thread` las rutas que leen la base o el bundle (decisión E3), subir
-  `GUNICORN_WORKERS` o la CPU de la tarea, y repetir.
+  `GUNICORN_WORKERS` o la CPU del servicio, y repetir.
 
 ### Retirada de un run (`point` y `unpublish`)
 
@@ -1990,6 +1870,9 @@ El criterio es que `python -m pytest -m integration -q` pase contra la base rest
 RDS no están en el repositorio: el ensayo lo ejecuta Luis (no se ha ejecutado en la fase 6).
 
 ## Duraciones medidas
+
+Los jobs corrieron como tareas de ECS Fargate (2 vCPU y 4 GB) entre el 2026-11-01 y el 2026-12-07; desde entonces
+se lanzan todos desde el portátil y las cifras de ECS de esta sección quedan como referencia.
 
 Primer paquete local de `es` (2026-10-08, contra la RDS, `n_sim=1000`): 121 s en total (init 35,5; ajuste
 42,5; nowcast 21,0; forecast 21,5; exportación 0,8). Ensayo con `n_sim=20`: 86 s. La duración de
@@ -2063,7 +1946,8 @@ Ensayo de carga local (2026-10-13), `bash deploy/load-test.sh http://127.0.0.1:8
 `S3_BUCKET= DB_HOST= uvicorn api:api --port 8001` (un proceso, sin nginx ni caché), con `ab`: API 30 622
 peticiones, 6 111 r/s, p95 2 ms, 0 fallos; portada `/` 4 392 peticiones, 878 r/s, p95 12 ms, 0 fallos; sin 5xx.
 `X-Cache: HIT` en 0 de 50 (no hay nginx delante). Sin nginx local en el puerto 8043: sin cifras de caché.
-Es una referencia de la máquina de desarrollo, no de ECS; las de ECS las mide Luis con `https://<host>`.
+Es una referencia de la máquina de desarrollo, no de producción; las de producción las mide Luis con
+`https://demoscopio.es`.
 
 Arranque de un worker (2026-10-13, `S3_BUCKET= DB_HOST= python -X importtime -c "import api"` y
 `ru_maxrss` tras `import api`, macOS, tres ejecuciones): antes de los imports perezosos de `helpers.py` y
@@ -2071,16 +1955,13 @@ Arranque de un worker (2026-10-13, `S3_BUCKET= DB_HOST= python -X importtime -c 
 arrancar; `scipy` sí, a través de `dask`, que importa `mtpy.core.data` desde `PostgreSQL.py`).
 
 `S3_BUCKET= /usr/bin/time -l python job.py publish '{"what":["backtest"],"scopes":["es"]}'` (único job sin base):
-2,3 s y 360 MB de RSS máximo (343 MiB). La memoria de `publish forecast es` con 10.000 simulaciones la mide Luis con
-la primera tarea de ECS (la métrica de memoria de la tarea en CloudWatch) para ajustar los 4 GB de la definición de
-jobs.
+2,3 s y 360 MB de RSS máximo (343 MiB).
 
-Primera tarea de ECS (2026-11-01, `python deploy/ecs/job.py publish '{"what":["forecast","analysis"],"scopes":["es"],"n_sim":10000}' --follow`):
-18 min 19 s, frente a unos 10 min desde el portátil (el bucle de simulación usa un solo núcleo). Memoria máxima
-pendiente de anotar.
+Primera tarea de ECS (2026-11-01, `publish` de `forecast` y `analysis` de `es` con 10.000 simulaciones):
+18 min 19 s, frente a unos 10 min desde el portátil (el bucle de simulación usa un solo núcleo).
 
-`update` de `es` en ECS (2026-11-05, `python deploy/ecs/job.py update '{"scopes":["es"],"n_sim":10000,"verbose":2}'
---follow`, sin sondeos nuevos): 26 min 8 s en total. La carga tarda 2 s (530 leídos, 0 guardados), el compute se salta
+`update` de `es` en ECS (2026-11-05, `{"scopes":["es"],"n_sim":10000,"verbose":2}`, sin sondeos nuevos): 26 min 8 s
+en total. La carga tarda 2 s (530 leídos, 0 guardados), el compute se salta
 y el forecast lleva 25 min 18 s (simulador 3,9 s; ajuste del promedio 131 s; simulación de hoy 688 s y de la elección
 690 s; exportaciones 5 s). El análisis tarda 45 s y el catálogo de partidos menos de 1 s. Cada simulación de 10.000
 tarda en ECS unos 11,5 min, frente a los 5 min del portátil. A eso hay que sumar unos 40 s desde el lanzamiento

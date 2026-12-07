@@ -16,7 +16,7 @@ from ..webapi import site
 from .common import api_url, bundle_part, common_context
 from .cera import (MONTHS_LONG, _census_version, _check, _debate, _get, _increment, _majority, _question_1,
                    _question_2, _two_periods, _version)
-from . import ban, herd, lean, shy
+from . import ban, herd, lean, profile, shy
 from .filters import delta_badge, fmt_int, fmt_pct
 
 # Page template of each study with a page; a published study missing here has no page (404)
@@ -24,7 +24,8 @@ STUDIES = {'voto-cera': {'template': 'analisis_voto_cera.html'},
            'sesgo-cis': {'template': 'analisis_sesgo_cis.html'},
            'rebano': {'template': 'analisis_rebano.html'},
            'voto-oculto': {'template': 'analisis_voto_oculto.html'},
-           'andorra': {'template': 'analisis_andorra.html'}}
+           'andorra': {'template': 'analisis_andorra.html'},
+           'perfil-voto': {'template': 'analisis_perfil_voto.html'}}
 CERA = 'voto-cera'
 # Verdict of each of the three questions of the CERA study and the colour class of its card
 VERDICTS = [('SÍ', 'q1'), ('SIN EVIDENCIA', 'q2'), ('NO', 'q3')]
@@ -78,6 +79,10 @@ CSV_LABELS = {
         'cells': 'Cifra a cifra: promedio congelado, consenso clandestino y resultado',
         'houses': 'Casas y sondeos de la jornada',
         'latest-polls': 'Sondeos clandestinos de la última elección',
+    },
+    'perfil-voto': {
+        'profiles': 'perfiles, con toda la estadística',
+        'estimate': 'estimación de voto y errores',
     },
 }
 
@@ -178,7 +183,7 @@ def study_context(state: dict, study: str) -> dict:
     -------
     dict
         The context of the study (``CONTEXTS[study]``: ``cera_context``, ``lean_context``, ``herd_context``,
-        ``shy_context`` or ``ban_context``).
+        ``shy_context``, ``ban_context`` or ``profile_context``).
 
     Raises
     ------
@@ -584,8 +589,9 @@ def lean_context(state: dict) -> dict:
         ``houses`` (the rows of the ranking with the ``href`` of the profile), ``runner_up`` (``lean.runner_up``: the
         house that follows the CIS, or ``None``), ``cis_leads`` (``lean.cis_leads``: whether the CIS tops the ranking,
         the condition of the strong titles of question 2), ``election`` (the part, or ``None``),
-        ``sources``, ``csv_links``, ``initial`` (``lean.island`` plus the common ``state``) and ``published_at``
-        (``None`` without the entry in the manifest).
+        ``sources``, ``csv_links``, ``initial`` (``lean.island`` plus the common ``state``), ``published_at``
+        (``None`` without the entry in the manifest) and ``profile_study`` (``{'href', 'title'}`` of the profile
+        study, which the page links once it is published; ``None`` before).
 
     Raises
     ------
@@ -614,9 +620,17 @@ def lean_context(state: dict) -> dict:
         csv_links=_csv_links(lean.LEAN),
         initial=dict(lean.island(parts), state=context['state']),
         published_at=study_published_at(lean.LEAN),
+        profile_study=_study_link(profile.PROFILE),
     )
 
     return context
+
+
+def _study_link(study: str) -> Optional[dict]:
+    """``{'href', 'title'}`` of a study with a page once it is published (its ``meta``), ``None`` before."""
+    meta = study_part(study, 'meta') if study in STUDIES else None
+
+    return {'href': '/analisis/' + study, 'title': meta.get('title') or study} if meta is not None else None
 
 
 HERD_COMPARISONS = ('far_final', 'far_mid', 'mid_final')
@@ -754,6 +768,81 @@ def shy_context(state: dict) -> dict:
     return context
 
 
+def profile_context(state: dict) -> dict:
+    """
+    Template context of the page of the profile study (``/analisis/perfil-voto``).
+
+    Parameters
+    ----------
+    state : dict
+        Validated page parameters (``parse_state``).
+
+    Returns
+    -------
+    dict
+        ``common_context`` of ``/analisis`` plus ``study_meta`` (the ``meta`` part), ``summary``, ``provisional``
+        (whether the result of the election is provisional: ``meta.election.provisional``, definitive without it),
+        ``approximate`` (whether the block margin of the published estimate is approximate), ``verdicts``
+        (``profile.verdicts`` with the profiles), ``kpis``, ``texts`` (``profile.texts``: the conditioned sentences
+        and the figures they quote), ``sample_rows`` and ``margin`` (the two charts of question 1), ``versions`` and
+        ``steps`` (the two tables of question 2), ``calibration`` and ``undecided`` (the counts of the cooking the
+        method quotes, ``{}`` per layer or rule without them), ``sample_color``, ``country_color`` and
+        ``main_labels`` (the colours of the chart of the sample and the parties of the two tables), ``fades`` (the
+        lists of «Lo que parece y no es», ``[]`` when none fades), ``votes`` (the votes of the selector),
+        ``estimate_table`` (the table of every version of «Ver los datos»), ``lean_study`` (``{'href', 'title'}``
+        of «El sesgo del CIS de Tezanos» once published), ``csv_links`` (the profiles first), ``sources``,
+        ``published_at`` and ``initial`` (``profile.island`` plus the common ``state``).
+
+    Raises
+    ------
+    HttpError
+        503 without a bundle.
+    """
+    context = common_context(state, '/analisis')
+    parts = {part: study_part(profile.PROFILE, part) or {} for part in bundle.STUDY_PARTS[profile.PROFILE]}
+    meta, summary, estimate = parts['meta'], parts['summary'], parts['estimate']
+    profiles = _get(parts['profiles'], 'rows') or []
+    ideology = _get(parts['ideology'], 'rows') or []
+    provisional = profile.provisional(meta)
+    approximate = profile.is_approximate(meta)
+    alpha = _get(meta, 'params', 'alpha') or profile.ALPHA
+    verdicts = profile.verdicts(summary, profiles, alpha)
+    blocks = _get(meta, 'election', 'blocks') or {}
+    catalog = context['catalog']  # a `Catalog`: a party it lacks gets the grey of the others, never a KeyError
+    colors = {party: catalog[party]['color']
+              for party in set(profile.MAIN) | {members[0] for members in blocks.values() if members}}
+    links = dict(zip(bundle.STUDY_CSV[profile.PROFILE], _csv_links(profile.PROFILE)))
+    context.update(
+        study_meta=meta,
+        summary=summary,
+        provisional=provisional,
+        approximate=approximate,
+        verdicts=verdicts,
+        kpis=profile.kpis(summary, approximate),
+        texts=profile.texts(meta, summary, parts['sample'], estimate, verdicts),
+        sample_rows=profile.sample_rows(parts['sample']),
+        margin=profile.margin_rows(summary, provisional, colors),
+        versions=profile.versions_table(estimate, provisional, approximate),
+        steps=profile.steps_table(estimate, _get(meta, 'params', 'cooking', 'turnout_min')),
+        calibration={layer: _get(estimate, 'calibration', layer) or {} for layer in ('recall', 'result')},
+        undecided={rule: _get(estimate, 'undecided', rule) or {}
+                   for rule in ('sympathy', 'probability', 'closeness', 'none')},
+        sample_color=profile.SAMPLE_COLOR,
+        country_color=profile.COUNTRY_COLOR,
+        main_labels=list(profile.MAIN),
+        fades=profile.fades(profiles, meta),
+        votes=profile.votes_of(meta),
+        estimate_table=profile.estimate_rows(estimate, provisional),
+        lean_study=_study_link(lean.LEAN),
+        csv_links=[links[name] for name in ('profiles', 'estimate') if name in links],
+        sources=meta.get('sources') or [],
+        published_at=study_published_at(profile.PROFILE),
+        initial=dict(profile.island(profiles, ideology, meta, summary, colors, alpha), state=context['state']),
+    )
+
+    return context
+
+
 def _scope_names() -> dict:
     """Scope code → name of the scopes catalogue crossed with the manifest (``site().scopes()``)."""
     return {row['code']: row['name'] for row in site().scopes()['scopes']}
@@ -828,4 +917,4 @@ def ban_context(state: dict) -> dict:
 
 # Context builder of each study of ``STUDIES``
 CONTEXTS = {CERA: cera_context, lean.LEAN: lean_context, herd.HERD: herd_context, shy.SHY: shy_context,
-            ban.BAN: ban_context}
+            ban.BAN: ban_context, profile.PROFILE: profile_context}

@@ -1,0 +1,47 @@
+{
+  "schema": "perfil-voto-sample@1",
+  "contract": 1,
+  "scope": null,
+  "run_id": null,
+  "mode": null,
+  "generated_at": "2026-10-08T12:00:00Z",
+  "data": {
+    "rows": [
+      {
+        "cell": "ERC",
+        "sample": 5.054,
+        "country": 4.639
+      },
+      {
+        "cell": "PP",
+        "sample": 24.097,
+        "country": 16.397
+      },
+      {
+        "cell": "PSOE",
+        "sample": 40.588,
+        "country": 17.044
+      },
+      {
+        "cell": "SUMAR",
+        "sample": 12.785,
+        "country": 5.609
+      },
+      {
+        "cell": "VOX",
+        "sample": 7.162,
+        "country": 5.825
+      },
+      {
+        "cell": "OTHER",
+        "sample": 0.0,
+        "country": 0.971
+      },
+      {
+        "cell": "ABST",
+        "sample": 10.314,
+        "country": 49.515
+      }
+    ]
+  }
+}
